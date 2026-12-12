@@ -78,6 +78,8 @@ def load_template(path: Path = TEMPLATE_PATH) -> tuple[dict, ...]:
             raise ValueError(f"템플릿 항목에 {sorted(missing)}가 없습니다: {item}")
         if len(item["default_questions"]) < 2:
             raise ValueError(f"default_questions는 2개 이상이어야 합니다: {item['id']}")
+        if not isinstance(item.get("sweep_questions", []), list):
+            raise ValueError(f"sweep_questions는 목록이어야 합니다: {item['id']}")
         if not isinstance(item.get("fixed_questions", False), bool):
             raise ValueError(f"fixed_questions는 true/false여야 합니다: {item['id']}")
         for key in item.get("db_items", []):
@@ -161,6 +163,9 @@ def build_brief(
         scope_text = "연결" if clarify.scope == "consolidated" else "별도"
         defaults = [q.format(company=company, years=years_text, scope=scope_text) for q in spec["default_questions"]]
         questions = _unique(accepted + [q for q in defaults if not blocked.search(q)]) if len(accepted) < 2 else accepted
+        # 일반 질문으로는 놓치기 쉬운 곳(경영진 분석 개요, 자본 변동, 약정·주석)을 앞쪽에 고정해 먼저 조사한다
+        sweeps = [q.format(company=company, years=years_text, scope=scope_text) for q in spec.get("sweep_questions", [])]
+        questions = _unique(questions[:2] + sweeps + questions[2:])
         subtopics.append(SubTopic(
             id=spec["id"],
             title=spec["title"],
