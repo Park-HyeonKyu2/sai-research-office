@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 
 def now() -> str:
@@ -58,6 +58,10 @@ class OfficeRequest(Contract):
         description='반드시 검증되어야 하는 항목명. 자료 부족·미지원이어도 이 항목은 최종 진행을 차단한다')
     required_research_topics: list[str] = Field(default_factory=list,
         description='설명까지 완료해야 하는 필수 주제 ID. 선택 주제의 설명 미완료는 한계로 남기고 진행한다')
+
+    mock_fault_test: bool = False
+
+    _persisted_extras: dict[str, Any] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
     def valid_agents(self):
@@ -220,6 +224,8 @@ class OfficeRun(Contract):
     retry_counts: dict[str, int] = Field(default_factory=dict)
     token_budget: TokenBudgetPlan | None = None
     token_budget_history: list[dict] = Field(default_factory=list)
+    mock_fault_released: bool = False
+    mock_fault_injection_count: int = 0
     organization: dict[str, Any] = Field(default_factory=dict)
     agent_states: dict[str, dict] = Field(default_factory=dict)
     meetings: list[dict] = Field(default_factory=list)
@@ -258,3 +264,5 @@ class OfficeRun(Contract):
                 'max_department_actions': 'department_actions', 'max_execution_seconds': 'execution_seconds'}[name]
         base = getattr(self.request, name) * len(self.request.targets)
         return base + type(base)(self.budget_offset.get(used, 0))
+
+    _persisted_extras: dict[str, Any] = PrivateAttr(default_factory=dict)
