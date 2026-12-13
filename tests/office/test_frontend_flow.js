@@ -258,6 +258,8 @@ test('chat request is preserved, invalid conditions do not POST, and valid mock 
   // 03-I 배너: 시안 문구("모의 실행이에요" / 모의 데이터 안내)로 바뀌어 한국어 문구를 확인한다.
   assert.equal(element('run-mode-banner').hidden, false);
   assert.match(element('run-mode-note').textContent, /모의 데이터예요/);
+  // AGENTS.md: 회의 안건·모의 기록을 실제 모델 발화로 보이지 않게 하는 핵심 문장
+  assert.match(element('run-mode-note').textContent, /실제 자료 조사나 모델 응답이 아니에요/);
   assert.equal(element('agent-grid').children.length, 5);
   assert.equal(element('agent-grid').children[2].children.length, 3);
   assert.equal(element('event-list').children.length, 3);
@@ -1630,6 +1632,7 @@ test('activity workspace shows KPIs, agent card variants, status legend, and tim
   assert.match(element('timeline-current').textContent, /지금 · #4 반장 업무 시작/);
   assert.equal(element('playback-live').attributes['aria-pressed'], 'true');
   assert.equal(element('run-mode-banner').hidden, false);
+  assert.match(element('run-mode-note').textContent, /실제 자료 조사나 모델 응답이 아니에요/);
 });
 
 test('agent drawer opens from a card and closes with Escape or the close button', async () => {
@@ -1667,5 +1670,55 @@ test('chat column shows running progress, the latest three log rows, and links t
   all.listeners.click();
   assert.equal(element('run-detail-view').hidden, false);
   assert.equal(element('chat-plan-card').hidden, true);
+});
+
+test('workspace tabs switch between activity, guard, log, and an unavailable report tab', async () => {
+  const {element, detailTabs, detailSections, eventFilters, calls} = loadOfficeApp({run: activityRun(), events: activityEvents, search: '?run_id=activity-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const selected = () => ['activity', 'guard', 'report', 'log'].filter(tab => element('ws-tab-' + tab).attributes['aria-selected'] === 'true');
+  const visibleSection = () => detailSections.filter(section => !section.hidden).map(section => section.dataset.detailSection);
+  assert.deepEqual(selected(), ['activity']);
+  assert.equal(element('ws-tab-report').disabled, true, 'no draft yet');
+  element('ws-tab-report').listeners.click();
+  assert.deepEqual(selected(), ['activity']);
+
+  element('ws-tab-log').listeners.click();
+  assert.deepEqual(selected(), ['log']);
+  assert.equal(element('run-detail-view').hidden, false);
+  assert.equal(element('run-detail-view').dataset.mode, 'log');
+  assert.deepEqual(visibleSection(), ['events']);
+  assert.equal(element('run-detail-title').textContent, '실행 기록');
+  assert.deepEqual(eventFilters.map(button => button.dataset.count), ['4', '3', '0', '0', '0']);
+
+  detailTabs[3].listeners.click();
+  assert.equal(element('run-detail-view').dataset.mode, 'log', 'log subtabs stay inside the log tab');
+  assert.deepEqual(visibleSection(), ['verification']);
+
+  element('ws-tab-guard').listeners.click();
+  assert.deepEqual(selected(), ['guard']);
+  assert.equal(element('run-detail-view').dataset.mode, 'guard');
+  assert.deepEqual(visibleSection(), ['verification']);
+
+  element('ws-tab-log').listeners.click();
+  assert.deepEqual(visibleSection(), ['verification'], 'the log tab remembers its last subtab');
+
+  element('ws-tab-activity').listeners.click();
+  assert.deepEqual(selected(), ['activity']);
+  assert.equal(element('activity-main').hidden, false);
+  assert.equal(element('run-detail-view').hidden, true);
+
+  const before = calls.length;
+  await element('workspace-refresh').listeners.click();
+  assert.ok(calls.slice(before).some(call => call.url === '/api/office/runs/activity-run'));
+});
+
+test('report tab opens the stored draft once a final approval is pending', async () => {
+  const {element, calls} = loadOfficeApp({run: activityRun('awaiting_final_approval'), events: activityEvents, search: '?run_id=activity-run', reportText: '# 초안'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('ws-tab-report').disabled, false);
+  await element('ws-tab-report').listeners.click();
+  assert.equal(element('run-detail-view').dataset.mode, 'report');
+  assert.equal(element('ws-tab-report').attributes['aria-selected'], 'true');
+  assert.ok(calls.some(call => call.url.includes('/report?final=false')));
 });
 

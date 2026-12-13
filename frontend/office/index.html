@@ -771,7 +771,6 @@
     .timeline-labels { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); color: var(--color-text-muted); }
     #timeline-current { overflow: hidden; color: var(--color-text-secondary); text-overflow: ellipsis; white-space: nowrap; }
     /* 시안 아래쪽: 기존 상세 패널(현재 단계·실행 로그·검증 지점)을 새 토큰으로 */
-    .activity-extra { display: flex; flex-direction: column; gap: var(--space-16); }
     .activity-transfer { display: flex; align-items: center; gap: var(--space-12); padding: 12px 16px; border-radius: var(--radius-14); color: var(--color-text-secondary); background: var(--color-accent-yellow-tint); font: 400 12px/18px var(--font-sans); }
     .activity-transfer[hidden] { display: none; }
     .transfer-route { flex: none; color: var(--color-accent-yellow); font-weight: 500; }
@@ -947,6 +946,62 @@
     #app-shell .guard-recovery-item p { margin: 4px 0 0; color: #bcbab2; font-size: 10px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
     @media (max-width: 760px) { #app-shell .guard-check-columns { grid-template-columns: minmax(0,1fr); } #app-shell .guard-comparison-table th, #app-shell .guard-comparison-table td { padding: 5px; font-size: 9px; } }
     @keyframes agent-route-flow { to { stroke-dashoffset: -22; } }
+    /* ===== 워크스페이스 탭 · 로그(03-D~H) · 가드 검증(04) ===== */
+    .seg-item:disabled { opacity: .4; cursor: not-allowed; }
+    .seg-item:disabled:hover { color: var(--color-text-muted); background: transparent; }
+    #app-shell .run-detail-view { display: flex; flex-direction: column; gap: var(--space-16); margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .run-detail-view[data-mode="guard"] .detail-tabs, .run-detail-view[data-mode="report"] .detail-tabs { display: none; }
+    .detail-tabs { flex-wrap: wrap; margin: 0; overflow: visible; }
+    #app-shell .detail-tab { min-height: 0; border: 0; }
+    .detail-section { display: flex; flex-direction: column; gap: var(--space-16); }
+    .detail-section[hidden] { display: none !important; }
+    .stage-now, .guard-overview { gap: var(--space-16); }
+    .verification-points-card { gap: var(--space-8); }
+    .activity-log-filters { gap: 6px; }
+    .activity-log-filter.seg-item { height: 32px; padding: 6px 12px; border-radius: var(--radius-full); color: var(--color-text-secondary); background: var(--color-bg-panel); }
+    .activity-log-filter.seg-item[aria-pressed="true"] { color: var(--color-accent-yellow); background: var(--color-accent-yellow-tint); }
+    .activity-log-filter[data-count]::after { margin-left: 4px; content: attr(data-count); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+    .execution-history { gap: var(--space-12); }
+    .execution-history .activity-history { max-height: none; overflow: visible; gap: 0; }
+    .activity-history-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title time" "meta time"; gap: 2px 12px; padding: 10px 12px; border-radius: var(--radius-12); background: transparent; }
+    .activity-history-item + .activity-history-item { border-top: 1px solid var(--color-border-faint); border-radius: 0; }
+    .activity-history-item:hover { background: var(--color-bg-elevated); }
+    .activity-history-item.is-current { border-radius: var(--radius-12); box-shadow: none; background: var(--color-accent-yellow-tint); }
+    .activity-history-item > time { grid-area: time; align-self: center; }
+    .activity-history-item > strong { grid-area: title; }
+    .activity-history-item > p { grid-area: meta; }
+    .event-log-section .current-event-panel, .execution-history .current-event-panel { padding-top: 12px; border-top: 1px solid var(--color-border-faint); }
+    /* 기존 가드 상세 렌더링(renderGuardDetails)을 시안 토큰으로 */
+    #app-shell .guard-screen-title { margin: 0; color: var(--color-text-primary); font: 700 18px/26px var(--font-sans); }
+    #app-shell .guard-overview h4, #app-shell .guard-checks-section > h4, #app-shell .guard-issues-section > h4, #app-shell .guard-recovery-section > h4 { color: var(--color-text-primary); font: 700 16px/24px var(--font-sans); }
+    #app-shell .guard-metrics { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-12); }
+    #app-shell .guard-metric { gap: 6px; padding: 16px 20px; border: 0; border-radius: var(--radius-16); background: var(--color-bg-panel); }
+    #app-shell .guard-metric span { color: var(--color-text-muted); font: 500 12px/18px var(--font-sans); }
+    #app-shell .guard-metric strong { color: var(--color-text-primary); font: 700 20px/28px var(--font-num); }
+    #app-shell .guard-metric.is-passed strong, #app-shell .guard-state-chip.is-passed { color: var(--color-status-success); }
+    #app-shell .guard-metric.is-failed strong, #app-shell .guard-state-chip.is-failed { color: var(--color-status-danger); }
+    #app-shell .guard-metric.is-warning strong, #app-shell .guard-state-chip.is-warning { color: var(--color-status-warning); }
+    #app-shell .guard-check-card { gap: var(--space-12); padding: 20px; border: 0; border-radius: var(--radius-20); background: var(--color-bg-panel); }
+    #app-shell .guard-check-heading h4, #app-shell .guard-result-panel h5, #app-shell .guard-comparison h5 { color: var(--color-text-primary); font: 700 14px/22px var(--font-sans); }
+    #app-shell .guard-check-heading p { color: var(--color-text-muted); font-size: 12px; }
+    #app-shell .guard-state-chip { padding: 3px 10px; border: 0; border-radius: var(--radius-full); color: var(--color-text-secondary); background: var(--color-border-faint); font: 500 12px/18px var(--font-sans); }
+    #app-shell .guard-result-panel { padding: 16px; border: 0; border-radius: var(--radius-14); background: var(--color-bg-elevated); }
+    #app-shell .guard-python { box-shadow: inset 0 2px 0 var(--color-status-success); }
+    #app-shell .guard-llm { box-shadow: inset 0 2px 0 var(--color-accent-yellow); }
+    #app-shell .guard-review-opinion, #app-shell .guard-issue-detail, #app-shell .guard-recovery-item p { color: var(--color-text-secondary); font-size: 13px; }
+    #app-shell .guard-issue-card, #app-shell .guard-recovery-item { padding: 12px 14px; border: 0; border-left: 3px solid var(--color-border-strong); border-radius: var(--radius-10); background: var(--color-bg-elevated); }
+    #app-shell .guard-issue-card.is-failed, #app-shell .guard-recovery-item.is-failed { border-left-color: var(--color-status-danger); }
+    #app-shell .guard-issue-card.is-warning, #app-shell .guard-recovery-item.is-warning { border-left-color: var(--color-status-warning); }
+    #app-shell .guard-recovery-item.is-passed { border-left-color: var(--color-status-success); }
+    #app-shell .guard-comparison-table th, #app-shell .guard-comparison-table td { border: 0; border-top: 1px solid var(--color-border-faint); color: var(--color-text-secondary); font-size: 13px; }
+    #app-shell .guard-comparison-table thead th { color: var(--color-text-muted); background: none; font-size: 12px; }
+    #app-shell .detail-record { padding: 14px 16px; border: 0; border-radius: var(--radius-14); background: var(--color-bg-panel); }
+    #app-shell .detail-record strong { color: var(--color-text-primary); font-size: 13px; }
+    #app-shell .detail-record p { color: var(--color-text-secondary); font-size: 12px; }
+    #app-shell .detail-record pre, #app-shell .event-payload { border: 0; border-radius: var(--radius-10); color: var(--color-text-secondary); background: var(--color-bg-sidebar); }
+    #app-shell .report-panel, #app-shell .progress-panel { border: 0; border-radius: var(--radius-20); background: var(--color-bg-panel); box-shadow: none; }
+
+    .execution-history-heading h3 { display: none; }
   </style>
 </head>
 <body>
@@ -1023,9 +1078,15 @@
     </section>
     <main class="workspace" id="workspace" aria-label="워크스페이스">
       <header class="workspace-header" id="workspace-header">
-        <nav class="workspace-tabs" id="workspace-tabs" aria-label="워크스페이스 탭"></nav>
+        <nav class="workspace-tabs seg" id="workspace-tabs" aria-label="워크스페이스 탭">
+          <button class="seg-item" id="ws-tab-activity" type="button" data-workspace-tab="activity" aria-selected="true">활동</button>
+          <button class="seg-item" id="ws-tab-guard" type="button" data-workspace-tab="guard" aria-selected="false">가드 검증</button>
+          <button class="seg-item" id="ws-tab-report" type="button" data-workspace-tab="report" aria-selected="false" title="보고서 초안이 생기면 열 수 있어요">보고서</button>
+          <button class="seg-item" id="ws-tab-log" type="button" data-workspace-tab="log" aria-selected="false">로그</button>
+        </nav>
         <div class="workspace-header-actions">
           <span class="badge badge-neutral no-dot" id="sample-data-badge" hidden>예시 데이터</span>
+          <button class="icon-btn icon-btn-32" id="workspace-refresh" type="button" aria-label="최신 상태 다시 불러오기" title="최신 상태 다시 불러오기"><span class="icon" data-icon="rotate-ccw"></span></button>
           <button class="icon-btn icon-btn-32" id="workspace-close" type="button" aria-controls="workspace" aria-label="워크스페이스 닫기" title="워크스페이스 닫기"><span class="icon" data-icon="x"></span></button>
         </div>
       </header>
@@ -1174,25 +1235,6 @@
             <div class="timeline-track" id="event-timeline" aria-label="전체 이벤트"></div>
             <div class="timeline-labels"><span class="t-number-12-medium" id="timeline-start">00:00</span><span class="t-caption-12-regular" id="timeline-current"></span><span class="t-number-12-medium" id="timeline-end"></span></div>
           </section>
-          <div class="activity-extra">
-            <div class="activity-transfer" id="activity-transfer" hidden aria-live="polite"></div>
-            <div class="activity-guard-summary" id="activity-guard-summary"></div>
-            <section class="ws-card activity-feed-panel" aria-labelledby="activity-feed-title"><h4 class="t-headline-16-bold" id="activity-feed-title">현재 단계 상세</h4><div class="stage-detail-list" id="activity-feed"><p class="empty-state">저장된 현재 단계 이벤트가 없어요</p></div></section>
-            <section class="ws-card execution-history" aria-label="실행 내역 및 검증 지점">
-              <div class="execution-history-heading"><h3 class="t-headline-16-bold">실행 로그</h3><p class="t-caption-12-regular">저장된 시간순 이벤트 · <span id="activity-log-scope">전체 에이전트</span></p></div>
-              <nav class="activity-log-filters seg is-plain" aria-label="실행 로그 필터">
-                <button class="activity-log-filter seg-item" type="button" data-event-filter="all" aria-pressed="true">전체</button>
-                <button class="activity-log-filter seg-item" type="button" data-event-filter="task" aria-pressed="false">업무 지시</button>
-                <button class="activity-log-filter seg-item" type="button" data-event-filter="report" aria-pressed="false">보고</button>
-                <button class="activity-log-filter seg-item" type="button" data-event-filter="verification" aria-pressed="false">검증</button>
-                <button class="activity-log-filter seg-item" type="button" data-event-filter="approval" aria-pressed="false">승인</button>
-              </nav>
-              <div class="activity-history" id="activity-history" aria-live="polite"><p class="empty-state">저장된 실행 이벤트가 없어요</p></div>
-              <section class="verification-points" aria-labelledby="verification-points-title"><h4 class="t-label-13-medium" id="verification-points-title">검증 지점</h4><div id="verification-points-list"></div></section>
-              <section class="current-event-panel" id="current-event-panel"><h4 class="t-caption-12-medium">현재 이벤트 <span id="activity-event-origin"></span></h4><strong id="current-event-title">저장된 이벤트 대기</strong><p id="current-event-body">저장된 이벤트가 없어요</p></section>
-              <div class="activity-footer" id="activity-footer"></div>
-            </section>
-          </div>
           <aside class="agent-drawer agent-detail-panel" id="agent-detail-panel" aria-labelledby="agent-detail-title" hidden>
             <header class="drawer-header">
               <span class="drawer-avatar t-body-14-bold" id="agent-detail-avatar" aria-hidden="true"></span>
@@ -1208,11 +1250,15 @@
           </aside>
         </section>
         <section class="run-detail-view" id="run-detail-view" hidden aria-label="실행 상세">
-          <div class="detail-view-heading"><div><p class="eyebrow">RUN DETAILS</p><h3>실행 상세 기록</h3></div><button class="plan-button" id="return-to-activity" type="button">활동 화면으로 돌아가기</button></div>
-          <nav class="detail-tabs" aria-label="실행 상세 탭">
-            <button class="detail-tab" type="button" data-detail-tab="organization" aria-selected="true">조직·기본 이벤트</button><button class="detail-tab" type="button" data-detail-tab="reports" aria-selected="false">개별 보고·취합</button><button class="detail-tab" type="button" data-detail-tab="meetings" aria-selected="false">회의 기록</button><button class="detail-tab" type="button" data-detail-tab="verification" aria-selected="false">검증</button><button class="detail-tab" type="button" data-detail-tab="errors" aria-selected="false">오류·복구</button><button class="detail-tab" type="button" data-detail-tab="events" aria-selected="false">전체 실행 기록</button><button class="detail-tab" type="button" data-detail-tab="final-report" aria-selected="false">최종 승인·보고서</button>
+          <div class="ws-title-block"><h3 class="t-title-22-bold" id="run-detail-title">실행 기록</h3><p class="t-body-14-regular" id="run-detail-subtitle"></p><button class="visually-hidden" id="return-to-activity" type="button">활동 화면으로 돌아가기</button></div>
+          <nav class="detail-tabs seg is-plain" aria-label="로그 하위 탭">
+            <button class="detail-tab seg-item" type="button" data-detail-tab="organization" aria-selected="true">조직·이벤트</button><button class="detail-tab seg-item" type="button" data-detail-tab="reports" aria-selected="false">보고·취합</button><button class="detail-tab seg-item" type="button" data-detail-tab="meetings" aria-selected="false">회의</button><button class="detail-tab seg-item" type="button" data-detail-tab="verification" aria-selected="false">검증</button><button class="detail-tab seg-item" type="button" data-detail-tab="errors" aria-selected="false">오류·복구</button><button class="detail-tab seg-item" type="button" data-detail-tab="events" aria-selected="false">전체 기록</button><button class="detail-tab seg-item" type="button" data-detail-tab="final-report" aria-selected="false">최종 승인</button>
           </nav>
           <div class="detail-section" data-detail-section="organization">
+            <div class="ws-stack stage-now">
+              <div class="activity-transfer" id="activity-transfer" hidden aria-live="polite"></div>
+              <section class="ws-card activity-feed-panel" aria-labelledby="activity-feed-title"><h4 class="t-headline-16-bold" id="activity-feed-title">현재 단계 상세</h4><div class="stage-detail-list" id="activity-feed"><p class="empty-state">저장된 현재 단계 이벤트가 없어요</p></div></section>
+            </div>
         <div class="run-layout" id="run-layout">
           <section class="progress-panel" aria-labelledby="agents-heading"><h3 id="agents-heading">에이전트 조직과 현재 상태</h3><div class="agent-grid" id="agent-grid"></div><div class="guard-row" id="guard-row"></div></section>
           <section class="progress-panel" aria-labelledby="events-heading"><h3 id="events-heading">실행 이벤트</h3><div class="event-list" id="event-list" aria-live="polite"><p class="event-empty">이벤트를 기다리는 중입니다.</p></div></section>
@@ -1242,8 +1288,25 @@
         </div>
           </section>
           <section class="detail-section detail-records" data-detail-section="meetings" id="meeting-records" hidden></section>
+          <section class="detail-section guard-overview" data-detail-section="verification" id="guard-overview" hidden>
+            <div class="activity-guard-summary" id="activity-guard-summary"></div>
+            <section class="ws-card verification-points-card"><div class="verification-points" aria-labelledby="verification-points-title"><h4 class="t-label-13-medium" id="verification-points-title">검증 지점</h4><div id="verification-points-list"></div></div></section>
+          </section>
           <section class="detail-section detail-records" data-detail-section="verification" id="verification-records" hidden></section>
           <section class="detail-section detail-records" data-detail-section="errors" id="error-records" hidden></section>
+            <section class="detail-section ws-card execution-history" data-detail-section="events" id="event-log-section" hidden aria-label="실행 내역 및 검증 지점">
+              <div class="execution-history-heading"><h3 class="t-headline-16-bold">실행 로그</h3><p class="t-caption-12-regular">저장된 시간순 이벤트 · <span id="activity-log-scope">전체 에이전트</span></p></div>
+              <nav class="activity-log-filters seg is-plain" aria-label="실행 로그 필터">
+                <button class="activity-log-filter seg-item" type="button" data-event-filter="all" aria-pressed="true">전체</button>
+                <button class="activity-log-filter seg-item" type="button" data-event-filter="task" aria-pressed="false">업무 지시</button>
+                <button class="activity-log-filter seg-item" type="button" data-event-filter="report" aria-pressed="false">보고</button>
+                <button class="activity-log-filter seg-item" type="button" data-event-filter="verification" aria-pressed="false">검증</button>
+                <button class="activity-log-filter seg-item" type="button" data-event-filter="approval" aria-pressed="false">승인</button>
+              </nav>
+              <div class="activity-history" id="activity-history" aria-live="polite"><p class="empty-state">저장된 실행 이벤트가 없어요</p></div>
+              <section class="current-event-panel" id="current-event-panel"><h4 class="t-caption-12-medium">현재 이벤트 <span id="activity-event-origin"></span></h4><strong id="current-event-title">저장된 이벤트 대기</strong><p id="current-event-body">저장된 이벤트가 없어요</p></section>
+              <div class="activity-footer" id="activity-footer"></div>
+            </section>
           <section class="detail-section detail-records" data-detail-section="events" id="all-event-records" hidden></section>
           <section class="detail-section" data-detail-section="final-report" id="final-report-section" hidden>
             <section class="report-panel final-review" aria-labelledby="final-review-title">

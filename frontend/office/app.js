@@ -1473,7 +1473,11 @@ function renderActivity(run) {
     item.append(createText('p', '', content || '이벤트 payload에 표시 문구가 없습니다.'));
     history.append(item);
   }
-  document.querySelectorAll('[data-event-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.eventFilter === activityFilter)));
+  document.querySelectorAll('[data-event-filter]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.eventFilter === activityFilter));
+    const scoped = events.filter(event => !selectedAgentId || eventAgentIds(event).includes(selectedAgentId));
+    button.dataset.count = String(button.dataset.eventFilter === 'all' ? scoped.length : scoped.filter(event => eventCategory(event) === button.dataset.eventFilter).length);
+  });
 
   const timeline = $('event-timeline');
   timeline.replaceChildren();
@@ -1920,21 +1924,61 @@ function selectDetailTab(tab) {
   document.querySelectorAll('[data-detail-section]').forEach(section => { section.hidden = section.dataset.detailSection !== tab; });
 }
 
-function showRunDetails(tab = activeDetailTab) {
+// 워크스페이스 상단 탭: 활동 · 가드 검증(검증 섹션) · 보고서(최종 승인 섹션) · 로그(하위 탭 7개)
+let workspaceTab = 'activity';
+let lastLogTab = 'events';
+
+function workspaceModeForDetail(tab) {
+  return tab === 'verification' ? 'guard' : tab === 'final-report' ? 'report' : 'log';
+}
+
+function showRunDetails(tab = activeDetailTab, mode = workspaceModeForDetail(tab)) {
   if (!currentRun) return;
   detailViewOpen = true;
+  workspaceTab = mode;
+  if (mode === 'log') lastLogTab = tab;
   $('activity-main').hidden = true;
   $('plan-skeleton').hidden = true;
   $('run-detail-view').hidden = false;
   selectDetailTab(tab);
+  syncWorkspaceTabs();
   window.scrollTo(0, 0);
+}
+
+function reportTabAvailable(run = currentRun) {
+  return Boolean(run && ['awaiting_final_approval', 'completed'].includes(run.status));
+}
+
+function syncWorkspaceTabs() {
+  const current = detailViewOpen ? workspaceTab : 'activity';
+  for (const tab of ['activity', 'guard', 'report', 'log']) $('ws-tab-' + tab).setAttribute('aria-selected', String(tab === current));
+  $('ws-tab-report').disabled = !reportTabAvailable();
+  $('run-detail-view').dataset.mode = current;
+  const titles = {
+    log: ['실행 기록', '저장된 이벤트 ' + runEvents.length + '건 · 시간순'],
+    guard: ['Guard 검증', 'Python 규칙 검사와 E 독립 검토 결과를 함께 보여 줘요'],
+    report: ['보고서', currentRun?.status === 'completed' ? '최종 승인된 보고서예요' : '최종 승인 전 초안이에요']
+  };
+  const [title, subtitle] = titles[current] || titles.log;
+  $('run-detail-title').textContent = title;
+  $('run-detail-subtitle').textContent = subtitle;
+}
+
+function openWorkspaceTab(tab) {
+  if (!currentRun) return;
+  if (tab === 'activity') returnToActivity();
+  else if (tab === 'guard') showRunDetails('verification', 'guard');
+  else if (tab === 'report') { if (reportTabAvailable()) openFinalReport(currentRun.status === 'completed'); }
+  else showRunDetails(lastLogTab, 'log');
 }
 
 function returnToActivity() {
   detailViewOpen = false;
+  workspaceTab = 'activity';
   $('run-detail-view').hidden = true;
   $('activity-main').hidden = Boolean(currentRun && ['awaiting_plan_approval', 'ready', 'planning'].includes(currentRun.status));
   $('plan-skeleton').hidden = currentRun?.status !== 'planning';
+  syncWorkspaceTabs();
   window.scrollTo(0, 0);
 }
 
@@ -2469,6 +2513,7 @@ function renderRun(run) {
       if (finalReportLoadedFor !== reportKey && finalReportLoadingFor !== reportKey) void openFinalReport(final);
     }
   }
+  syncWorkspaceTabs();
 }
 
 function formatRunDuration(run) {
@@ -2805,7 +2850,13 @@ $('final-acknowledge').addEventListener('change', () => { if (currentRun) update
 document.querySelectorAll('[data-detail-tab]').forEach(button => button.addEventListener('click', () => {
   selectDetailTab(button.dataset.detailTab);
   if (button.dataset.detailTab === 'final-report' && currentRun) openFinalReport(currentRun.status === 'completed');
+  // 로그 탭 안의 하위 탭은 로그 탭에 머문다.
+  workspaceTab = 'log';
+  lastLogTab = button.dataset.detailTab;
+  syncWorkspaceTabs();
 }));
+for (const tab of ['activity', 'guard', 'report', 'log']) $('ws-tab-' + tab).addEventListener('click', () => openWorkspaceTab(tab));
+$('workspace-refresh').addEventListener('click', () => { if (activeRunId) refreshRun(activeRunId, runLoadSequence); });
 document.querySelectorAll('[data-event-filter]').forEach(button => button.addEventListener('click', () => {
   activityFilter = button.dataset.eventFilter || 'all';
   if (currentRun) renderActivity(currentRun);
