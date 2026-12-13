@@ -1156,7 +1156,8 @@
           <article class="action-card" id="chat-done-card" aria-labelledby="done-card-title" hidden>
             <div class="action-card-top"><span class="badge badge-success">승인 완료</span><span class="msg-agent-time" id="done-card-time"></span></div>
             <div class="action-card-text"><h3 class="t-title-18-bold" id="done-card-title">실행이 완료됐어요</h3><p class="t-body-14-regular" id="done-card-body">A · 사람 총괄이 최종 보고서를 승인했어요.</p></div>
-            <div class="action-row"><button class="btn btn-secondary" id="download-report-md" type="button">Markdown 받기</button><button class="btn btn-primary" id="done-open-report" type="button">보고서 열기</button></div>
+            <div class="action-row"><button class="btn btn-secondary" id="download-report-pdf" type="button">PDF 받기</button><button class="btn btn-primary" id="done-open-report" type="button">보고서 열기</button></div>
+            <p class="action-feedback t-caption-12-regular" id="done-feedback" role="status" aria-live="polite"></p>
           </article>
         </div>
       </div>
@@ -1182,7 +1183,7 @@
         </nav>
         <div class="workspace-header-actions">
           <span class="badge badge-neutral no-dot" id="sample-data-badge" hidden>예시 데이터</span>
-          <button class="icon-btn icon-btn-32" id="workspace-download" type="button" aria-label="보고서 Markdown 받기" title="보고서 Markdown 받기" hidden><span class="icon" data-icon="download"></span></button>
+          <button class="icon-btn icon-btn-32" id="workspace-download" type="button" aria-label="보고서 PDF 받기" title="보고서 PDF 받기" hidden><span class="icon" data-icon="download"></span></button>
           <button class="icon-btn icon-btn-32" id="workspace-refresh" type="button" aria-label="최신 상태 다시 불러오기" title="최신 상태 다시 불러오기"><span class="icon" data-icon="rotate-ccw"></span></button>
           <button class="icon-btn icon-btn-32" id="workspace-close" type="button" aria-controls="workspace" aria-label="워크스페이스 닫기" title="워크스페이스 닫기"><span class="icon" data-icon="x"></span></button>
         </div>

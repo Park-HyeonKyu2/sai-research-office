@@ -130,6 +130,22 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
         background.add_task(work)
         return {'run_id': run_id, 'accepted': True, 'resume': True}
 
+    @app.get('/api/office/runs/{run_id}/report.pdf')
+    def report_pdf(run_id: str, final: bool = False):
+        """저장된 Markdown 보고서를 A4 PDF로 바꿔 내려준다. Markdown 원본은 실행 폴더에 저장만 한다."""
+        run = service.store.get(run_id)
+        if not run.report or (final and run.status != 'completed'):
+            raise HTTPException(409, '요청한 초안 또는 최종 승인 보고서가 아직 없습니다.')
+        from fin_research import report_pdf as pdf  # Markdown → HTML → Chrome 헤드리스 인쇄
+        target = service.store.root / run.run_id / ('report.pdf' if final else f'draft_r{run.revision}.pdf')
+        company = (run.request.targets[0].company if run.request.targets else '') or ''
+        try:
+            pdf.markdown_to_pdf(run.report, target, title=(company + ' 재무 분석 보고서').strip())
+        except pdf.PdfExportError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return Response(target.read_bytes(), media_type='application/pdf',
+                        headers={'Content-Disposition': f'attachment; filename="office_{run_id}_{"final" if final else "draft"}.pdf"'})
+
     @app.get('/api/office/runs/{run_id}/report')
     def report(run_id: str, final: bool = False):
         """승인 전 초안과 최종 승인 보고서를 구분해서 내려준다."""

@@ -362,6 +362,7 @@ function startNewChat() {
   activityFilter = 'all';
   if (pollTimer) clearTimeout(pollTimer);
   try { window.history?.replaceState({}, '', window.location.pathname || '/'); } catch {}
+  rememberActiveRun('');
   requestInput.value = '';
   $('prompt-summary').value = '';
   $('condition-form').reset();
@@ -466,6 +467,21 @@ function historyNotice(title, detail, isError = false) {
   return notice;
 }
 
+// 주소에 ?run_id=를 붙이지 않는다. 링크로 ?run_id=를 받아 열었으면 연 뒤에 주소에서 지운다.
+const ACTIVE_RUN_STORAGE_KEY = 'jjaiya.office.activeRunId';
+
+function rememberActiveRun(runId) {
+  try {
+    if (runId) window.sessionStorage?.setItem(ACTIVE_RUN_STORAGE_KEY, runId);
+    else window.sessionStorage?.removeItem(ACTIVE_RUN_STORAGE_KEY);
+  } catch {}
+  try { if (window.location.search) window.history?.replaceState({}, '', window.location.pathname || '/'); } catch {}
+}
+
+function rememberedRunId() {
+  try { return window.sessionStorage?.getItem(ACTIVE_RUN_STORAGE_KEY) || ''; } catch { return ''; }
+}
+
 async function loadRecentRuns() {
   const list = $('history-list');
   try {
@@ -475,7 +491,10 @@ async function loadRecentRuns() {
     const savedRuns = Array.isArray(runs) ? runs : [];
     renderRuns(savedRuns);
     const requestedRunId = new URLSearchParams(window.location.search || '').get('run_id');
-    if (!requestedRunId) {
+    if (!requestedRunId && !activeRunId) {
+      // 새로고침: 이 탭에서 보던 실행이 목록에 있으면 그 실행을, 없으면 가장 최근에 바뀐 실행을 연다.
+      const remembered = rememberedRunId();
+      if (remembered && savedRuns.some(run => run?.run_id === remembered)) { showRun(remembered); return; }
       const latestRun = savedRuns
         .filter(run => run && run.run_id)
         .sort((left, right) => Date.parse(right.updated_at || right.created_at || '') - Date.parse(left.updated_at || left.created_at || ''))[0];
@@ -2550,27 +2569,44 @@ function renderFinalCard(run) {
   $('final-reject-count').textContent = String($('final-reject-comment').value || '').length + ' / 4000';
 }
 
-function downloadReportMarkdown() {
-  const text = finalReportText.trim();
-  if (!text || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
-  try {
-    const url = URL.createObjectURL(new Blob([finalReportText], {type: 'text/markdown;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = (currentRun ? runChatTitle(currentRun) : 'report').replace(/[\\/:*?"<>|]/g, '_') + '.md';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return true;
-  } catch { return false; }
+// 보고서는 PDF로 받는다. 서버가 저장된 Markdown을 PDF로 바꿔 주고, Markdown 원본은 실행 폴더에 저장만 한다.
+let pdfDownloadBusy = false;
+
+function pdfFeedback(message) {
+  if (currentRun?.status === 'completed') $('done-feedback').textContent = message;
+  else setRunError(message);
 }
 
-async function downloadFinalMarkdown() {
-  if (!currentRun) return;
-  const key = currentRun.run_id + ':final';
-  if (finalReportLoadedFor !== key) await openFinalReport(true);
-  if (finalReportLoadedFor === key) downloadReportMarkdown();
+async function downloadReportPdf(final = currentRun?.status === 'completed') {
+  const run = currentRun;
+  if (!run || pdfDownloadBusy) return false;
+  pdfDownloadBusy = true;
+  $('download-report-pdf').disabled = true;
+  $('workspace-download').disabled = true;
+  pdfFeedback('PDF를 만들고 있어요.');
+  try {
+    const response = await fetch('/api/office/runs/' + encodeURIComponent(run.run_id) + '/report.pdf?final=' + (final ? 'true' : 'false'), {headers: {Accept: 'application/pdf'}});
+    if (!response.ok) throw new Error(apiErrorMessage(await response.json().catch(() => ({})), 'PDF를 만들지 못했어요.'));
+    const blob = await response.blob();
+    if (typeof URL === 'undefined' || !URL.createObjectURL || !document.body) throw new Error('이 브라우저에서는 파일을 내려받을 수 없어요.');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = runChatTitle(run).replace(/[\\/:*?"<>|]/g, '_') + (final ? '' : ' (초안)') + '.pdf';
+    document.body.append(link);
+    link.click();
+    link.remove?.();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    pdfFeedback('');
+    return true;
+  } catch (error) {
+    pdfFeedback(error.message || 'PDF를 만들지 못했어요.');
+    return false;
+  } finally {
+    pdfDownloadBusy = false;
+    $('download-report-pdf').disabled = false;
+    $('workspace-download').disabled = false;
+  }
 }
 
 function finalDecisionId(run, action = 'approve') {
@@ -3260,8 +3296,8 @@ $('final-reject-cancel').addEventListener('click', () => {
 $('final-reject-comment').addEventListener('input', () => { if (currentRun) renderFinalCard(currentRun); });
 $('final-open-report').addEventListener('click', () => { if (currentRun) openFinalReport(false); });
 $('done-open-report').addEventListener('click', () => { if (currentRun) openFinalReport(true); });
-$('download-report-md').addEventListener('click', downloadFinalMarkdown);
-$('workspace-download').addEventListener('click', downloadReportMarkdown);
+$('download-report-pdf').addEventListener('click', () => downloadReportPdf(true));
+$('workspace-download').addEventListener('click', () => downloadReportPdf(finalReportLoadedFor === (currentRun?.run_id + ':final')));
 $('submit-final-reject').addEventListener('click', submitFinalRejection);
 $('final-report-guard-link').addEventListener('click', () => showRunDetails('verification'));
 $('recheck-final').addEventListener('click', recheckFinalStatus);
@@ -3417,7 +3453,8 @@ async function showRun(runId) {
   if (pollTimer) clearTimeout(pollTimer);
   pollTimer = null;
   resetRunScopedState(reportWasOpen);
-  try { window.history?.replaceState({}, '', '?run_id=' + encodeURIComponent(runId)); } catch {}
+  // 주소창은 http://127.0.0.1:8030/ 그대로 둔다. 보던 실행은 이 탭의 sessionStorage에만 기억해 새로고침 때 다시 연다.
+  rememberActiveRun(runId);
   setScreen('progress');
   updateHistorySelection();
   $('run-id').textContent = '실행 ID · ' + runId;

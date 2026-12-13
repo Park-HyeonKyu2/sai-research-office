@@ -51,6 +51,7 @@ class Element {
   replaceChildren(...children) { this.children = children; }
   focus() { this.focused = true; }
   reset() {}
+  click() { this.clicked = true; }
 }
 
 function loadOfficeApp(options = {}) {
@@ -87,6 +88,7 @@ function loadOfficeApp(options = {}) {
   });
   const documentListeners = {};
   const document = {
+    body: new Element('body'),
     addEventListener(type, listener) { documentListeners[type] = listener; },
     getElementById: element,
     createElement: tag => { const node = new Element(tag); node.tagName = tag.toUpperCase(); return node; },
@@ -150,6 +152,10 @@ function loadOfficeApp(options = {}) {
       events.push({seq: 90, created_at: '2026-01-02T03:05:00Z', kind: 'resume_started'});
       return {ok: true, status: 202, json: async () => ({run_id: createdRun.run_id, accepted: true, resume: true})};
     }
+    if (url.includes('/report.pdf?final=')) {
+      if (config.pdfFailure) return {ok: false, status: 503, json: async () => ({detail: 'Chrome을 찾지 못했습니다.'})};
+      return {ok: true, status: 200, blob: async () => ({type: 'application/pdf'})};
+    }
     if (url.includes('/report?final=')) {
       if (config.reportFailure || createdRun?.status === 'needs_revision') return {ok: false, status: 409, text: async () => 'report unavailable'};
       return {ok: true, status: 200, text: async () => config.reportText || '# Stored report draft'};
@@ -166,14 +172,17 @@ function loadOfficeApp(options = {}) {
     if (createdRun && url === '/api/office/runs/' + createdRun.run_id) return {ok: true, status: 200, json: async () => createdRun};
     return {ok: true, status: 200, json: async () => []};
   };
-  const windowObject = {scrollTo() {}, location: {search: options.search || '', pathname: '/'}, history: {replaceState() {}}};
+  const urlWrites = [];
+  const windowObject = {scrollTo() {}, location: {search: options.search || '', pathname: '/'}, history: {replaceState(_state, _title, url) { urlWrites.push(url); }}};
+  if (options.sessionStorage) windowObject.sessionStorage = options.sessionStorage;
   if (options.localStorage) windowObject.localStorage = options.localStorage;
   if (options.innerWidth) windowObject.innerWidth = options.innerWidth;
   const context = {document, fetch, URLSearchParams, window: windowObject, console,
+    URL: {createObjectURL: () => 'blob:office-report', revokeObjectURL() {}},
     setTimeout(fn, delay) { const timer = {id: ++nextTimerId, fn, delay, cleared: false}; timers.push(timer); return timer.id; },
     clearTimeout(id) { const timer = timers.find(item => item.id === id); if (timer) timer.cleared = true; }};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/office/app.js'), 'utf8'), context);
-  return {element, years, scopes, quickCards, detailTabs, detailSections, eventFilters, calls, timers, documentListeners, getRun: () => createdRun};
+  return {element, years, scopes, quickCards, detailTabs, detailSections, eventFilters, calls, timers, documentListeners, document, urlWrites, getRun: () => createdRun};
 }
 
 function deferred() {
@@ -1854,17 +1863,31 @@ test('revision chat shows the stored request and the revision progress behind a 
   assert.equal(element('chat-history-toggle').attributes['aria-expanded'], 'true');
 });
 
-test('completed run shows the completion card and Markdown download does not invent a PDF', async () => {
+test('completed run shows the completion card and downloads the report as a server-made PDF', async () => {
   const run = finalRun('completed', {evidences: {k: [{evidence_id: 'e1', source_file: '재무제표 원문', pdf_page: 3}]}});
-  const {element} = loadOfficeApp({run, search: '?run_id=final-card-run'});
+  const config = {run, search: '?run_id=final-card-run', pdfFailure: true};
+  const {element, calls, document} = loadOfficeApp(config);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(element('chat-done-card').hidden, false);
   assert.equal(element('chat-final-card').hidden, true);
   const agent = element('chat-messages').children.at(-1);
   assert.match(agent.children[1].textContent, /원문 근거는 1건이에요/);
   assert.equal(agent.children[2].children[1].children[0].textContent, 'S1');
-  await assert.doesNotReject(() => element('download-report-md').listeners.click());
-  assert.equal(collectNodes(element('final-report-section'), node => node.id === 'download-report-pdf').length, 0);
+
+  await element('download-report-pdf').listeners.click();
+  assert.ok(calls.some(call => call.url.endsWith('/report.pdf?final=true')));
+  assert.equal(element('done-feedback').textContent, 'Chrome을 찾지 못했습니다.');
+  assert.equal(element('download-report-pdf').disabled, false);
+
+  config.pdfFailure = false;
+  await element('download-report-pdf').listeners.click();
+  assert.equal(element('done-feedback').textContent, '');
+  const link = document.body.children.at(-1);
+  assert.equal(link.tagName, 'A');
+  assert.match(link.download, /\.pdf$/);
+  assert.equal(link.clicked, true);
+  assert.equal(calls.filter(call => call.url.includes('/report.pdf')).length, 2);
+  assert.equal(calls.some(call => /\/report\?final=.*&format=md|\.md$/.test(call.url)), false, 'the UI never downloads Markdown');
 });
 
 test('plan rejection retries only /advance after a failure and shows the restart card', async () => {
@@ -2179,5 +2202,36 @@ test('conditions screen fills targets from the request, ignores late answers, an
   await settle();
   assert.equal(element('company').value, '직접 입력', 'a manual edit is not overwritten');
   assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0, 'filling conditions never creates a run');
+});
+
+function memoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {getItem: key => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key), values};
+}
+
+test('opening a run never adds run_id to the address and a deep link is cleaned after it opens', async () => {
+  const run = {run_id: 'latest-saved-run', status: 'completed', request: {mode: 'mock', request: '주소 확인', targets: [{company: '저장 기업'}]}, organization: {departments: {}}, agent_states: {}};
+  const storage = memoryStorage();
+  const root = loadOfficeApp({run, runs: [{run_id: run.run_id, status: run.status, updated_at: '2026-12-12T07:00:00Z'}], sessionStorage: storage});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(root.element('run-company').textContent, '저장 기업');
+  assert.equal(root.urlWrites.some(url => String(url).includes('run_id')), false, 'the address stays http://127.0.0.1:8030/');
+  assert.equal(storage.values.get('jjaiya.office.activeRunId'), 'latest-saved-run');
+
+  const linked = loadOfficeApp({run, search: '?run_id=latest-saved-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(linked.element('run-company').textContent, '저장 기업');
+  assert.deepEqual(linked.urlWrites.filter(url => String(url).includes('run_id')), []);
+  assert.ok(linked.urlWrites.includes('/'), 'a ?run_id= link is removed from the address after the run opens');
+});
+
+test('reload reopens the run this tab was viewing instead of the latest one', async () => {
+  const viewed = {run_id: 'viewed-run', status: 'completed', request: {mode: 'mock', request: '보던 실행', targets: [{company: '보던 기업'}]}, organization: {departments: {}}, agent_states: {}};
+  const runs = [{run_id: 'newer-run', status: 'completed', updated_at: '2026-12-13T07:00:00Z'}, {run_id: 'viewed-run', status: 'completed', updated_at: '2026-12-12T07:00:00Z'}];
+  const {element, calls} = loadOfficeApp({run: viewed, runs, sessionStorage: memoryStorage({'jjaiya.office.activeRunId': 'viewed-run'})});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(calls.some(call => call.url === '/api/office/runs/viewed-run'));
+  assert.equal(calls.some(call => call.url === '/api/office/runs/newer-run'), false);
+  assert.equal(element('run-company').textContent, '보던 기업');
 });
 
