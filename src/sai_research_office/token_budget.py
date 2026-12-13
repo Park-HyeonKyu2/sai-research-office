@@ -10,8 +10,10 @@ from .models import AgentTokenAllocation, TokenBudgetPlan, final_verification_mi
 
 NEW_RUN_TOKEN_LIMIT = 7_000_000
 LARGE_RUN_THRESHOLD = 800000
-# 80만을 넘는 실행은 증액분을 E에만 몰지 않고 조사(D)까지 비율로 나눈다. E에는 최종 검증 20% 예약분이 들어간다.
-LARGE_RUN_PERCENT = {'B': 12, 'C': 6, 'D': 44, 'E': 26, 'F': 10}
+# 80만을 넘는 실행은 증액분을 E에만 몰지 않고 조사(D)까지 비율로 나눈다. 나머지 2%는 공통 예비분이다.
+# 서진시스템 100만·200만 실행에서 D는 몫의 40% 안팎만 쓰고 E가 검사(수집 2회·보고서 2회)에서 먼저 바닥나
+# D 44·E 26에서 D 30·E 40으로 옮겼다. E에는 최종 검증 보호분(몫당 16만)이 들어간다.
+LARGE_RUN_PERCENT = {'B': 12, 'C': 6, 'D': 30, 'E': 40, 'F': 10}
 
 
 class BudgetPlanError(ValueError):

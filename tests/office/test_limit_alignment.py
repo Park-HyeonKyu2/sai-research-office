@@ -131,8 +131,8 @@ def test_large_multi_company_rejection_keeps_per_share_split(tmp_path):
     service.store.save(state)
     revised=service.decide(state.run_id,'final',Decision(actor='사람',approve=False,comment='보완 요청'))
     assert revised.token_budget.total_tokens==21000000 and revised.token_budget.units==3
-    assert revised.token_budget.allocations['D'].tokens==3080000*3
-    assert revised.token_budget.allocations['E'].tokens==1820000*3
+    assert revised.token_budget.allocations['D'].tokens==2100000*3
+    assert revised.token_budget.allocations['E'].tokens==2800000*3
     # 80만 초과 몫의 최종 검증 보호분은 몫마다 16만으로 고정한다(총액의 20%가 E 몫 대부분을 묶지 않게)
     assert revised.token_budget.final_verification_tokens==160000*3
     assert revised.usage['total_tokens']==12345

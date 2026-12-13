@@ -10,7 +10,7 @@ def test_seven_million_run_gives_research_its_share():
     plan = workload_plan(7_000_000)
     amounts = {a: v.tokens for a, v in plan.allocations.items()}
     assert sum(amounts.values()) + plan.contingency_tokens == 7_000_000
-    assert amounts['D'] == 3_080_000
+    assert amounts['D'] == 2_100_000 and amounts['E'] == 2_800_000
     assert amounts['E'] >= plan.final_verification_tokens == 160_000
 
 
@@ -40,6 +40,6 @@ def test_a_large_plan_still_needs_the_160k_protection():
 def test_each_company_share_keeps_the_160k_protection():
     plan = workload_plan(2_000_000, units=2)  # 두 기업 × 100만
     assert plan.final_verification_tokens == 320_000
-    assert plan.allocations['E'].tokens - plan.final_verification_tokens == 2 * 100_000
+    assert plan.allocations['E'].tokens - plan.final_verification_tokens == 2 * 240_000
     two_default = workload_plan(1_600_000, units=2)  # 두 기업 × 80만은 기존 20% 그대로
     assert two_default.final_verification_tokens == 320_000 and two_default.allocations['E'].tokens == 940_000
