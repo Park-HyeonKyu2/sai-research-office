@@ -2031,3 +2031,18 @@ test('a run stopped after plan approval keeps the earlier execution summary behi
   element('chat-history-toggle').listeners.click();
   assert.match(element('chat-messages').children[0].children[1].textContent, /부서별 실행을 진행했어요/);
 });
+
+test('E1 banner and activity KPI count the same blocking issues once and note repeated records', async () => {
+  const repeated = {code: 'number_not_in_source', severity: 'blocking', detail: '원문 수치 없음'};
+  const run = stoppedRun('guard_failed', {verification: {issues: [repeated, {...repeated}, {...repeated},
+    {code: 'number_not_in_source', severity: 'blocking', detail: '다른 위치'}, {code: 'missing_source', severity: 'blocking', detail: '근거 없음'},
+    {code: 'style', severity: 'warning', detail: '경고는 세지 않음'}]}});
+  const {element} = loadOfficeApp({run, events: stoppedEvents, search: '?run_id=stopped-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const body = element('chat-messages').children.at(-1).children[1].children[1].textContent;
+  assert.match(body, /^number_not_in_source 2건 \(4회 기록\) · missing_source 1건/);
+  const bannerTotal = [...body.matchAll(/ (\d+)건/g)].reduce((sum, match) => sum + Number(match[1]), 0);
+  assert.equal(element('kpi-agents-label').textContent, '차단 이슈');
+  assert.equal(element('kpi-agents').textContent, String(bannerTotal));
+  assert.equal(bannerTotal, 3);
+});

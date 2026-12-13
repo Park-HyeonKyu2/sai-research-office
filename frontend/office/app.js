@@ -1026,11 +1026,23 @@ function appendActivityAgent(parent, id, department, isLeader, isHuman, events, 
   parent.append(card);
 }
 
-function activeGuardBlockingCount(run, events) {
-  const issues = !replayMode && run.verification?.issues?.length ? run.verification.issues
+// 현재 차단 이슈: 저장된 현재 검증 결과(없으면 최신 Guard 기록)에서 같은 이슈(guardIssueSignature)는 한 번만 센다.
+// 활동 KPI와 E1 배너가 이 함수 하나로 세므로 두 숫자는 항상 같다. records는 같은 이슈가 기록된 횟수다.
+function blockingIssueSummary(run, events, live = false) {
+  const useCurrent = (live || !replayMode) && run.verification?.issues?.length;
+  const issues = useCurrent ? run.verification.issues
     : (() => { const latest = guardChecksForView(run, events).at(-1); return latest ? guardIssueRows(latest).map(row => row.issue) : []; })();
-  return issues.filter((issue, index, list) => list.findIndex(other => guardIssueSignature(other) === guardIssueSignature(issue)) === index)
-    .filter(issue => issue.severity === 'blocking').length;
+  const summary = new Map();
+  for (const issue of issues.filter(item => item.severity === 'blocking')) {
+    const signature = guardIssueSignature(issue);
+    if (summary.has(signature)) summary.get(signature).records += 1;
+    else summary.set(signature, {issue, records: 1});
+  }
+  return [...summary.values()];
+}
+
+function activeGuardBlockingCount(run, events) {
+  return blockingIssueSummary(run, events).length;
 }
 
 function renderActivityKpis(run, events, currentGroup) {
@@ -3495,9 +3507,15 @@ function chatStoppedBanner(run) {
   const banner = createText('div', 'banner ' + (budget ? 'banner-warning' : 'banner-danger'), '');
   banner.setAttribute('role', 'alert');
   const copy = createText('div', 'banner-copy', '');
-  const blocking = (run.verification?.issues || []).filter(issue => issue.severity === 'blocking');
-  const codes = Object.entries(blocking.reduce((counts, issue) => ({...counts, [issue.code || issue.category || '차단 이슈']: (counts[issue.code || issue.category || '차단 이슈'] || 0) + 1}), {}))
-    .map(([code, count]) => code + ' ' + count + '건').join(' · ');
+  const byCode = new Map();
+  for (const {issue, records} of blockingIssueSummary(run, runEvents, true)) {
+    const code = issue.code || issue.category || '차단 이슈';
+    const entry = byCode.get(code) || {count: 0, records: 0};
+    entry.count += 1;
+    entry.records += records;
+    byCode.set(code, entry);
+  }
+  const codes = [...byCode.entries()].map(([code, {count, records}]) => code + ' ' + count + '건' + (records > count ? ' (' + records + '회 기록)' : '')).join(' · ');
   const title = budget ? '실행 한도에 도달했어요' : run.status === 'guard_failed' ? '검증 실패로 중단됐어요' : '실행이 중단됐어요';
   copy.append(createText('p', 'banner-title', title), createText('p', 'banner-body', [codes, run.error?.message].filter(Boolean).join(' · ') || '자세한 원인은 실행 기록에서 확인할 수 있어요.'));
   banner.append(iconSlot('alert'), copy);
