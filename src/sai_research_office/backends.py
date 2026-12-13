@@ -135,8 +135,8 @@ class MockBackend:
     async def revise(self, run, verification):
         """보고서 Guard 통과 뒤의 사후 수정 지점. 초안이 바뀌면 service.recheck가 report_revision으로 재검증한다.
 
-        통합 브랜치는 문장별 근거 확인(report_checks) 기반 사후 수정을 제거하고, 보고서 Guard 실패 시
-        F 재작성(guarded 재시도)으로 고친다. 그래서 기본 구현은 초안을 바꾸지 않으며 재검증은 생략 기록만 남긴다.
+        모의 실행의 기본 구현은 초안을 바꾸지 않는다. 실제 실행은 LiveBackend.revise에서
+        권고를 문장 수정으로 연결하며, 보고서 Guard 실패 시의 기존 재작성 경로도 유지한다.
         """
         return None
 
@@ -162,8 +162,9 @@ class MockBackend:
     async def _allocate_budget_tools(self, run, plans):
         """모의 B도 실제 계획의 조회·문서 질문 수에 따라 배분 계약을 생성한다."""
         from .token_budget import workload_plan
-        from .token_budget import NEW_RUN_TOKEN_LIMIT
-        return workload_plan(min(run.request.max_total_tokens, NEW_RUN_TOKEN_LIMIT), plans)
+        from .token_budget import NEW_RUN_TOKEN_LIMIT, execution_plan
+        return (execution_plan(run, plans) if run.token_budget is not None else
+                workload_plan(min(run.request.max_total_tokens, NEW_RUN_TOKEN_LIMIT), plans))
 
     async def _collect_tools(self, run: OfficeRun, selected: dict[str, list[str]]) -> None:
         """일부 과제를 재수집할 때도 나머지 결과와 근거 ID는 유지한다."""
@@ -213,6 +214,12 @@ class MockBackend:
 
 class LiveBackend(MockBackend):
     """승인된 계획만 실제 SQL·검색 루프·검증 그래프·작성 노드로 전달한다."""
+
+    async def revise(self, run, verification):
+        """E의 권고를 F의 최소 문장 수정으로 전달하고 기존 후속 독립 검토를 유지한다."""
+        from .report_revision import revise_report
+        await revise_report(self,run,verification)
+
     def __init__(self):
         self.usage = {}
         self.data = {}
@@ -224,6 +231,9 @@ class LiveBackend(MockBackend):
     async def session(self, run: OfficeRun, emit):
         """부서들이 동일한 예산과 준비 자료를 공유하고 모든 종료 경로에서 임시 색인을 닫는다."""
         from .agents import OfficeBudget
+        from .token_budget import reconcile_plan
+        if reconcile_plan(run):
+            emit('token_budget_extended', plan=run.token_budget.model_dump(mode='json'))
         remaining = max(0.01, run.limit('max_execution_seconds') - run.usage['execution_seconds'])
         self.budget = OfficeBudget(max_llm_calls=run.limit('max_llm_calls'),
                              max_total_tokens=run.limit('max_total_tokens'), max_seconds=remaining,
@@ -264,10 +274,14 @@ class LiveBackend(MockBackend):
             # 80만을 넘는 실행은 정해 둔 비율 배분을 쓴다 (모델이 조사 몫을 작게 잡지 않게).
             return await super()._allocate_budget_tools(run, plans)
         extra_rule = ('80만 실행은 기존 60만 배분에서 E에게만 20만을 추가한다. '
-                      'B 7만, C 6만, D 9만, E 47만, F 8만, 공통 예비분 3만을 유지한다. '
+                      '한 몫당 B 7만, C 6만, D 9만, E 47만, F 8만, 공통 예비분 3만을 유지한다. '
                       if run.request.max_total_tokens==800000 else
                       '50만을 초과한 증액분은 기존 E 17만에 더하고 공통 예비분 3만을 유지한다. '
                       if run.request.max_total_tokens>500000 else '')
+        from .token_budget import execution_plan
+        expected = execution_plan(run, plans)
+        extra_rule += (f'현재 총액은 {expected.total_tokens}이고 한 몫은 {run.request.max_total_tokens}, '
+                       f'몫 수는 {expected.units}다. unit_tokens와 units도 이 값으로 기록하고 합산 배분한다. ')
         try:
             return await ainvoke_structured(get_llm_for_role('office_agent', budget=self.budget),
               [HumanMessage('너는 B 계획 담당자다. 제공된 조사 계획의 업무량에 따라 B·C·D·E·F 예산을 배분하라. '

@@ -35,3 +35,11 @@ def test_a_large_plan_still_needs_the_160k_protection():
     raw = workload_plan(1_000_000).model_dump()
     with pytest.raises(ValueError):
         TokenBudgetPlan.model_validate({**raw, 'final_verification_tokens': 159_999, 'final_review_tokens': 0})
+
+
+def test_each_company_share_keeps_the_160k_protection():
+    plan = workload_plan(2_000_000, units=2)  # 두 기업 × 100만
+    assert plan.final_verification_tokens == 320_000
+    assert plan.allocations['E'].tokens - plan.final_verification_tokens == 2 * 100_000
+    two_default = workload_plan(1_600_000, units=2)  # 두 기업 × 80만은 기존 20% 그대로
+    assert two_default.final_verification_tokens == 320_000 and two_default.allocations['E'].tokens == 940_000

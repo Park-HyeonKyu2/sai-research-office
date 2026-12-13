@@ -25,8 +25,20 @@ class AgentBudgetExceeded(BudgetExceeded):
         self.agent_id = agent_id
 
 
-def workload_plan(total_tokens, plans=None, *, bootstrap=False):
+def workload_plan(total_tokens, plans=None, *, bootstrap=False, units=1):
     """B의 조사 계획에 있는 조회·질문·검증 업무량으로 초기 배분안을 계산한다."""
+    if units < 1 or total_tokens % units:
+        raise BudgetPlanError('총예산을 기업·추가 회차의 몫 수로 나눌 수 없습니다.')
+    if units > 1:
+        # 한 기업·한 회차의 기존 배분을 유지한 채 합산한다. 증액분을 E에만 몰지 않는다.
+        base = workload_plan(total_tokens // units, plans, bootstrap=bootstrap)
+        return TokenBudgetPlan(total_tokens=total_tokens, unit_tokens=base.total_tokens, units=units,
+            allocations={a: AgentTokenAllocation(tokens=v.tokens*units, reason=v.reason)
+                         for a, v in base.allocations.items()},
+            final_verification_tokens=base.final_verification_tokens*units,
+            final_review_tokens=base.final_review_tokens*units,
+            contingency_tokens=base.contingency_tokens*units, proposed_by=base.proposed_by,
+            rationale=f'기업·추가 회차 {units}몫의 합산 배분: {base.rationale}')
     topics = [s for p in (plans or {}).values() for s in p.get('subtopics', [])]
     numeric = sum(len(s.get(k, [])) for s in topics for k in ('db_items', 'db_ratios', 'account_items', 'changes'))
     questions = sum(len(s.get('questions', [])) for s in topics)
@@ -65,6 +77,38 @@ def workload_plan(total_tokens, plans=None, *, bootstrap=False):
             '80만을 넘는 총액을 담당자 비율로 나눈 배분' if total_tokens>LARGE_RUN_THRESHOLD else
             '사용자 지정 E 증액과 공통 예비분 30,000토큰을 반영한 기본 배분' if total_tokens>500000 else
             '승인할 조사 계획의 조회·문서 질문·검증 업무량에 따른 배분'))
+
+
+def execution_plan(run, plans=None, *, bootstrap=False):
+    """서비스 실행 한도와 B의 배분안이 같은 총액·몫 수를 사용하게 한다."""
+    total = run.limit('max_total_tokens')
+    unit = run.request.max_total_tokens
+    if total % unit:
+        raise BudgetPlanError('저장된 추가 예산이 요청 한 몫의 한도와 맞지 않습니다.')
+    return workload_plan(total, plans, bootstrap=bootstrap, units=total//unit)
+
+
+def reconcile_plan(run):
+    """추가된 기업·회차의 배분만 더한다. 기존 사용량·승인·예비분 이체 이력은 유지한다."""
+    current = run.token_budget
+    if current is None or current.total_tokens == run.limit('max_total_tokens'):
+        return False
+    total, unit = run.limit('max_total_tokens'), run.request.max_total_tokens
+    difference = total-current.total_tokens
+    if difference <= 0 or difference % unit or current.total_tokens % unit:
+        raise BudgetPlanError('기존 배분을 유지하면서 추가 예산을 적용할 수 없습니다.')
+    extra = workload_plan(difference, run.plans, units=difference//unit)
+    final = max(final_verification_minimum(unit)*(total//unit),
+                current.final_verification_tokens+extra.final_verification_tokens)
+    run.token_budget = TokenBudgetPlan(total_tokens=total, unit_tokens=unit, units=total//unit,
+        allocations={a: AgentTokenAllocation(tokens=current.allocations[a].tokens+extra.allocations[a].tokens,
+                                             reason=current.allocations[a].reason)
+                     for a in current.allocations},
+        final_verification_tokens=final,
+        final_review_tokens=max(final//2, current.final_review_tokens+extra.final_review_tokens),
+        contingency_tokens=current.contingency_tokens+extra.contingency_tokens,
+        proposed_by=current.proposed_by, rationale='기존 배분을 보존하고 기업·추가 회차 예산을 합산')
+    return True
 
 
 def estimate_request_tokens(messages, invocation_params=None):

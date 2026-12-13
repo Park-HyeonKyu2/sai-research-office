@@ -103,9 +103,10 @@ def get_llm_for_role(
     # ⑤ 역할 값 + 호출 overrides를 합쳐 client에 넘김
     model = get_chat_model(model_key, **options)
     recovery_factory = None
-    if generation and not generation_attempt and generation['request_max_tokens']<generation['max_call_tokens']:
+    if generation and not generation_attempt and (generation['request_max_tokens']<generation['max_call_tokens']
+                                                 or generation.get('model_min_tokens')):
         def recovery_factory():
-            """증가한 실제 요청 상한으로 새 예산 콜백을 만들며 전체 실행 예산은 그대로 적용한다."""
+            """상한을 다시 계산해 한 번만 복구한다. 모델 최소치에 도달했다면 같은 상한으로 예약한다."""
             from .agent_scope import agent_scope
             # 생성 시점과 다른 비동기 문맥에서도 원래 담당자·모델·예산에 귀속한다.
             with agent_scope(agent):

@@ -2,7 +2,7 @@
 import os
 import re
 
-POLICY_VERSION = 'provider-generation-v1'
+POLICY_VERSION = 'provider-generation-v2-model-floor'
 
 
 class GenerationConfigurationError(ValueError):
@@ -22,6 +22,13 @@ def configure(cfg, options, answer_limit, phase='', *, recovery=False, settings=
     if maximum<1 or reserve<0:
         raise GenerationConfigurationError('모델 생성 예산 설정이 잘못되었습니다.')
     options = dict(options)
+    # 모델별 최소 출력 정책을 전송 뒤가 아니라 예약 전에 반영한다.
+    # 공통 상한보다 큰 최소치가 있으면 해당 모델의 유효 상한도 함께 확장한다.
+    minimum = int(options.get('min_max_tokens', cfg.get('min_max_tokens')) or 0)
+    if minimum < 0:
+        raise GenerationConfigurationError('모델별 최소 출력 한도는 0 이상이어야 합니다.')
+    configured_maximum = maximum
+    maximum = max(maximum, minimum)
     provider, model = str(cfg.get('provider','openai')).lower(), effective_model(cfg)
     review = phase.startswith('guard_')
     profile, controls, needs_reserve = 'plain', {}, False
@@ -69,8 +76,9 @@ def configure(cfg, options, answer_limit, phase='', *, recovery=False, settings=
     # 공급자 옵션은 모델 기본값보다 우선하며 None은 client가 전송 전에 제거한다.
     ceiling = min(maximum, answer_limit + (reserve if needs_reserve else 0))
     if recovery:
-        # 검증 답변은 조사 결과가 많으면 두 배로도 잘린다. 검증 재시도는 단일 호출 상한까지 연다.
+        # 검증 복구는 같은 유효 단일 호출 상한 안에서 답변 공간을 확보한다.
         ceiling = maximum if phase.startswith(('verify_','guard_')) else min(maximum,max(ceiling*2,4096))
+    ceiling = max(minimum, ceiling)
     thinking = options.get('thinking',cfg.get('thinking')) or {}
     manual = thinking.get('budget_tokens',0) if isinstance(thinking,dict) and thinking.get('type')=='enabled' else 0
     if provider=='google':manual = max(0,options.get('thinking_budget',cfg.get('thinking_budget')) or 0)
@@ -84,6 +92,7 @@ def configure(cfg, options, answer_limit, phase='', *, recovery=False, settings=
     policy = {'version':POLICY_VERSION,'provider':provider,'model':model,'profile':profile,'phase':phase,
         'answer_target_tokens':answer_limit,'reasoning_reserve_tokens':max(0,ceiling-answer_limit),
         'request_max_tokens':ceiling,'max_call_tokens':maximum,'recovery':recovery}
+    policy.update(configured_max_call_tokens=configured_maximum, model_min_tokens=minimum)
     return options, policy
 
 

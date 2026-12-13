@@ -131,7 +131,7 @@ class AgentRuntime:
             context['review_scope'] = REVIEW_SCOPES[phase]
         from .communication import output_contract
         context['output_contract'] = output_contract(phase)
-        if phase.startswith('guard_') or phase=='write_report':
+        if phase.startswith(('guard_', 'document_research_round_')) or phase in ('write_report','revise_report'):
             # 이전 발언을 검증 근거로 되읽지 않는다. 필요한 이전 검토는 검토 패킷에 명시한다.
             context['own_memory'] = []
         return ('You are one specific AI employee in a research office. A is a HUMAN manager. '
