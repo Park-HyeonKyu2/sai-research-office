@@ -149,7 +149,8 @@ Figma 시안 **"JJAIYA Office — Dark Yellow UI"**(화면 30개)를 `frontend/o
 | Plan Step | Done, Current, Waiting | 높이 62, 28px 원. Done은 success-soft + check, Current는 노랑 + 번호, Waiting은 raised + muted 번호(제목도 secondary) |
 | Agent Card | 3장의 상태표 참고 | 154×138, pad 16/14, gap 12, 모서리 16, elevated 바탕. 32px 원형 이니셜 + 상태 알약(`.t-caption-11-medium`) / 이름 `.t-body-14-bold` / 업무 `.t-caption-12-regular` muted |
 | Chat / User Message | | 오른쪽 정렬, 내용 맞춤 너비(시안 기준 308px), pad 12/16, 모서리 20/20/6/20(오른쪽 아래만 6), raised 바탕, `.t-body-15-regular` |
-| Chat / Agent Header | | 28px 노랑 아바타(모서리 9, "J") + 이름 `.t-body-14-bold` + 시간 `.t-number-12-medium` muted, gap 8 |
+| Chat / Agent Header | | 28px JJAIYA 심볼(`.jj-orb.is-compact.is-still`, 멈춘 상태) + 이름 `.t-body-14-bold` + 시간 `.t-number-12-medium` muted, gap 8 |
+| JJAIYA 심볼 `.jj-orb` | 기본 · `is-compact`(32px 이하) · `is-busy`(로딩) · `is-still`(정지) | 어두운 구체 + 노랑(`--color-accent-yellow`) 궤도 링 2개(아래쪽 호만 진하게) + 궤도를 도는 점 4개. 크기는 `--orb` 하나로 정해요. 쓰는 곳: 사이드바 브랜드 28(천천히 회전), 첫 화면 72, 채팅 아바타 28(정지), 계획 수립 중 22·44(빠르게), 불러오는 중 문구 18(빠르게), 탭 아이콘(정지 SVG). 움직임 줄이기 설정이면 모두 멈춰요 |
 | Chat / Composer | | elevated, 모서리 20, 1px border-faint, pad 16/12/12/16, gap 16. 위는 입력, 아래 줄에 첨부(32 ghost) + "사람 승인" 알약(raised, shield-check) + 오른쪽 36px 노랑 원형 전송(arrow-up) |
 | Evidence Row | | 32px 노랑 tint 칩(S1~S4, `.t-number-11-semibold`) + 이름/메타 + chevron-right |
 | Sidebar | Expanded 248, Collapsed 68 | 4장 참고. 최근 채팅 행 36px, 모서리 10, 선택된 행은 elevated 바탕 + primary 글자, 진행 중이면 오른쪽 6px 노랑 점 |
@@ -179,7 +180,7 @@ Figma 시안 **"JJAIYA Office — Dark Yellow UI"**(화면 30개)를 `frontend/o
 | 00-D | 기록 불러오기 실패 | 실행 목록 API 실패 | `#history-list`에 빨간 안내 "기록을 불러오지 못했어요 / 잠시 후 다시 시도해 주세요" |
 | 01 | 분석 조건 | 요청 입력 후 | `#screen-conditions`. 대화 열 640 안의 "Condition card" |
 | 01-B | 입력 오류 | 검증 실패 | Input `Error` 변형 + `#condition-feedback` |
-| 01-C | 계획 수립 중 | `planning` | 채팅: 입력 중 표시(노랑 점 3개, 불투명도 1/.6/.3). 워크스페이스: 회색 로딩 카드 |
+| 01-C | 계획 수립 중 | `planning` | 채팅: 입력 중 표시(빠르게 도는 22px JJAIYA 심볼 + "계획 수립 중이에요"). 워크스페이스: 회색 로딩 카드 |
 | 02 | 계획 검토 | `awaiting_plan_approval` | `#plan-review`. 워크스페이스: 분석 목적, 조사 항목과 목표, 조직 배정. 채팅: Plan Step 4개 + 승인 카드(`approve-plan`, `reject-plan`) |
 | 02-B | 계획 반려 | 반려 누름 | 승인 카드 안 사유 입력(`plan-reject-reason`) + 취소/반려 |
 | 02-C | 실행 재개 대기 | `ready` | 채팅 승인 카드가 "계획 승인 완료"로 바뀌고 `resume-run`. 워크스페이스 위에 Info 배너 |

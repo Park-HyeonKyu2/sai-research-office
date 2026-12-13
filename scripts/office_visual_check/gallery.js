@@ -31,7 +31,7 @@ const body = `
   <div style="width:392px;display:flex;flex-direction:column;gap:20px">
    <div class="msg-user"><p class="msg-user-bubble">서진시스템 2025년 연결 기준 재무제표를
 분석해서 보고서로 정리해줘</p></div>
-   <div class="msg-agent"><div class="msg-agent-header"><span class="msg-agent-avatar">J</span><span class="msg-agent-name">JJAIYA</span><span class="msg-agent-time">오후 04:42</span></div><div class="typing-dots"><span></span><span></span><span></span></div></div>
+   <div class="msg-agent"><div class="msg-agent-header"><span class="jj-orb msg-agent-avatar is-compact is-still"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span><span class="msg-agent-name">JJAIYA</span><span class="msg-agent-time">오후 04:42</span></div><div class="typing-panel"><span class="jj-orb is-compact is-busy"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span><span>계획 수립 중이에요</span></div></div>
    <div class="chat-composer"><textarea rows="1" placeholder="에이전트에게 지시하거나 질문해 보세요"></textarea><div class="chat-composer-actions"><div class="chat-composer-left"><button class="icon-btn icon-btn-32">${ic('paperclip')}</button><span class="approval-pill">${ic('shield-check')}사람 승인</span></div><button class="send-btn">${ic('arrow-up')}</button></div></div>
   </div>
   <div style="width:392px">

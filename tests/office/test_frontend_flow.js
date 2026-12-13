@@ -1498,6 +1498,14 @@ test('chat column renders the planning state with a typing panel and the workspa
   assert.equal(agent.children[0].children[1].textContent, 'JJAIYA');
   assert.match(agent.children[1].textContent, /B가 계획을 세우고 있어요/);
   assert.equal(agent.children[2].className, 'typing-panel');
+  // J 글자 대신 JJAIYA 심볼: 대화 기록의 아바타는 멈춘 심볼, 계획 수립 중 표시는 빠르게 도는 심볼.
+  const avatar = agent.children[0].children[0];
+  assert.equal(avatar.className, 'jj-orb msg-agent-avatar is-compact is-still');
+  assert.equal(avatar.textContent, '');
+  assert.equal(avatar.attributes['aria-hidden'], 'true');
+  assert.deepEqual(avatar.children.map(part => part.className), ['jj-orb-core', 'jj-orb-ring', 'jj-orb-orbit is-a', 'jj-orb-orbit is-b', 'jj-orb-dot', 'jj-orb-dot', 'jj-orb-dot', 'jj-orb-dot']);
+  assert.equal(agent.children[2].children[0].className, 'jj-orb is-compact is-busy');
+  assert.equal(agent.children[2].children[1].textContent, '계획 수립 중이에요');
   assert.equal(element('chat-plan-card').hidden, true);
   assert.equal(element('plan-skeleton').hidden, false);
   assert.equal(element('activity-main').hidden, true);

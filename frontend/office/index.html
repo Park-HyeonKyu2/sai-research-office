@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101113">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='.36' cy='.32' r='.75'><stop offset='0' stop-color='%232b2d33'/><stop offset='.6' stop-color='%23131417'/><stop offset='1' stop-color='%23050506'/></radialGradient></defs><circle cx='32' cy='32' r='20' fill='url(%23g)' stroke='%23f2c94c' stroke-opacity='.45' stroke-width='1.5'/><ellipse cx='32' cy='32' rx='28' ry='10' fill='none' stroke='%23f2c94c' stroke-width='3' transform='rotate(-30 32 32)'/><ellipse cx='32' cy='32' rx='10' ry='28' fill='none' stroke='%23f2c94c' stroke-opacity='.75' stroke-width='2.5' transform='rotate(30 32 32)'/><circle cx='14' cy='14' r='3.5' fill='%23f2c94c'/><circle cx='51' cy='49' r='3' fill='%23f2c94c'/></svg>">
   <title>JJAIYA · SAI Research Office</title>
   <style>
     /* ===== tokens.css (원본: docs/design/tokens.css, 서버가 /와 /office.js만 제공하므로 여기에 그대로 붙여 넣음) ===== */
@@ -142,7 +143,7 @@
     /* 사이드바 · 펼침 */
     .sidebar-header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 0 12px 6px; }
     .brand { display: flex; align-items: center; gap: var(--space-8); min-width: 0; }
-    .brand-mark { display: grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-8); color: var(--color-text-on-accent); background: var(--color-accent-yellow); }
+    .brand-mark { --orb: 28px; }
     .brand-name { margin: 0; color: var(--color-text-primary); white-space: nowrap; }
     .sidebar-nav { display: flex; align-items: center; gap: var(--space-12); width: 100%; height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-10); color: var(--color-text-secondary); background: transparent; text-align: left; }
     .sidebar-nav:hover { color: var(--color-text-primary); background: var(--color-bg-panel); }
@@ -351,15 +352,58 @@
     /* Chat / Agent Header · 28px 노랑 아바타(r9) + 이름 + 시간, gap 8 */
     .msg-agent { display: flex; flex-direction: column; gap: var(--space-12); }
     .msg-agent-header { display: flex; align-items: center; gap: var(--space-8); }
-    .msg-agent-avatar { display: grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: var(--color-text-on-accent); background: var(--color-accent-yellow); font: 700 14px/22px var(--font-sans); }
+    .msg-agent-avatar { --orb: 28px; }
     .msg-agent-name { color: var(--color-text-primary); font: 700 14px/22px var(--font-sans); letter-spacing: -0.005em; }
     .msg-agent-time { color: var(--color-text-muted); font: 500 12px/16px var(--font-num); font-variant-numeric: tabular-nums; }
     .msg-agent-text { margin: 0; color: var(--color-text-primary); font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; overflow-wrap: anywhere; white-space: pre-line; }
-    /* 입력 중 표시: 노랑 점 3개(불투명도 1/.6/.3) */
-    .typing-dots { display: inline-flex; gap: 6px; padding: 6px 0; }
-    .typing-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-yellow); }
-    .typing-dots span:nth-child(2) { opacity: .6; }
-    .typing-dots span:nth-child(3) { opacity: .3; }
+    /* JJAIYA 심볼: 어두운 구체 + 노란 궤도 링 + 궤도를 도는 점 4개. 크기는 --orb 하나로 정한다. */
+    :where(.jj-orb) { --orb: 28px; }
+    .jj-orb { --orb-tone: 242 201 76; --orb-spin: 14s; --orb-orbit: 6s; --orb-line: max(1px, calc(var(--orb) / 36));
+      --orb-d: calc(var(--orb) * 0.43); --orb-dot: max(2px, calc(var(--orb) * 0.05));
+      position: relative; display: inline-block; flex: 0 0 var(--orb); width: var(--orb); height: var(--orb); vertical-align: middle; }
+    .jj-orb > i { position: absolute; display: block; border-radius: 50%; pointer-events: none; }
+    .jj-orb-core { inset: 17%; z-index: 2; background: radial-gradient(circle at 34% 30%, #2b2d33 0%, #131417 58%, #050506 100%);
+      box-shadow: inset calc(var(--orb) * -0.13) calc(var(--orb) * -0.04) 0 0 rgb(var(--orb-tone) / .16), 0 0 0 var(--orb-line) rgb(var(--orb-tone) / .12); }
+    .jj-orb-ring { inset: 17%; z-index: 3; border: var(--orb-line) solid rgb(var(--orb-tone) / .38); transform: rotateY(58deg); animation: jj-orb-ring var(--orb-spin) linear infinite; animation-delay: calc(var(--orb-spin) * -0.16); }
+    .jj-orb-orbit { inset: 8%; z-index: 4; border: var(--orb-line) solid rgb(var(--orb-tone) / .42); border-bottom-color: rgb(var(--orb-tone));
+      box-shadow: 0 calc(var(--orb-line) * 1.5) calc(var(--orb) * 0.09) calc(var(--orb) * -0.05) rgb(var(--orb-tone) / .75); }
+    .jj-orb-orbit.is-a { transform: rotate(-30deg) rotateX(68deg); animation: jj-orb-orbit-a var(--orb-spin) linear infinite; animation-delay: calc(var(--orb-spin) * -0.19); }
+    .jj-orb-orbit.is-b { transform: rotate(30deg) rotateY(68deg); animation: jj-orb-orbit-b calc(var(--orb-spin) * 1.25) linear infinite; animation-delay: calc(var(--orb-spin) * -0.43); }
+    .jj-orb-dot { left: calc(50% - var(--orb-dot) / 2); top: calc(50% - var(--orb-dot) / 2); width: var(--orb-dot); height: var(--orb-dot); z-index: 5;
+      background: rgb(var(--orb-tone)); box-shadow: 0 0 calc(var(--orb-dot) * 1.6) rgb(var(--orb-tone) / .7);
+      --sx: 1; --sy: 1; transform: translate(calc(var(--sx) * var(--orb-d) * var(--at, -0.6)), calc(var(--sy) * var(--orb-d) * var(--at, -0.6))) scale(var(--sc, 1.2));
+      animation: jj-orb-dot var(--orb-orbit) infinite; }
+    .jj-orb-dot:nth-of-type(4) { --at: 0.85; --sc: 1; }
+    .jj-orb-dot:nth-of-type(5) { --sx: -1; --at: -0.95; --sc: 1; animation-duration: calc(var(--orb-orbit) * 1.35); animation-delay: calc(var(--orb-orbit) * -0.25); }
+    .jj-orb-dot:nth-of-type(6) { --at: 0.15; --sc: .6; z-index: 1; animation-delay: calc(var(--orb-orbit) * -0.5); }
+    .jj-orb-dot:nth-of-type(7) { --sx: -1; --at: 0.7; --sc: 1.1; animation-duration: calc(var(--orb-orbit) * 1.35); animation-delay: calc(var(--orb-orbit) * -0.9); }
+    /* 점은 대각선 궤도를 옆에서 본 것처럼 움직인다: 앞쪽을 지날 땐 크게 구체 위로, 뒤쪽을 지날 땐 작게 구체 뒤로. */
+    @keyframes jj-orb-dot {
+      0% { transform: translate(calc(var(--sx) * var(--orb-d) * -1), calc(var(--sy) * var(--orb-d) * -1)) scale(1); z-index: 5; opacity: 1; animation-timing-function: cubic-bezier(.12, 0, .39, 0); }
+      25% { transform: translate(0, 0) scale(1.45); z-index: 5; opacity: 1; animation-timing-function: cubic-bezier(.61, 1, .88, 1); }
+      49.9% { z-index: 5; }
+      50% { transform: translate(calc(var(--sx) * var(--orb-d)), calc(var(--sy) * var(--orb-d))) scale(1); z-index: 1; opacity: .9; animation-timing-function: cubic-bezier(.12, 0, .39, 0); }
+      75% { transform: translate(0, 0) scale(.55); z-index: 1; opacity: .5; animation-timing-function: cubic-bezier(.61, 1, .88, 1); }
+      99.9% { z-index: 1; }
+      100% { transform: translate(calc(var(--sx) * var(--orb-d) * -1), calc(var(--sy) * var(--orb-d) * -1)) scale(1); z-index: 5; opacity: 1; }
+    }
+    @keyframes jj-orb-ring { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+    @keyframes jj-orb-orbit-a { from { transform: rotate(-30deg) rotateX(0deg); } to { transform: rotate(-30deg) rotateX(360deg); } }
+    @keyframes jj-orb-orbit-b { from { transform: rotate(30deg) rotateY(0deg); } to { transform: rotate(30deg) rotateY(360deg); } }
+    /* 로딩: 같은 심볼을 빠르게. 멈춤: 채팅 기록처럼 여러 개가 보이는 곳은 정지 화면. */
+    .jj-orb.is-busy { --orb-spin: 3.2s; --orb-orbit: 1.8s; }
+    .jj-orb.is-still > i { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .jj-orb > i { animation: none !important; } }
+    /* 32px 이하: 선을 진하게, 안쪽 세로 링은 빼서 작은 크기에서도 형태가 보이게 한다. */
+    .jj-orb.is-compact .jj-orb-ring { display: none; }
+    .jj-orb.is-compact .jj-orb-core { inset: 18%; box-shadow: inset calc(var(--orb) * -0.13) calc(var(--orb) * -0.04) 0 0 rgb(var(--orb-tone) / .3), 0 0 0 1px rgb(var(--orb-tone) / .35); }
+    .jj-orb.is-compact .jj-orb-orbit { inset: 6%; border-color: rgb(var(--orb-tone) / .75); border-bottom-color: rgb(var(--orb-tone)); box-shadow: none; }
+    .jj-orb.is-compact .jj-orb-dot { box-shadow: none; }
+    /* 불러오는 중 문구 앞의 작은 심볼 */
+    .is-loading-line { display: flex; flex-direction: row; align-items: center; gap: var(--space-8); }
+    .empty-state.is-loading-line { justify-content: center; }
+    .is-loading-line .jj-orb { --orb: 18px; }
+    .plan-skeleton-orb { --orb: 44px; }
 
     /* Chat / Composer · elevated r20 1px faint, pad 16 12 12 16, gap 16 */
     .chat-composer { display: flex; flex-direction: column; gap: var(--space-16); padding: 16px 12px 12px 16px; border-radius: var(--radius-20); background: var(--color-bg-elevated); box-shadow: inset 0 0 0 1px var(--color-border-faint); }
@@ -563,7 +607,7 @@
     /* 00: 가운데 680px 열, 세로·가로 가운데 정렬(상단 바 64는 겹쳐 놓임) */
     .start-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; margin-top: calc(var(--header-height) * -1); padding: 0 48px 40px; }
     .start-column { display: flex; flex-direction: column; align-items: center; width: min(680px, 100%); }
-    .start-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-14); color: var(--color-text-on-accent); background: var(--color-accent-yellow); }
+    .start-mark { --orb: 72px; }
     .start-column > h2 { width: 100%; margin: 20px 0 8px; color: var(--color-text-primary); text-align: center; }
     .start-intro { width: 100%; margin: 0 0 32px; color: var(--color-text-secondary); text-align: center; }
     .start-composer { width: 100%; min-height: 132px; justify-content: space-between; }
@@ -648,8 +692,7 @@
     .chat-log-all:hover { color: var(--color-text-primary); }
     .icon-14 { width: 14px; height: 14px; }
     .typing-panel { display: flex; align-items: center; gap: var(--space-12); padding: 14px 16px; border-radius: var(--radius-16); background: var(--color-bg-panel); color: var(--color-text-secondary); font: 400 13px/20px var(--font-sans); }
-    .typing-panel .typing-dots { gap: 4px; padding: 0; }
-    .typing-panel .typing-dots span { width: 6px; height: 6px; }
+    .typing-panel .jj-orb { --orb: 22px; }
     .action-card { display: flex; flex-direction: column; gap: var(--space-16); padding: 20px; border-radius: var(--radius-20); background: var(--color-bg-elevated); }
     .action-card-top { display: flex; align-items: center; justify-content: space-between; }
     .action-card-text { display: flex; flex-direction: column; gap: 6px; }
@@ -863,7 +906,7 @@
     #app-shell .run-heading { min-height: 64px; padding: 0 0 15px; border-bottom: 1px solid rgba(255,255,255,.1); }
     #app-shell .run-heading .eyebrow { color: #a5a49c; }
     #app-shell .run-service-brand { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: #d3d1c8; font-size: 10px; font-weight: 650; letter-spacing: .04em; }
-    #app-shell .run-service-brand span { display: grid; width: 19px; height: 19px; place-items: center; border-radius: 6px; color: #171717; background: #f2cb2e; font-size: 11px; font-weight: 800; }
+    #app-shell .run-service-brand .jj-orb { --orb: 20px; }
     #app-shell .run-heading h2, #app-shell .run-analysis-title { color: #f4f3ef; }
     #app-shell .run-summary, #app-shell .run-id { color: #aaa9a3; }
     #app-shell .run-badge, #app-shell .record-badge { border-color: rgba(242,203,46,.36); color: #f2cb2e; background: rgba(242,203,46,.1); }
@@ -1079,7 +1122,7 @@
   <div class="app-shell" id="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="채팅 사이드바">
       <div class="sidebar-header">
-        <div class="brand"><span class="brand-mark t-body-14-bold" aria-hidden="true">J</span><p class="brand-name t-headline-16-bold">JJAIYA</p></div>
+        <div class="brand"><span class="jj-orb brand-mark is-compact" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span><p class="brand-name t-headline-16-bold">JJAIYA</p></div>
         <button class="icon-btn icon-btn-32 sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="사이드바 접기" title="사이드바 접기 (Ctrl+\)"><span class="icon" data-icon="panel-left-close"></span></button>
       </div>
       <button class="new-chat" id="new-chat" type="button" aria-label="새 채팅"><span class="icon" data-icon="plus"></span><span class="sidebar-label t-body-14-medium">새 채팅</span><span class="shortcut t-number-12-medium" id="new-chat-shortcut">Ctrl K</span></button>
@@ -1088,7 +1131,7 @@
       <button class="sidebar-nav history-rail-button" id="sidebar-history" type="button" aria-label="최근 채팅 펼치기" title="최근 채팅"><span class="icon" data-icon="message"></span></button>
       <section class="history" aria-labelledby="history-heading">
         <h2 class="section-label t-caption-12-medium" id="history-heading">최근 채팅</h2>
-        <div class="history-list" id="history-list" aria-live="polite"><p class="history-empty t-body-14-regular">기록을 불러오는 중이에요</p></div>
+        <div class="history-list" id="history-list" aria-live="polite"><p class="history-empty is-loading-line t-body-14-regular"><span class="jj-orb is-compact is-busy" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span>기록을 불러오는 중이에요</p></div>
       </section>
       <div class="sidebar-fill"></div>
       <section class="approval-note" aria-label="사람 승인 안내">
@@ -1198,7 +1241,7 @@
       </div>
       <section class="main-content start-screen" id="screen-new-chat" aria-labelledby="welcome-title">
         <div class="start-column">
-          <span class="start-mark t-title-22-bold" aria-hidden="true">J</span>
+          <span class="jj-orb start-mark" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span>
           <h2 class="t-display-28-bold" id="welcome-title">무엇을 분석할까요?</h2>
           <p class="start-intro t-body-15-regular" id="welcome-intro">요청하면 JJAIYA가 계획을 세우고 에이전트 팀이 실행해요.<br>계획과 결과는 사람이 승인해야 완료돼요.</p>
           <form class="chat-composer start-composer" id="composer" novalidate>
@@ -1240,7 +1283,7 @@
             <textarea class="prompt-summary msg-user-bubble" id="prompt-summary" rows="2" maxlength="8000" aria-label="분석 요청 문구 수정"></textarea>
           </div>
           <div class="msg-agent">
-            <div class="msg-agent-header"><span class="msg-agent-avatar" aria-hidden="true">J</span><span class="msg-agent-name agent-voice-name">JJAIYA</span><span class="msg-agent-time" id="conditions-time"></span></div>
+            <div class="msg-agent-header"><span class="jj-orb msg-agent-avatar is-compact is-still" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span><span class="msg-agent-name agent-voice-name">JJAIYA</span><span class="msg-agent-time" id="conditions-time"></span></div>
             <p class="msg-agent-text" id="conditions-title">분석을 시작하기 전에 기준과 공시 정보를 확인할게요.</p>
           </div>
           <form class="condition-card" id="condition-form" novalidate>
@@ -1275,13 +1318,14 @@
       </section>
       <section class="progress-content" id="screen-progress" aria-labelledby="run-company" hidden>
         <div class="run-heading">
-          <div><p class="run-service-brand"><span aria-hidden="true">J</span> JJEYA · SAI Research Office</p><p class="eyebrow">현재 실행</p><h2 id="run-company">실행 정보를 불러오는 중</h2><p class="run-analysis-title" id="run-analysis-title"></p><p class="run-summary" id="run-target"></p><p class="run-id" id="run-id"></p></div>
+          <div><p class="run-service-brand"><span class="jj-orb is-compact is-still" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span> JJEYA · SAI Research Office</p><p class="eyebrow">현재 실행</p><h2 id="run-company">실행 정보를 불러오는 중</h2><p class="run-analysis-title" id="run-analysis-title"></p><p class="run-summary" id="run-target"></p><p class="run-id" id="run-id"></p></div>
           <div class="run-heading-actions"><span class="activity-mode" id="activity-mode">실행 상태 확인 중</span><span class="run-badge" id="run-status" aria-live="polite">확인 중</span><span class="run-duration" id="run-duration">실행 시간 · 확인 중</span><button class="plan-button" id="view-run-details" type="button">상세 보기</button><button class="plan-button plan-button-primary" id="review-final-button" type="button" hidden>최종 승인</button><button class="plan-button plan-button-primary" id="view-final-report" type="button" hidden>완료 보고서</button></div>
         </div>
         <div class="stage-strip" id="activity-stages" aria-label="실행 단계"></div>
         <div class="banner run-mode-banner" id="run-mode-banner" hidden><span class="icon" data-icon="sparkles"></span><div class="banner-copy"><p class="banner-title">모의 실행이에요</p><p class="banner-body run-mode-note" id="run-mode-note"></p></div></div>
         <p class="banner banner-danger run-error" id="run-error" role="alert" hidden></p>
         <section class="ws-stack plan-skeleton" id="plan-skeleton" aria-labelledby="plan-skeleton-title" aria-busy="true" hidden>
+          <span class="jj-orb plan-skeleton-orb is-busy" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span>
           <div class="ws-title-block"><h3 class="t-title-22-bold" id="plan-skeleton-title">계획을 세우는 중이에요</h3><p class="t-body-14-regular">조건을 바탕으로 조사 항목과 담당을 정리하고 있어요</p></div>
           <div class="ws-card skeleton-card" aria-hidden="true"><span class="skeleton-bar" style="width:124px"></span><span class="skeleton-bar" style="width:75%"></span><span class="skeleton-bar" style="width:53%"></span></div>
           <div class="ws-card skeleton-card" aria-hidden="true"><span class="skeleton-bar" style="width:155px"></span><span class="skeleton-bar" style="width:88%"></span><span class="skeleton-bar" style="width:79%"></span><span class="skeleton-bar" style="width:88%"></span><span class="skeleton-bar" style="width:70%"></span></div>
@@ -1325,7 +1369,7 @@
           </div>
           <section class="ws-card org-card" id="org-card" aria-labelledby="agent-room-title">
             <div class="org-card-header"><h3 class="t-headline-16-bold" id="agent-room-title">에이전트 조직</h3><span class="badge" id="org-active-badge" hidden></span></div>
-            <div class="org-tree" id="agent-canvas" aria-live="polite"><p class="empty-state">조직 데이터를 불러오는 중이에요</p></div>
+            <div class="org-tree" id="agent-canvas" aria-live="polite"><p class="empty-state is-loading-line"><span class="jj-orb is-compact is-busy" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span>조직 데이터를 불러오는 중이에요</p></div>
             <div class="org-legend" id="org-legend" aria-label="상태 요약"></div>
           </section>
           <section class="playback-panel event-timeline" id="playback-panel" aria-label="이벤트 기록" hidden>

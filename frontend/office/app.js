@@ -639,6 +639,15 @@ function createText(tag, className, value) {
   return element;
 }
 
+// JJAIYA 심볼(구체 + 궤도 링 + 점 4개). 모양과 움직임은 index.html의 .jj-orb 스타일이 정한다.
+const ORB_PARTS = ['jj-orb-core', 'jj-orb-ring', 'jj-orb-orbit is-a', 'jj-orb-orbit is-b', 'jj-orb-dot', 'jj-orb-dot', 'jj-orb-dot', 'jj-orb-dot'];
+function createOrb(className) {
+  const orb = createText('span', 'jj-orb ' + className, '');
+  orb.setAttribute('aria-hidden', 'true');
+  orb.append(...ORB_PARTS.map(part => createText('i', part, '')));
+  return orb;
+}
+
 const setLegacyScreen = setScreen;
 setScreen = function(screen) {
   $('app-shell').classList.toggle('is-running', screen === 'progress');
@@ -3557,8 +3566,8 @@ function chatUserMessage(text) {
 function chatAgentMessage(time, text, extras = []) {
   const message = createText('div', 'msg-agent', '');
   const header = createText('div', 'msg-agent-header', '');
-  const avatar = createText('span', 'msg-agent-avatar', 'J');
-  avatar.setAttribute('aria-hidden', 'true');
+  // 대화 기록에는 여러 개가 보이므로 멈춘 심볼을 쓴다.
+  const avatar = createOrb('msg-agent-avatar is-compact is-still');
   header.append(avatar, createText('span', 'msg-agent-name', AGENT_VOICE_NAME), createText('span', 'msg-agent-time', formatClockTime(time)));
   message.append(header, createText('p', 'msg-agent-text', text), ...extras);
   return message;
@@ -3567,10 +3576,7 @@ function chatAgentMessage(time, text, extras = []) {
 function chatTypingPanel(label) {
   const panel = createText('div', 'typing-panel', '');
   panel.setAttribute('role', 'status');
-  const dots = createText('span', 'typing-dots', '');
-  dots.setAttribute('aria-hidden', 'true');
-  dots.append(document.createElement('span'), document.createElement('span'), document.createElement('span'));
-  panel.append(dots, createText('span', '', label));
+  panel.append(createOrb('is-compact is-busy'), createText('span', '', label));
   return panel;
 }
 
