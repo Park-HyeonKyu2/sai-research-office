@@ -6,7 +6,7 @@ import threading
 from collections import defaultdict
 
 from fin_research.llm.budget import Budget, BudgetExceeded, ProviderLimitViolation
-from .models import AgentTokenAllocation, TokenBudgetPlan
+from .models import AgentTokenAllocation, TokenBudgetPlan, final_verification_minimum
 
 NEW_RUN_TOKEN_LIMIT = 7_000_000
 LARGE_RUN_THRESHOLD = 800000
@@ -35,8 +35,8 @@ def workload_plan(total_tokens, plans=None, *, bootstrap=False, units=1):
         return TokenBudgetPlan(total_tokens=total_tokens, unit_tokens=base.total_tokens, units=units,
             allocations={a: AgentTokenAllocation(tokens=v.tokens*units, reason=v.reason)
                          for a, v in base.allocations.items()},
-            final_verification_tokens=max(total_tokens//5, base.final_verification_tokens*units),
-            final_review_tokens=max(total_tokens//5//2, base.final_review_tokens*units),
+            final_verification_tokens=base.final_verification_tokens*units,
+            final_review_tokens=base.final_review_tokens*units,
             contingency_tokens=base.contingency_tokens*units, proposed_by=base.proposed_by,
             rationale=f'기업·추가 회차 {units}몫의 합산 배분: {base.rationale}')
     topics = [s for p in (plans or {}).values() for s in p.get('subtopics', [])]
@@ -45,7 +45,7 @@ def workload_plan(total_tokens, plans=None, *, bootstrap=False, units=1):
     weights = {'B': 8, 'C': 8 + min(12, numeric // 4),
                'D': 30 + min(24, questions), 'E': 14 + min(12, len(topics) * 2),
                'F': 14 + min(10, len(topics))}
-    final = max(1, total_tokens // 5)
+    final = final_verification_minimum(total_tokens)
     pool = total_tokens * 6 // 100
     distributable = total_tokens - final - pool
     amounts = {a: distributable * w // sum(weights.values()) for a, w in weights.items()}
@@ -98,7 +98,8 @@ def reconcile_plan(run):
     if difference <= 0 or difference % unit or current.total_tokens % unit:
         raise BudgetPlanError('기존 배분을 유지하면서 추가 예산을 적용할 수 없습니다.')
     extra = workload_plan(difference, run.plans, units=difference//unit)
-    final = max(total//5, current.final_verification_tokens+extra.final_verification_tokens)
+    final = max(final_verification_minimum(unit)*(total//unit),
+                current.final_verification_tokens+extra.final_verification_tokens)
     run.token_budget = TokenBudgetPlan(total_tokens=total, unit_tokens=unit, units=total//unit,
         allocations={a: AgentTokenAllocation(tokens=current.allocations[a].tokens+extra.allocations[a].tokens,
                                              reason=current.allocations[a].reason)

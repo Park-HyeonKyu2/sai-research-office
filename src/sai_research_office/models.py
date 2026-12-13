@@ -150,6 +150,15 @@ class AgentTokenAllocation(Contract):
     reason: str = Field(min_length=1, max_length=400)
 
 
+# 최종 검증 보호분. 80만 실행의 16만(20%)을 기준으로, 그보다 큰 실행도 16만으로 고정한다.
+# 총액의 20%로 늘리면 큰 실행용 비율의 E 몫(26%)이 거의 보호분에 묶여 계획·수집 검사를 못 한다.
+FINAL_VERIFICATION_CAP = 160000
+
+
+def final_verification_minimum(total_tokens: int) -> int:
+    return min(max(1, total_tokens // 5), FINAL_VERIFICATION_CAP) if total_tokens > 800000 else max(1, total_tokens // 5)
+
+
 class TokenBudgetPlan(Contract):
     """공통 예비분과 E 최종 검증분을 포함한 총예산 배분 계약."""
     total_tokens: int = Field(ge=1)
@@ -181,9 +190,10 @@ class TokenBudgetPlan(Contract):
         if unit == 800000 and any(self.allocations[a].tokens != n*self.units for a, n in
                 {'B': 70000, 'C': 60000, 'D': 90000, 'E': 470000, 'F': 80000}.items()):
             raise ValueError('각 80만 몫은 B 7만·C 6만·D 9만·E 47만·F 8만·예비분 3만 배분을 유지해야 합니다.')
-        minimum = max(1, self.total_tokens // 5)
+        # 보호분은 한 몫 기준(80만 이하는 20%, 그 위는 16만)에 몫 수를 곱한다
+        minimum = final_verification_minimum(unit) * self.units
         if not minimum <= self.final_verification_tokens <= self.allocations['E'].tokens:
-            raise ValueError('총예산의 최소 20%를 E의 최종 검증에 예약해야 합니다.')
+            raise ValueError(f'E의 최종 검증에 최소 {minimum:,}토큰(한 몫당 80만 이하는 20%, 그 위는 16만)을 예약해야 합니다.')
         review_minimum = max(1, self.final_verification_tokens // 2)
         if not self.final_review_tokens:
             self.final_review_tokens = review_minimum
