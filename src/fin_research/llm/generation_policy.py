@@ -69,7 +69,8 @@ def configure(cfg, options, answer_limit, phase='', *, recovery=False, settings=
     # 공급자 옵션은 모델 기본값보다 우선하며 None은 client가 전송 전에 제거한다.
     ceiling = min(maximum, answer_limit + (reserve if needs_reserve else 0))
     if recovery:
-        ceiling = min(maximum,max(ceiling*2,4096))
+        # 검증 답변은 조사 결과가 많으면 두 배로도 잘린다. 검증 재시도는 단일 호출 상한까지 연다.
+        ceiling = maximum if phase.startswith(('verify_','guard_')) else min(maximum,max(ceiling*2,4096))
     thinking = options.get('thinking',cfg.get('thinking')) or {}
     manual = thinking.get('budget_tokens',0) if isinstance(thinking,dict) and thinking.get('type')=='enabled' else 0
     if provider=='google':manual = max(0,options.get('thinking_budget',cfg.get('thinking_budget')) or 0)

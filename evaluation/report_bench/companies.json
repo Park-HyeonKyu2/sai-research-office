@@ -1,0 +1,164 @@
+[
+ {
+  "corp_code": "01316254",
+  "company": "HS효성첨단소재",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260312001146",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260312001146",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00131850",
+  "company": "SK증권",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260316000883",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260316000883",
+  "financial_company": true
+ },
+ {
+  "corp_code": "00149646",
+  "company": "기업은행",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318000761",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318000761",
+  "financial_company": true
+ },
+ {
+  "corp_code": "00111111",
+  "company": "대양금속",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260319001294",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319001294",
+  "financial_company": false
+ },
+ {
+  "corp_code": "01516933",
+  "company": "덕양에너젠",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260320001413",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260320001413",
+  "financial_company": false
+ },
+ {
+  "corp_code": "01455492",
+  "company": "데이원컴퍼니",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260312000318",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260312000318",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00117966",
+  "company": "동원개발",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260319000997",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319000997",
+  "financial_company": false
+ },
+ {
+  "corp_code": "01032486",
+  "company": "두산밥캣",
+  "scope": "consolidated",
+  "currency": "USD",
+  "rcept_no": "20260319001265",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319001265",
+  "financial_company": false
+ },
+ {
+  "corp_code": "01267967",
+  "company": "마이크로디지탈",
+  "scope": "separate",
+  "currency": "KRW",
+  "rcept_no": "20260323001576",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260323001576",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00127167",
+  "company": "삼영무역",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318000524",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318000524",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00488402",
+  "company": "서울바이오시스",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318001624",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001624",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00922304",
+  "company": "아셈스",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318000767",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318000767",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00146454",
+  "company": "일양약품",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318000595",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318000595",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00397252",
+  "company": "조이시티",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318001295",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001295",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00255105",
+  "company": "케이바이오랩스",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260323000803",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260323000803",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00535375",
+  "company": "키네마스터",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260320000887",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260320000887",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00188973",
+  "company": "화일약품",
+  "scope": "separate",
+  "currency": "KRW",
+  "rcept_no": "20260316000806",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260316000806",
+  "financial_company": false
+ },
+ {
+  "corp_code": "00167208",
+  "company": "흥아해운",
+  "scope": "consolidated",
+  "currency": "KRW",
+  "rcept_no": "20260318000745",
+  "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318000745",
+  "financial_company": false
+ }
+]

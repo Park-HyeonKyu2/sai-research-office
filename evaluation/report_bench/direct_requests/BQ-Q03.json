@@ -1,0 +1,20 @@
+{
+ "request": "HS효성첨단소재의 2025년 말 연결 자본총계가 전년 말보다 줄어든 요인을 회사가 이사의 경영진단 및 분석의견에서 든 대로 모두 들고, 2025년 당기순이익 중 지배기업 소유주 몫은 얼마였는지 답하라. 이 질문에 답하는 데 필요한 재무 안정성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "HS효성첨단소재",
+   "corp_code": "01316254",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260312001146"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

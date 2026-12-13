@@ -151,7 +151,7 @@ class AgentTokenAllocation(Contract):
 
 class TokenBudgetPlan(Contract):
     """공통 예비분과 E 최종 검증분을 포함한 총예산 배분 계약."""
-    total_tokens: int = Field(ge=1, le=800000)
+    total_tokens: int = Field(ge=1, le=7_000_000)
     allocations: dict[str, AgentTokenAllocation]
     final_verification_tokens: int = Field(ge=0)
     final_review_tokens: int = Field(default=0, ge=0)
@@ -166,9 +166,9 @@ class TokenBudgetPlan(Contract):
             raise ValueError('예산은 B·C·D·E·F 다섯 명에게 배정해야 합니다.')
         if sum(a.tokens for a in self.allocations.values()) + self.contingency_tokens != self.total_tokens:
             raise ValueError('에이전트 배분액과 예비분의 합계가 총예산과 달라졌습니다.')
-        if self.total_tokens>500000 and self.allocations['E'].tokens<170000+self.total_tokens-500000:
+        if 500000<self.total_tokens<=800000 and self.allocations['E'].tokens<170000+self.total_tokens-500000:
             raise ValueError(f'50만 초과 증액분은 E에 배정해야 합니다. 이 실행의 E 최소 배정은 {170000+self.total_tokens-500000:,}토큰입니다.')
-        if self.total_tokens>500000 and self.contingency_tokens!=30000:
+        if 500000<self.total_tokens<=800000 and self.contingency_tokens!=30000:
             raise ValueError('증액한 실행도 공통 예비분 30,000토큰을 별도로 유지해야 합니다.')
         # 사용자 지정 80만 배분은 다른 담당자의 몫을 유지하고 추가 20만을 E에 배정한다.
         if self.total_tokens == 800000 and any(self.allocations[a].tokens != n for a, n in

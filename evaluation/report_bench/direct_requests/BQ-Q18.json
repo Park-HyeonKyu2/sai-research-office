@@ -1,0 +1,20 @@
+{
+ "request": "덕양에너젠은 2025 사업보고서 기준으로 공동기업 케이앤디에너젠을 위해 어떤 보증과 추가 출자 의무를 지고 있으며, 각각의 규모는 얼마인가? 이 질문에 답하는 데 필요한 리스크만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "덕양에너젠",
+   "corp_code": "01516933",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260320001413"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

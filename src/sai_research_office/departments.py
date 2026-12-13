@@ -135,7 +135,7 @@ async def planning(backend, run):
             lambda: backend._allocate_budget_tools(run, plans),
             {'plans': plans, 'budget_proposal': seed.model_dump(mode='json'),
              'budget_constraints': {'total': run.request.max_total_tokens, 'final_minimum': seed.final_verification_tokens,
-                 'e_minimum_allocation':170000+run.request.max_total_tokens-500000 if run.request.max_total_tokens>500000 else seed.final_verification_tokens},
+                 'e_minimum_allocation':170000+run.request.max_total_tokens-500000 if 500000<run.request.max_total_tokens<=800000 else seed.final_verification_tokens},
              'spent_by_agent': budget.summary().get('by_agent', {}) if budget else {}})
         if proposal.proposed_by != 'B':
             from .token_budget import BudgetPlanError

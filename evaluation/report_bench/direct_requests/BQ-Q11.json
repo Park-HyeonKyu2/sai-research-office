@@ -1,0 +1,20 @@
+{
+ "request": "일양약품은 2025 사업보고서에서 2024년 연결재무제표를 재작성했다. 어떤 오류들 때문이며, 그 결과 2024년 연결 영업이익은 얼마에서 얼마로 바뀌었나? 이 질문에 답하는 데 필요한 수익성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "일양약품",
+   "corp_code": "00146454",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260318000595"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "request": "삼영무역의 2025년 연결 영업이익은 30% 줄었는데 당기순이익은 2%만 줄었다. 회사는 그 차이를 무엇으로 설명하나? 이 질문에 답하는 데 필요한 수익성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "삼영무역",
+   "corp_code": "00127167",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260318000524"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}
