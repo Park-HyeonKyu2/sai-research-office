@@ -102,9 +102,10 @@ function setIcon(slot, name) {
 
 document.querySelectorAll('[data-icon]').forEach(slot => setIcon(slot, slot.dataset.icon));
 
-// 설정(00-C)은 서버 API가 없어 이 브라우저에만 저장한다. 실행 방식은 이번 작업에서 연결하지 않으며 실행은 항상 모의(mode: 'mock')로 만든다.
+// 설정(00-C)은 서버 API가 없어 이 브라우저에만 저장한다. runMode는 새 분석 조건 화면의 실행 방식 기본값이다.
+// 실제 실행은 서버가 --allow-live로 켜졌을 때만 고를 수 있고, 실행마다 조건 화면에서 사람이 확인한다.
 const SETTINGS_STORAGE_KEY = 'jjaiya.settings';
-const defaultSettings = Object.freeze({scope: 'consolidated', notifyApproval: true, notifyEmail: false});
+const defaultSettings = Object.freeze({scope: 'consolidated', runMode: 'mock', notifyApproval: true, notifyEmail: false});
 
 function readSettings() {
   try {
@@ -112,6 +113,7 @@ function readSettings() {
     const saved = raw ? JSON.parse(raw) : {};
     return {
       scope: saved.scope === 'separate' ? 'separate' : 'consolidated',
+      runMode: saved.runMode === 'live' ? 'live' : 'mock',
       notifyApproval: typeof saved.notifyApproval === 'boolean' ? saved.notifyApproval : defaultSettings.notifyApproval,
       notifyEmail: typeof saved.notifyEmail === 'boolean' ? saved.notifyEmail : defaultSettings.notifyEmail
     };
@@ -207,7 +209,10 @@ function openConditions() {
   if (requestChanged) {
     applyConditionPreset(null);
     conditionsRequest = request;
+    selectedRunMode = appSettings.runMode;
   }
+  renderRunMode();
+  void refreshServerMode();
   $('conditions-time').textContent = formatClockTime();
   $('conditions-title').textContent = $('company').value.trim()
     ? '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.'
@@ -346,7 +351,22 @@ async function createAnalysis(event) {
     return;
   }
 
-  const payload = {request: $('prompt-summary').value.trim(), targets: [target], mode: 'mock'};
+  // 실제 실행을 골랐으면 서버가 지금도 허용하는지 다시 확인한다. 화면에 보이던 방식과 달라지면 만들지 않고 다시 누르게 한다.
+  if (selectedRunMode === 'live') {
+    const shownMode = effectiveRunMode();
+    const allowed = await refreshServerMode();
+    if (!allowed) {
+      selectedRunMode = 'mock';
+      renderRunMode();
+      conditionFeedback.textContent = '이 서버는 실제 실행이 꺼져 있어 모의 실행으로 바꿨어요. 확인한 뒤 다시 눌러 주세요.';
+      return;
+    }
+    if (shownMode !== 'live') {
+      conditionFeedback.textContent = '서버에서 실제 실행을 쓸 수 있어 기본 설정대로 실제 실행을 골랐어요. 확인한 뒤 다시 눌러 주세요.';
+      return;
+    }
+  }
+  const payload = {request: $('prompt-summary').value.trim(), targets: [target], mode: effectiveRunMode()};
   const fingerprint = JSON.stringify(payload);
   if (fingerprint === submittedPayload && createdRunId) {
     conditionFeedback.classList.add('is-success');
@@ -379,8 +399,51 @@ async function createAnalysis(event) {
   } finally {
     creatingRun = false;
     button.disabled = false;
-    button.textContent = '조건 확정하고 분석 시작';
+    renderRunMode();
   }
+}
+
+// ===== 실행 방식 (모의 / 실제) =====
+// 서버가 --allow-live로 켜졌는지는 GET /api/office/health로 확인한다. 확인 전이나 실패하면 모의 실행만 고를 수 있다.
+let serverAllowsLive = false;
+let selectedRunMode = appSettings.runMode;
+
+async function refreshServerMode() {
+  let allowed = false;
+  try {
+    const response = await fetch('/api/office/health', {headers: {Accept: 'application/json'}});
+    const health = await response.json().catch(() => ({}));
+    allowed = Boolean(response.ok && health?.allow_live === true);
+  } catch { allowed = false; }
+  serverAllowsLive = allowed;
+  renderRunMode();
+  if (!$('settings-modal').hidden) renderSettingsDraft();
+  return allowed;
+}
+
+function effectiveRunMode() {
+  return selectedRunMode === 'live' && serverAllowsLive ? 'live' : 'mock';
+}
+
+function renderRunMode() {
+  const live = effectiveRunMode() === 'live';
+  $('run-mode-mock').setAttribute('aria-pressed', String(!live));
+  $('run-mode-live').setAttribute('aria-pressed', String(live));
+  $('run-mode-live').disabled = !serverAllowsLive;
+  const help = $('run-mode-help');
+  help.classList.toggle('is-warning', live);
+  help.textContent = live ? '모델과 데이터 API를 불러서 비용이 발생해요. 원문 수집은 계획을 승인한 뒤에 시작해요.'
+    : serverAllowsLive ? '실제 자료 조사나 모델 호출 없이 예시 데이터로 진행해요.'
+    : '이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요.';
+  if (!creatingRun) $('start-analysis').textContent = live ? '조건 확정하고 실제 실행 시작' : '조건 확정하고 분석 시작';
+}
+
+for (const mode of ['mock', 'live']) {
+  $('run-mode-' + mode).addEventListener('click', () => {
+    if (mode === 'live' && !serverAllowsLive) return;
+    selectedRunMode = mode;
+    renderRunMode();
+  });
 }
 
 function startNewChat() {
@@ -399,6 +462,8 @@ function startNewChat() {
   document.querySelectorAll('.year-option').forEach(option => option.setAttribute('aria-pressed', 'false'));
   selectedScope = appSettings.scope;
   document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.scope === selectedScope)));
+  selectedRunMode = appSettings.runMode;
+  renderRunMode();
   conditionFeedback.textContent = '';
   conditionFeedback.classList.remove('is-success', 'is-info');
   feedback.textContent = '';
@@ -3283,6 +3348,7 @@ $('recovery-restart').addEventListener('click', () => {
   requestInput.value = run.request?.request || '';
   applyConditionPreset({company: target.company, corp_code: target.corp_code, fiscal_year: target.fiscal_year, scope: target.scope, rcept_no: target.rcept_no});
   conditionsRequest = requestInput.value.trim();
+  selectedRunMode = run.request?.mode === 'live' ? 'live' : 'mock';
   openConditions();
 });
 $('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));
@@ -3820,9 +3886,13 @@ let settingsReturnFocus = null;
 
 function renderSettingsDraft() {
   for (const scope of ['consolidated', 'separate']) $('settings-scope-' + scope).setAttribute('aria-pressed', String(settingsDraft.scope === scope));
-  $('settings-mode-mock').setAttribute('aria-pressed', 'true');
-  $('settings-mode-live').setAttribute('aria-pressed', 'false');
-  $('settings-mode-live').disabled = true;
+  const live = settingsDraft.runMode === 'live' && serverAllowsLive;
+  $('settings-mode-mock').setAttribute('aria-pressed', String(!live));
+  $('settings-mode-live').setAttribute('aria-pressed', String(live));
+  $('settings-mode-live').disabled = !serverAllowsLive;
+  $('settings-mode-help').textContent = serverAllowsLive
+    ? '새 분석 조건 화면에 미리 골라져요. 실제 실행은 모델과 데이터 API를 불러서 비용이 발생해요'
+    : '이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요';
   $('settings-notify-approval').checked = settingsDraft.notifyApproval;
   $('settings-notify-email').checked = settingsDraft.notifyEmail;
 }
@@ -3832,6 +3902,7 @@ function openSettings() {
   renderSettingsDraft();
   settingsReturnFocus = $('settings');
   $('settings-modal').hidden = false;
+  void refreshServerMode();
   $('settings-close').focus();
 }
 
@@ -3844,6 +3915,8 @@ function closeSettings() {
 function saveSettings() {
   settingsDraft.notifyApproval = Boolean($('settings-notify-approval').checked);
   settingsDraft.notifyEmail = Boolean($('settings-notify-email').checked);
+  // 실제 실행을 고를 수 없는 서버에서 저장하면 화면에 보이는 대로 모의 실행을 저장한다.
+  settingsDraft.runMode = settingsDraft.runMode === 'live' && serverAllowsLive ? 'live' : 'mock';
   appSettings = {...settingsDraft};
   writeSettings(appSettings);
   // 아직 아무 조건도 고르지 않은 새 요청 화면이면 기본 기준을 바로 반영한다.
@@ -3862,6 +3935,13 @@ $('settings-save').addEventListener('click', saveSettings);
 $('settings-modal').addEventListener('click', event => { if (event.target === $('settings-modal')) closeSettings(); });
 for (const scope of ['consolidated', 'separate']) {
   $('settings-scope-' + scope).addEventListener('click', () => { settingsDraft.scope = scope; renderSettingsDraft(); });
+}
+for (const mode of ['mock', 'live']) {
+  $('settings-mode-' + mode).addEventListener('click', () => {
+    if (mode === 'live' && !serverAllowsLive) return;
+    settingsDraft.runMode = mode;
+    renderSettingsDraft();
+  });
 }
 
 // ===== 사이드바 접기 · 워크스페이스 토글 =====

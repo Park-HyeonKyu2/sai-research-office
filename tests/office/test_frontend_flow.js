@@ -141,6 +141,11 @@ function loadOfficeApp(options = {}) {
       events.push({seq: 4, created_at: '2026-01-02T03:04:08Z', kind: 'task_started', work: '자료 조사'});
       return {ok: true, status: 202, json: async () => ({run_id: createdRun.run_id, accepted: true})};
     }
+    if (url === '/api/office/health') {
+      // 서버가 --allow-live로 켜졌는지. config.allowLive는 값 또는 호출할 때마다 읽는 함수.
+      const allowLive = typeof config.allowLive === 'function' ? config.allowLive() : Boolean(config.allowLive);
+      return {ok: true, status: 200, json: async () => ({status: 'ok', allow_live: allowLive, human_approval_required: true})};
+    }
     if (options.method === 'POST' && url === '/api/office/targets/resolve' && config.resolveTargets) {
       return config.resolveTargets(JSON.parse(options.body).request);
     }
@@ -1391,25 +1396,36 @@ test('workspace toggle and close button switch the closed state', () => {
   assert.equal(shell.classes.has('is-workspace-closed'), true);
 });
 
-test('settings modal saves only browser preferences and keeps run creation in mock mode', async () => {
+test('on a mock-only server the settings and conditions keep live mode unavailable and runs stay mock', async () => {
   const storage = memoryStorage({'jjaiya.settings': JSON.stringify({scope: 'consolidated', runMode: 'live'})});
   const {element, scopes, calls} = loadOfficeApp({localStorage: storage});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
   element('settings-modal').hidden = true;
   element('settings').listeners.click();
+  await settle();
   assert.equal(element('settings-modal').hidden, false);
+  assert.ok(calls.some(call => call.url === '/api/office/health'), 'the server is asked whether live runs are allowed');
   assert.equal(element('settings-mode-live').disabled, true, 'live mode stays unavailable');
   assert.equal(element('settings-mode-mock').attributes['aria-pressed'], 'true');
+  assert.match(element('settings-mode-help').textContent, /--allow-live/);
+  element('settings-mode-live').listeners.click();
+  assert.equal(element('settings-mode-mock').attributes['aria-pressed'], 'true', 'a disabled live choice cannot be picked');
 
   element('settings-scope-separate').listeners.click();
   element('settings-notify-email').checked = true;
   element('settings-save').listeners.click();
   assert.equal(element('settings-modal').hidden, true);
   const saved = JSON.parse(storage.values.get('jjaiya.settings'));
-  assert.deepEqual(saved, {scope: 'separate', notifyApproval: true, notifyEmail: true});
+  assert.deepEqual(saved, {scope: 'separate', runMode: 'mock', notifyApproval: true, notifyEmail: true}, 'what was shown (mock) is saved');
   assert.equal(scopes[1].attributes['aria-pressed'], 'true', 'the default scope applies to the empty new request');
 
   element('request-input').value = '서진시스템 재무 분석';
   await element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  assert.equal(element('run-mode-live').disabled, true);
+  assert.equal(element('run-mode-mock').attributes['aria-pressed'], 'true');
+  assert.match(element('run-mode-help').textContent, /모의 실행 전용/);
+  assert.equal(element('start-analysis').textContent, '조건 확정하고 분석 시작');
   element('company').value = '서진시스템';
   element('corp-code').value = '00838005';
   element('fiscal-year').value = '2025';
@@ -1419,6 +1435,110 @@ test('settings modal saves only browser preferences and keeps run creation in mo
   const payload = JSON.parse(create.options.body);
   assert.equal(payload.mode, 'mock');
   assert.equal(payload.targets[0].scope, 'separate');
+});
+
+test('on a server started with --allow-live the person can pick a real run per request', async () => {
+  const storage = memoryStorage();
+  const {element, calls} = loadOfficeApp({localStorage: storage, allowLive: true});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const fill = () => {
+    element('company').value = '서진시스템';
+    element('corp-code').value = '00838005';
+    element('fiscal-year').value = '2025';
+    element('rcept-no').value = '20260323001543';
+  };
+  const createdModes = () => calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs').map(call => JSON.parse(call.options.body).mode);
+
+  // 설정에서 실제 실행을 기본값으로 저장한다.
+  element('settings-modal').hidden = true;
+  element('settings').listeners.click();
+  await settle();
+  assert.equal(element('settings-mode-live').disabled, false);
+  element('settings-mode-live').listeners.click();
+  assert.equal(element('settings-mode-live').attributes['aria-pressed'], 'true');
+  element('settings-save').listeners.click();
+  assert.equal(JSON.parse(storage.values.get('jjaiya.settings')).runMode, 'live');
+
+  // 새 요청의 조건 화면은 실제 실행이 골라진 채로 열리고, 비용 안내와 버튼 문구로 알린다.
+  element('request-input').value = '서진시스템 실제 분석';
+  await element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  assert.equal(element('run-mode-live').disabled, false);
+  assert.equal(element('run-mode-live').attributes['aria-pressed'], 'true');
+  assert.ok(element('run-mode-help').classes.has('is-warning'));
+  assert.match(element('run-mode-help').textContent, /비용이 발생해요/);
+  assert.equal(element('start-analysis').textContent, '조건 확정하고 실제 실행 시작');
+  fill();
+  const healthChecksBefore = calls.filter(call => call.url === '/api/office/health').length;
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  assert.ok(calls.filter(call => call.url === '/api/office/health').length > healthChecksBefore, 'a live run re-checks the server right before it is created');
+  assert.deepEqual(createdModes(), ['live']);
+
+  // 이번 요청만 모의로 바꿀 수 있다.
+  element('back-to-chat').listeners.click();
+  element('request-input').value = '서진시스템 연습 분석';
+  await element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  element('run-mode-mock').listeners.click();
+  assert.equal(element('start-analysis').textContent, '조건 확정하고 분석 시작');
+  assert.ok(!element('run-mode-help').classes.has('is-warning'));
+  fill();
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  assert.deepEqual(createdModes(), ['live', 'mock']);
+});
+
+test('a live choice is not sent when the server turned live runs off after the screen opened', async () => {
+  let allowLive = true;
+  const storage = memoryStorage({'jjaiya.settings': JSON.stringify({scope: 'consolidated', runMode: 'live'})});
+  const {element, calls} = loadOfficeApp({localStorage: storage, allowLive: () => allowLive});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  element('request-input').value = '서진시스템 실제 분석';
+  await element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  assert.equal(element('run-mode-live').attributes['aria-pressed'], 'true');
+  element('company').value = '서진시스템';
+  element('corp-code').value = '00838005';
+  element('fiscal-year').value = '2025';
+  element('rcept-no').value = '20260323001543';
+
+  allowLive = false;
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  assert.equal(calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs').length, 0, 'no run is created with a mode the person did not see');
+  assert.match(element('condition-feedback').textContent, /모의 실행으로 바꿨어요/);
+  assert.equal(element('run-mode-mock').attributes['aria-pressed'], 'true');
+  assert.equal(element('run-mode-live').disabled, true);
+  assert.equal(element('start-analysis').textContent, '조건 확정하고 분석 시작');
+
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  const create = calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs');
+  assert.equal(create.length, 1);
+  assert.equal(JSON.parse(create[0].options.body).mode, 'mock');
+});
+
+test('a live default is not sent before the screen has shown it as a real run', async () => {
+  // 서버 확인이 끝나기 전에는 모의 실행으로 보인다. 그 사이에 누르면 실제 실행으로 만들지 않고 바뀐 화면을 먼저 보여 준다.
+  let answerHealth;
+  const storage = memoryStorage({'jjaiya.settings': JSON.stringify({scope: 'consolidated', runMode: 'live'})});
+  const {element, calls} = loadOfficeApp({localStorage: storage, fetch: (url, options) => {
+    if (url === '/api/office/health') return new Promise(resolve => { answerHealth = () => resolve({ok: true, status: 200, json: async () => ({allow_live: true})}); });
+    return {ok: true, status: 200, json: async () => (url === '/api/office/runs' && options.method === 'POST' ? {run_id: 'x'} : [])};
+  }});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  element('request-input').value = '서진시스템 실제 분석';
+  await element('composer').listeners.submit({preventDefault() {}});
+  assert.equal(element('run-mode-mock').attributes['aria-pressed'], 'true', 'live is not shown before the server answers');
+  element('company').value = '서진시스템';
+  element('corp-code').value = '00838005';
+  element('fiscal-year').value = '2025';
+  element('rcept-no').value = '20260323001543';
+  const pending = element('condition-form').listeners.submit({preventDefault() {}});
+  await settle();
+  answerHealth();
+  await pending;
+  await settle();
+  assert.equal(calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs').length, 0);
+  assert.equal(element('run-mode-live').attributes['aria-pressed'], 'true');
+  assert.match(element('condition-feedback').textContent, /실제 실행을 골랐어요/);
 });
 
 test('settings cancel and Escape discard the draft', () => {

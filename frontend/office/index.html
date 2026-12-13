@@ -281,6 +281,7 @@
     .field-control::placeholder { color: var(--color-text-muted); opacity: 1; }
     .field-control:focus, .field-control:focus-visible { outline: 0; box-shadow: inset 0 0 0 1.5px var(--color-accent-yellow); }
     .field-help { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); }
+    .field-help.is-warning { color: var(--color-status-warning); }
     .field.is-error .field-control, .field-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--color-status-danger); }
     .field.is-error .field-help { color: var(--color-status-danger); }
 
@@ -641,7 +642,7 @@
     .condition-card-header h2 { margin: 0; color: var(--color-text-primary); }
     .condition-card-header span { color: var(--color-text-muted); }
     .condition-company-row { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--space-12); }
-    .year-options, .scope-options, .settings-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+    .year-options, .scope-options, .run-mode-options, .settings-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
     .year-input-wrap { display: none; width: 120px; }
     .year-input-wrap.is-visible { display: block; }
     .year-input-wrap .field-control { height: 44px; }
@@ -1310,6 +1311,14 @@
                 <button class="scope-option choice" type="button" data-scope="separate" aria-pressed="false"><span class="choice-mark" aria-hidden="true"></span>별도재무제표</button>
               </div>
             </div>
+            <div class="field">
+              <p class="field-label" id="run-mode-label">실행 방식</p>
+              <div class="run-mode-options" role="group" aria-labelledby="run-mode-label">
+                <button class="choice" type="button" id="run-mode-mock" aria-pressed="true"><span class="choice-mark" aria-hidden="true"></span>모의 실행</button>
+                <button class="choice" type="button" id="run-mode-live" aria-pressed="false" aria-describedby="run-mode-help" disabled><span class="choice-mark" aria-hidden="true"></span>실제 실행</button>
+              </div>
+              <p class="field-help" id="run-mode-help">이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요.</p>
+            </div>
             <p class="condition-note t-caption-12-regular"><span class="icon icon-16" data-icon="shield-check"></span><span>입력한 기업과 공시 정보로 분석 계획을 요청해요.<br>계획은 사람이 확인하고 승인한 뒤 실행돼요.</span></p>
             <div class="banner banner-danger condition-alert" id="condition-alert"><span class="icon" data-icon="alert"></span><div class="banner-copy"><p class="banner-title"><span class="when-error">입력값을 확인해 주세요</span><span class="when-success">요청을 보냈어요</span><span class="when-info">요청에서 찾은 값을 채웠어요</span></p><p class="banner-body condition-feedback" id="condition-feedback" role="alert" aria-live="assertive"></p></div></div>
             <button class="btn btn-primary btn-block start-analysis" id="start-analysis" type="submit">조건 확정하고 분석 시작</button>
@@ -1500,9 +1509,9 @@
         <h3 class="settings-label t-caption-12-medium" id="settings-mode-label">실행 모드</h3>
         <div class="settings-options" role="group" aria-labelledby="settings-mode-label">
           <button class="choice" type="button" id="settings-mode-mock" aria-pressed="true"><span class="choice-mark" aria-hidden="true"></span>모의 실행</button>
-          <button class="choice" type="button" id="settings-mode-live" aria-pressed="false" disabled aria-describedby="settings-mode-help"><span class="choice-mark" aria-hidden="true"></span>실제 실행<span class="choice-note t-caption-11-medium">준비 중</span></button>
+          <button class="choice" type="button" id="settings-mode-live" aria-pressed="false" disabled aria-describedby="settings-mode-help"><span class="choice-mark" aria-hidden="true"></span>실제 실행</button>
         </div>
-        <p class="settings-help t-caption-12-regular" id="settings-mode-help">실제 실행은 준비 중이에요. 지금은 모든 실행을 모의 실행으로 만들어요</p>
+        <p class="settings-help t-caption-12-regular" id="settings-mode-help">이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요</p>
       </section>
       <section class="settings-group" aria-labelledby="settings-notify-label">
         <h3 class="settings-label t-caption-12-medium" id="settings-notify-label">알림</h3>
@@ -1513,6 +1522,6 @@
       <footer class="settings-footer"><button class="btn btn-md btn-secondary" id="settings-cancel" type="button">취소</button><button class="btn btn-md btn-primary" id="settings-save" type="button">저장</button></footer>
     </section>
   </div>
-  <script src="/office.js?v=20261212-final-report-fix1"></script>
+  <script src="/office.js?v=20261213-live-mode"></script>
 </body>
 </html>
