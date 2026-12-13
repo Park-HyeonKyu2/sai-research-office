@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 
 def now() -> str:
@@ -257,6 +257,12 @@ class OfficeRun(Contract):
         "total_tokens": 0, "execution_seconds": 0.0,
     })
     error: dict | None = None
+
+    @field_validator('current_stage', mode='before')
+    @classmethod
+    def legacy_null_stage(cls, value):
+        """feat/front 시절 저장분은 current_stage가 null일 수 있다. 이어하기 모델의 기본 단계로 읽는다."""
+        return 'planning' if value is None else value
 
     def limit(self, name: str):
         """대상 수와 보고서 보완 회차를 반영한 실행 한도."""

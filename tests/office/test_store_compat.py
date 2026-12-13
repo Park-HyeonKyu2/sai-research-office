@@ -168,3 +168,27 @@ def test_new_rows_are_listed_and_loaded_through_the_api(tmp_path):
     assert detail.status_code == 200
     assert detail.json()["run_id"] == run_id
     assert detail.json()["request"]["request"] == "기존 실행 데이터 호환성 확인"
+
+
+def test_rows_saved_with_null_current_stage_load_and_recover_on_startup(tmp_path):
+    """feat/front 서버가 current_stage를 null로 저장한 실행도 읽히고, 서버 시작 복구가 멈추지 않는다."""
+    store_root = tmp_path / "office"
+    rows = []
+    for run_id, status in (("null-stage-waiting", "awaiting_plan_approval"), ("null-stage-active", "researching")):
+        payload = OfficeRun(
+            request=OfficeRequest.model_validate(request_payload()), run_id=run_id, status=status,
+        ).model_dump(mode="json")
+        payload["current_stage"] = None
+        rows.append(payload)
+    store = insert_stored_state(store_root, rows[0])
+    with sqlite3.connect(store.path) as connection:
+        connection.execute("INSERT INTO runs(id, state) VALUES (?, ?)", (rows[1]["run_id"], json.dumps(rows[1], ensure_ascii=False)))
+
+    client = TestClient(create_app(root=store_root))
+    waiting = client.get("/api/office/runs/null-stage-waiting").json()
+    assert waiting["status"] == "awaiting_plan_approval"
+    assert waiting["current_stage"] == "planning"
+    active = client.get("/api/office/runs/null-stage-active").json()
+    assert active["status"] == "interrupted"
+    assert active["resume_status"] == "researching"
+
