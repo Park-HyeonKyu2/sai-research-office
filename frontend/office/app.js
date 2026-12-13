@@ -935,6 +935,24 @@ function stageTitle(group, run, currentEvent) {
   return '실행 활동';
 }
 
+// 조직도 카드 변형(시안 Agent Card): done 완료·통과, active 작업 중, approval 승인 대기, waiting 대기, blocked 차단·실패
+function agentTileVariant(run, state, isHuman, active) {
+  if (isHuman) return ['awaiting_plan_approval', 'awaiting_final_approval'].includes(run.status) ? 'approval' : 'waiting';
+  if (/실패|failed|error/i.test(state)) return 'blocked';
+  if (active || /작업 중|복구|진행|working|running/i.test(state)) return 'active';
+  if (/완료|통과|보고 기록|completed|done/i.test(state)) return 'done';
+  return 'waiting';
+}
+
+function agentTileLabel(variant, state, isHuman) {
+  if (isHuman) return variant === 'approval' ? '승인 대기' : '사람';
+  return {done: '완료', active: '작업 중', blocked: '차단'}[variant] || (state && state !== '대기' && state !== '이전 활동 없음' ? state : '대기');
+}
+
+function shortAgentName(id) {
+  return String(agentNames[id] || id).replace(/^[A-Z] · /, '');
+}
+
 function appendActivityAgent(parent, id, department, isLeader, isHuman, events, run, currentEvent) {
   if (!id) return;
   const state = statusFromEvents(id, events, run);
@@ -942,7 +960,9 @@ function appendActivityAgent(parent, id, department, isLeader, isHuman, events, 
   const active = Boolean(currentEvent && eventAgentIds(currentEvent).includes(id));
   const verifying = id === 'E' && currentEvent && /guard|verif|review/i.test(currentEvent.kind || '');
   const statusClass = /실패|failed|error/i.test(state) ? ' is-failed' : /완료|통과|completed|done/i.test(state) ? ' is-completed' : /작업 중|진행|working|running/i.test(state) ? ' is-working' : '';
+  const variant = agentTileVariant(run, state, isHuman, active);
   const card = createText('article', 'activity-agent' + (isHuman ? ' is-human' : '') + statusClass + (verifying ? ' is-verifying' : '') + (active ? ' is-active' : '') + (selectedAgentId === id ? ' is-selected' : ''), '');
+  card.dataset.tile = variant;
   card.dataset.agentId = id;
   card.setAttribute('role', 'button');
   card.setAttribute('tabindex', '0');
@@ -952,20 +972,108 @@ function appendActivityAgent(parent, id, department, isLeader, isHuman, events, 
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectActivityAgent(id); }
   });
   const head = createText('div', 'activity-agent-head', '');
-  const glyphs = {A: '♙', B: '✦', C: '⌕', D: '▤', E: '✓', F: '✎'};
-  const circle = createText('span', 'agent-node-circle', '');
+  const circle = createText('span', 'agent-node-circle', id);
   circle.dataset.agentId = id;
   circle.setAttribute('aria-hidden', 'true');
-  circle.append(createText('span', 'agent-node-glyph', glyphs[id] || '•'));
-  head.append(createText('strong', '', agentNames[id] || id));
-  const status = createText('span', 'activity-agent-status', isHuman ? '사용자' : state);
+  head.append(createText('strong', '', shortAgentName(id)));
+  const status = createText('span', 'activity-agent-status', agentTileLabel(variant, state, isHuman));
   head.replaceChildren(circle, head.children[0], status);
-  card.append(head, createText('p', 'activity-agent-role', (department ? department + ' · ' : '') + (agentRoles[id] || (isLeader ? '부서 반장' : '구성원 역할 정보 없음'))));
+  card.setAttribute('aria-label', [agentNames[id] || id, department, agentTileLabel(variant, state, isHuman)].filter(Boolean).join(' · '));
+  card.append(head, createText('p', 'activity-agent-role', agentRoles[id] || (isLeader ? '부서 반장' : '구성원 역할 정보 없음')));
   const taskEvent = [...events].reverse().find(event => (event.agent_id === id || event.assignees?.includes(id)) && (event.work || event.task_id));
   if (taskEvent) card.append(createText('p', 'activity-agent-task', taskEvent.work || reportTaskLabel(taskEvent.task_id)));
   if (latest?.kind === 'agent_message' && latest.message?.speech) card.append(createText('p', 'activity-agent-quote', '“' + latest.message.speech + '”'));
   else if (latest && ['human_message', 'human_question', 'question_deferred'].includes(latest.kind) && latest.text) card.append(createText('p', 'activity-agent-quote', '전달 · ' + latest.text));
   parent.append(card);
+}
+
+function activeGuardBlockingCount(run, events) {
+  const issues = !replayMode && run.verification?.issues?.length ? run.verification.issues
+    : (() => { const latest = guardChecksForView(run, events).at(-1); return latest ? guardIssueRows(latest).map(row => row.issue) : []; })();
+  return issues.filter((issue, index, list) => list.findIndex(other => guardIssueSignature(other) === guardIssueSignature(issue)) === index)
+    .filter(issue => issue.severity === 'blocking').length;
+}
+
+function renderActivityKpis(run, events, currentGroup) {
+  $('kpi-stage').textContent = (currentGroup || 0) + '/' + runStageGroups.length;
+  const tiles = collectActivityTiles();
+  $('kpi-agents').textContent = tiles.filter(tile => tile.dataset?.tile === 'done').length + '/' + tiles.length;
+  const blocking = activeGuardBlockingCount(run, events);
+  $('kpi-guard').textContent = String(blocking);
+  $('kpi-guard').className = 't-number-24-bold ' + (blocking ? 'is-danger' : 'is-success');
+}
+
+function collectActivityTiles(node = $('agent-canvas'), result = []) {
+  for (const child of node.children || []) {
+    if (String(child.className || '').split(/\s+/).includes('activity-agent')) result.push(child);
+    collectActivityTiles(child, result);
+  }
+  return result;
+}
+
+const tileLegend = [
+  ['done', '완료 · 통과', 'var(--color-status-success)'],
+  ['active', '작업 중', 'var(--color-accent-yellow)'],
+  ['approval', '승인 대기', 'var(--color-status-warning)'],
+  ['blocked', '차단 · 실패', 'var(--color-status-danger)'],
+  ['waiting', '대기', 'var(--color-border-strong)']
+];
+
+// 다음에 일어날 일을 상태로만 안내한다(모델 발화가 아님).
+function nextStepHint(run) {
+  return {
+    researching: 'C·D 조사가 끝나면 E가 독립 검증해요',
+    verifying: 'E 검증이 끝나면 F가 보고서를 써요',
+    writing: 'F가 보고서를 마치면 A에게 승인 요청이 가요',
+    awaiting_final_approval: 'A가 최종 보고서를 승인하면 완료돼요',
+    needs_revision: 'F가 새 초안을 쓰면 다시 검증하고 승인을 요청해요'
+  }[run.status] || '';
+}
+
+function renderOrgSummary(run, structure, canvas) {
+  const tiles = collectActivityTiles(canvas);
+  const legend = $('org-legend');
+  legend.replaceChildren();
+  if (tiles.length) {
+    legend.append(createText('span', '', '상태 요약'));
+    for (const [variant, label, color] of tileLegend) {
+      const count = tiles.filter(tile => tile.dataset?.tile === variant).length;
+      if (!count || (variant === 'waiting' && tiles.length === count)) continue;
+      const row = createText('span', 'legend-row', label + ' ');
+      row.setAttribute('style', '--legend-color:' + color);
+      row.append(createText('b', '', String(count)));
+      legend.append(row);
+    }
+    const hint = nextStepHint(run);
+    if (hint) legend.append(createText('span', 'legend-note', hint));
+  }
+  // 시안 배치: 부서 4개 중 두 번째에만 구성원이 있으면 범례를 오른쪽 아래 빈 칸에 둔다.
+  const sideLegend = structure.departments.length === 4 && structure.departments.every((department, index) => (department.members.length > 0) === (index === 1));
+  $('org-card').classList.toggle('has-side-legend', sideLegend);
+  const active = tiles.filter(tile => tile.dataset?.tile === 'active').map(tile => tile.dataset.agentId);
+  const badge = $('org-active-badge');
+  badge.hidden = !active.length;
+  badge.textContent = active.length ? active.join('·') + ' 작업 중' : '';
+}
+
+function elapsedLabel(from, to) {
+  const start = Date.parse(from || '');
+  const end = Date.parse(to || '');
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return '';
+  const seconds = Math.round((end - start) / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  return (hours ? hours + ':' + String(minutes).padStart(2, '0') : String(minutes).padStart(2, '0')) + ':' + String(rest).padStart(2, '0');
+}
+
+function renderTimelineLabels(events, currentEvent) {
+  const first = runEvents[0]?.created_at;
+  $('timeline-start').textContent = first ? '00:00' : '';
+  $('timeline-end').textContent = elapsedLabel(first, runEvents.at(-1)?.created_at);
+  $('timeline-current').textContent = currentEvent
+    ? (replayMode ? '재생 · ' : '지금 · ') + '#' + (currentEvent.seq || events.length) + ' ' + (eventLabels[currentEvent.kind] || currentEvent.kind || '실행 이벤트')
+    : '';
 }
 
 function renderGuardSummary(run, events) {
@@ -1157,9 +1265,15 @@ function renderAgentDetails(run, events) {
   const task = taskEvent?.work || (taskEvent?.task_id ? reportTaskLabel(taskEvent.task_id) : '') ||
     stateData.current_task?.work || stateData.task || (stateData.task_id ? reportTaskLabel(stateData.task_id) : '');
   const role = agentRoles[id] || (id === 'A' ? '사람 승인 및 총괄' : '역할 기록 없음');
-  $('agent-detail-title').textContent = agentNames[id] || id;
+  $('agent-detail-title').textContent = shortAgentName(id);
+  $('agent-detail-avatar').textContent = id;
   $('agent-detail-role').textContent = role;
   $('agent-detail-status').textContent = state || '기록 없음';
+  const tile = collectActivityTiles().find(node => node.dataset?.agentId === id);
+  const tone = {done: 'badge-success', approval: 'badge-warning', blocked: 'badge-danger', waiting: 'badge-neutral'}[tile?.dataset?.tile] || '';
+  $('agent-detail-status').className = ('badge ' + tone).trim();
+  const lastEvent = recentEvents.at(-1);
+  $('agent-detail-last').textContent = lastEvent ? '마지막 활동 ' + eventTime(lastEvent) : '';
   $('agent-detail-id').textContent = 'ID · ' + id;
   $('agent-detail-department').textContent = agentDepartment(run, id);
   $('agent-detail-task').textContent = task || '기록 없음';
@@ -1289,6 +1403,7 @@ function renderActivity(run) {
   }
   renderAgentRoute(canvas, currentEvent);
   renderAgentDetails(run, events);
+  renderOrgSummary(run, structure, canvas);
 
   const transfer = $('activity-transfer');
   const route = currentRoute;
@@ -1366,7 +1481,8 @@ function renderActivity(run) {
     const category = eventCategory(event);
     const guard = category === 'verification' && /guard/.test(String(event.kind || '').toLowerCase());
     const current = replayMode ? index === replayIndex : index === runEvents.length - 1;
-    const marker = createText('button', 'timeline-event' + (current ? ' is-current' : '') + (guard ? ' is-guard' : '') + (category === 'approval' ? ' is-approval' : ''), '');
+    const currentIndex = replayMode ? replayIndex : runEvents.length - 1;
+    const marker = createText('button', 'timeline-event' + (current ? ' is-current' : index < currentIndex ? ' is-past' : '') + (guard ? ' is-guard' : '') + (category === 'approval' ? ' is-approval' : ''), '');
     marker.type = 'button';
     const markerLabel = '#' + (event.seq || index + 1) + ' ' + (eventLabels[event.kind] || event.kind) + ' · ' + eventTime(event);
     marker.setAttribute('aria-label', markerLabel);
@@ -1397,7 +1513,10 @@ function renderActivity(run) {
   }));
   $('current-stage-title').textContent = stageTitle(currentGroup, run, currentEvent);
   $('activity-mode').textContent = replayMode ? '기록 재생 · 실제 실행 아님' : run.request?.mode === 'mock' ? 'Mock 실행' : run.status === 'awaiting_final_approval' ? '저장된 실행 기록' : terminalStatuses.has(run.status) ? '저장된 실행 기록' : '실시간 실행';
-  $('activity-caption').textContent = replayMode ? '저장된 이벤트를 순서대로 재생하고 있습니다. 실제 실행은 다시 호출되지 않습니다.' : '활성화와 메시지는 서버에 저장된 이벤트를 기준으로 표시합니다.';
+  $('activity-caption').textContent = replayMode ? '저장된 이벤트를 순서대로 재생하고 있어요. 실제 실행은 다시 호출하지 않아요.'
+    : currentGroup ? runStageGroups.length + '단계 중 ' + currentGroup + '단계 · ' + runStageGroups[currentGroup - 1].name + ' · 서버에 저장된 이벤트 기준' : '서버에 저장된 이벤트를 기준으로 보여 줘요';
+  renderActivityKpis(run, events, currentGroup);
+  renderTimelineLabels(events, currentEvent);
   renderGuardSummary(run, events);
   renderGuardDetails(run, events);
   renderErrorRecovery(run, events);
@@ -1417,6 +1536,10 @@ function renderActivity(run) {
     $('playback-mode-label').textContent = replayMode ? '기록 재생 · 실제 실행 아님' : terminalStatuses.has(run.status) || run.status === 'awaiting_final_approval' ? '저장된 기록 · 최신 상태' : '실시간 실행 · 저장 이벤트';
     $('playback-position').textContent = (replayMode ? Math.max(0, replayIndex + 1) : runEvents.length) + ' / ' + runEvents.length;
     $('playback-toggle').textContent = replayPlaying ? '일시정지' : '재생';
+    $('playback-toggle').title = replayPlaying ? '일시정지' : '재생';
+    $('playback-toggle').classList.toggle('is-playing', replayPlaying);
+    $('playback-replay').setAttribute('aria-pressed', String(replayMode));
+    $('playback-live').setAttribute('aria-pressed', String(!replayMode));
     $('playback-prev').disabled = replayMode && replayIndex <= 0;
     $('playback-next').disabled = replayMode && replayIndex >= runEvents.length - 1;
   }
@@ -2313,8 +2436,9 @@ function renderRun(run) {
   $('run-status').textContent = runStatusLabels[run.status] || run.status || '상태 정보 없음';
   $('run-duration').textContent = '실행 시간 · ' + formatRunDuration(run);
   const mock = run.request?.mode === 'mock';
+  $('run-mode-banner').hidden = !mock;
   $('run-mode-note').hidden = !mock;
-  $('run-mode-note').textContent = mock ? 'Mock 실행 · 저장된 에이전트 발화와 보고는 모의 데이터이며 실제 외부 자료 조사나 모델 응답이 아닙니다.' : '';
+  $('run-mode-note').textContent = mock ? '저장된 발화와 보고는 모의 데이터예요. 실제 자료 조사나 모델 응답이 아니에요.' : '';
   renderChatHeader(run);
   renderChat(run);
   updateSampleBadge(run);
@@ -2703,6 +2827,7 @@ $('playback-toggle').addEventListener('click', () => {
   else startReplay(0);
 });
 $('playback-first').addEventListener('click', () => startReplay(0));
+$('playback-replay').addEventListener('click', () => { if (!replayMode) startReplay(0); });
 $('playback-prev').addEventListener('click', () => setReplayEvent(replayMode ? replayIndex - 1 : runEvents.length - 2));
 $('playback-next').addEventListener('click', () => setReplayEvent(replayMode ? replayIndex + 1 : 0));
 $('playback-live').addEventListener('click', () => { stopReplay(); replayMode = false; replayIndex = -1; lastTransferSeq = null; renderActivity(currentRun); });
@@ -2937,11 +3062,68 @@ function chatPlanPanel(run, doneCount, currentIndex = doneCount) {
   return panel;
 }
 
+function chatProgressPanel(currentGroup, doneGroups) {
+  const panel = createText('section', 'chat-panel chat-progress', '');
+  panel.setAttribute('aria-label', '진행 단계');
+  const header = createText('div', 'chat-panel-header', '');
+  const label = currentGroup ? runStageGroups[currentGroup - 1].name : '진행 단계';
+  header.append(createText('strong', '', label), createText('span', '', Math.max(currentGroup, doneGroups) + ' / ' + runStageGroups.length + ' 단계'));
+  const bars = createText('div', 'progress-bars', '');
+  runStageGroups.forEach((group, index) => {
+    const state = index < doneGroups ? 'is-done' : index === currentGroup - 1 ? 'is-current' : '';
+    bars.append(createText('span', ('progress-segment ' + state).trim(), ''));
+  });
+  panel.append(header, bars);
+  return panel;
+}
+
+function eventRouteLabel(event) {
+  const route = eventRoute(event);
+  if (route) {
+    const to = Array.isArray(route.to) ? route.to.map(id => shortAgentName(id)).join(', ') : shortAgentName(route.to);
+    return shortAgentName(route.from) + ' → ' + to;
+  }
+  const actor = event.agent_id || event.actor || event.from;
+  return actor ? shortAgentName(actor) : '';
+}
+
+const chatLogIcons = {task: 'users', report: 'file-text', verification: 'shield-check', approval: 'circle-check'};
+
+function chatLogRow(event) {
+  const failed = /failed|exhausted|stopped/.test(String(event.kind || '')) || (event.kind === 'guard_checked' && event.passed === false);
+  const row = createText('div', 'list-row' + (failed ? ' is-danger' : ''), '');
+  const lead = createText('span', 'list-row-lead', '');
+  lead.append(iconSlot(failed ? 'x' : chatLogIcons[eventCategory(event)] || 'list'));
+  const text = createText('div', 'list-row-text', '');
+  const meta = [eventRouteLabel(event), eventSpeech(event) || eventDescription(event)].filter(Boolean).join(' · ');
+  text.append(createText('p', 'list-row-title', eventLabels[event.kind] || event.kind || '실행 이벤트'), createText('p', 'list-row-meta', meta || '표시할 내용이 없는 이벤트예요'));
+  row.append(lead, text, createText('span', 'list-row-trail', elapsedLabel(runEvents[0]?.created_at, event.created_at) || eventTime(event)));
+  return row;
+}
+
+function chatLogPanel() {
+  const panel = createText('section', 'chat-panel chat-log', '');
+  const header = createText('div', 'chat-panel-header', '');
+  const all = createText('button', 'chat-log-all', '전체 ' + runEvents.length + '건');
+  all.type = 'button';
+  all.append(iconSlot('chevron-right', 'icon-14'));
+  all.addEventListener('click', () => showRunDetails('events'));
+  header.append(createText('strong', '', '실행 로그'), all);
+  panel.append(header);
+  const recent = runEvents.slice(-3);
+  if (!recent.length) panel.append(createText('p', 'empty-state', '아직 저장된 이벤트가 없어요'));
+  for (const event of recent) panel.append(chatLogRow(event));
+  return panel;
+}
+
 function chatStatusText(run) {
   switch (run.status) {
     case 'planning': return '조건을 확인했어요. B가 계획을 세우고 있어요.\n끝나면 여기서 검토를 요청할게요.';
     case 'awaiting_plan_approval':
     case 'ready': return '요청을 확인했어요. 아래 계획으로 진행할게요.\n승인하면 에이전트 팀이 바로 시작해요.';
+    case 'researching': return '계획 승인 후 부서별 실행을 시작했어요. 지금은 C·D가 재무 수치와 문서 근거를 조사하고 있어요.';
+    case 'verifying': return '조사 결과가 모였어요. 지금은 E가 Python 규칙 검사와 독립 검토로 결과를 검증하고 있어요.';
+    case 'writing': return '계획 승인 후 부서별 실행을 마쳤어요. 지금은 F가 검증된 근거로 최종 보고서를 쓰고 있어요.';
     default: return '지금 상태는 ' + (runStatusLabels[run.status] || run.status || '확인 중') + '이에요.';
   }
 }
@@ -2959,7 +3141,13 @@ function renderChat(run) {
     // 02-B: 반려 사유를 쓰는 동안에는 시안처럼 계획 단계 패널을 접어 승인 카드에 자리를 준다.
     if (!(planRejectOpen && run.status === 'awaiting_plan_approval')) extras.push(chatPlanPanel(run, 1, -1));
   }
-  nodes.push(chatAgentMessage(time, chatStatusText(run), extras));
+  if (['researching', 'verifying', 'writing'].includes(run.status)) {
+    // 진행 막대는 저장된 상태·이벤트의 단계 묶음으로만 계산한다(재생 위치와 무관하게 실제 최신 상태).
+    const currentGroup = stageGroupFromStatus(run.status) || runStageGroup(run, runEvents);
+    time = runEvents.at(-1)?.created_at || run.updated_at || time;
+    extras.push(chatProgressPanel(currentGroup, Math.max(currentGroup - 1, 0)));
+    nodes.push(chatAgentMessage(time, chatStatusText(run), extras), chatLogPanel());
+  } else nodes.push(chatAgentMessage(time, chatStatusText(run), extras));
   $('chat-messages').replaceChildren(...nodes);
 }
 
@@ -3008,6 +3196,7 @@ function saveSettings() {
   closeSettings();
 }
 
+$('settings-modal').hidden = true;
 $('settings').addEventListener('click', openSettings);
 $('settings-close').addEventListener('click', closeSettings);
 $('settings-cancel').addEventListener('click', closeSettings);
@@ -3083,6 +3272,8 @@ function handleShellShortcut(event) {
   const modifier = event.ctrlKey || event.metaKey;
   if (event.key === 'Escape' && !$('settings-modal').hidden) {
     closeSettings();
+  } else if (event.key === 'Escape' && selectedAgentId) {
+    selectActivityAgent('');
   } else if (modifier && event.key === '\\') {
     event.preventDefault?.();
     setSidebarCollapsed(!sidebarCollapsed);

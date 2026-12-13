@@ -255,7 +255,9 @@ test('chat request is preserved, invalid conditions do not POST, and valid mock 
   assert.equal(element('screen-conditions').hidden, true);
   assert.equal(element('run-company').textContent, element('company').value);
   assert.match(element('run-status').textContent, /계획 승인 대기/);
-  assert.match(element('run-mode-note').textContent, /Mock 실행/);
+  // 03-I 배너: 시안 문구("모의 실행이에요" / 모의 데이터 안내)로 바뀌어 한국어 문구를 확인한다.
+  assert.equal(element('run-mode-banner').hidden, false);
+  assert.match(element('run-mode-note').textContent, /모의 데이터예요/);
   assert.equal(element('agent-grid').children.length, 5);
   assert.equal(element('agent-grid').children[2].children.length, 3);
   assert.equal(element('event-list').children.length, 3);
@@ -1585,5 +1587,85 @@ test('unknown plan decision hides decision buttons until a recheck confirms the 
   assert.equal(element('plan-reject-open').disabled, false);
   assert.equal(element('approve-plan').disabled, false);
   assert.equal(element('plan-card-badge').textContent, '승인 필요');
+});
+
+function activityRun(status = 'writing') {
+  return {
+    run_id: 'activity-run', status, request: {request: '활동 확인', mode: 'mock', targets: [{company: '테스트 기업', fiscal_year: 2025, scope: 'consolidated'}]},
+    organization: {human_manager: 'A', departments: {
+      planning: {leader: 'B', members: [], name: '계획 수립'},
+      research: {leader: 'C', members: ['D'], name: '재무·문서 조사'},
+      verification: {leader: 'E', members: [], name: '독립 검증'},
+      writing: {leader: 'F', members: [], name: '보고서 작성'}
+    }},
+    agent_states: {}, guard_history: [{stage: 'collection', passed: true, python: {passed: true, issues: [{severity: 'blocking', message: '차단'}]}}]
+  };
+}
+
+const activityEvents = [
+  {seq: 1, created_at: '2026-01-02T03:00:00Z', kind: 'request_received'},
+  {seq: 2, created_at: '2026-01-02T03:01:00Z', kind: 'task_completed', actor: 'B', work: '계획'},
+  {seq: 3, created_at: '2026-01-02T03:02:00Z', kind: 'task_completed', actor: 'C', work: '조사'},
+  {seq: 4, created_at: '2026-01-02T03:04:30Z', kind: 'task_started', actor: 'F', work: '보고서 작성'}
+];
+
+test('activity workspace shows KPIs, agent card variants, status legend, and timeline labels', async () => {
+  const {element} = loadOfficeApp({run: activityRun(), events: activityEvents, search: '?run_id=activity-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const tiles = collectNodes(element('agent-canvas'), node => node.className && String(node.className).split(' ')[0] === 'activity-agent');
+  const variant = id => tiles.find(tile => tile.dataset.agentId === id).dataset.tile;
+  assert.equal(variant('A'), 'waiting');
+  assert.equal(variant('B'), 'done');
+  assert.equal(variant('C'), 'done');
+  assert.equal(variant('F'), 'active');
+  assert.equal(element('kpi-stage').textContent, '4/4');
+  assert.equal(element('kpi-agents').textContent, '2/6');
+  assert.equal(element('kpi-guard').textContent, '1');
+  assert.equal(element('kpi-guard').className, 't-number-24-bold is-danger');
+  assert.equal(element('org-active-badge').textContent, 'F 작업 중');
+  assert.equal(element('org-card').classes.has('has-side-legend'), true);
+  assert.match(treeText(element('org-legend')), /완료 · 통과/);
+  assert.match(element('org-legend').children.at(-1).textContent, /A에게 승인 요청/);
+  assert.equal(element('timeline-end').textContent, '04:30');
+  assert.match(element('timeline-current').textContent, /지금 · #4 반장 업무 시작/);
+  assert.equal(element('playback-live').attributes['aria-pressed'], 'true');
+  assert.equal(element('run-mode-banner').hidden, false);
+});
+
+test('agent drawer opens from a card and closes with Escape or the close button', async () => {
+  const {element, documentListeners} = loadOfficeApp({run: activityRun(), events: activityEvents, search: '?run_id=activity-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const card = () => collectNodes(element('agent-canvas'), node => node.dataset.agentId === 'F' && /activity-agent/.test(node.className))[0];
+  card().listeners.click();
+  assert.equal(element('agent-detail-panel').hidden, false);
+  assert.equal(element('agent-detail-title').textContent, '보고서 작성 반장');
+  assert.equal(element('agent-detail-avatar').textContent, 'F');
+  assert.equal(element('agent-detail-status').className, 'badge');
+  documentListeners.keydown({key: 'Escape', preventDefault() {}});
+  assert.equal(element('agent-detail-panel').hidden, true);
+  card().listeners.click();
+  element('clear-agent-selection').listeners.click();
+  assert.equal(element('agent-detail-panel').hidden, true);
+});
+
+test('chat column shows running progress, the latest three log rows, and links to all records', async () => {
+  const {element} = loadOfficeApp({run: activityRun(), events: activityEvents, search: '?run_id=activity-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const [user, agent, log] = element('chat-messages').children;
+  assert.equal(user.className, 'msg-user');
+  assert.match(agent.children[1].textContent, /F가 검증된 근거로 최종 보고서를 쓰고 있어요/);
+  const progress = agent.children[2];
+  assert.equal(progress.children[0].children[0].textContent, '결과 생성 및 승인');
+  assert.equal(progress.children[0].children[1].textContent, '4 / 4 단계');
+  assert.deepEqual(progress.children[1].children.map(bar => bar.className), ['progress-segment is-done', 'progress-segment is-done', 'progress-segment is-done', 'progress-segment is-current']);
+  assert.equal(log.className, 'chat-panel chat-log');
+  assert.equal(log.children.length, 4, 'header plus three rows');
+  assert.equal(log.children[3].children[1].children[0].textContent, '반장 업무 시작');
+  assert.equal(log.children[3].children[2].textContent, '04:30');
+  const all = log.children[0].children[1];
+  assert.equal(all.textContent, '전체 4건');
+  all.listeners.click();
+  assert.equal(element('run-detail-view').hidden, false);
+  assert.equal(element('chat-plan-card').hidden, true);
 });
 
