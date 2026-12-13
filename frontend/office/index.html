@@ -186,13 +186,6 @@
     .app-shell.is-sidebar-collapsed .sidebar-profile { flex-direction: column-reverse; gap: var(--space-8); padding: 0; }
     .app-shell.is-sidebar-collapsed .sidebar-profile .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-10); }
 
-    /* 아이콘 버튼 (2단계에서 공통 컴포넌트로 정리) */
-    .icon-btn { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-8); color: var(--color-text-secondary); background: transparent; }
-    .icon-btn:hover { color: var(--color-text-primary); background: var(--color-bg-panel); }
-    .icon-btn.is-filled { background: var(--color-bg-elevated); }
-    .icon-btn.is-filled:hover { background: var(--color-bg-raised); }
-    .icon-btn .icon { width: 16px; height: 16px; }
-
     /* 채팅 열 골격: 헤더 64 + 메시지 + 아래 고정 컴포저 */
     .chat-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-12); height: var(--header-height); padding: 0 16px 0 24px; }
     .chat-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -213,7 +206,6 @@
     .app-shell.is-running .workspace-header { display: flex; }
     .workspace-tabs { display: flex; min-width: 0; }
     .workspace-header-actions { display: flex; flex: none; align-items: center; gap: var(--space-8); margin-left: auto; }
-    .sample-badge { display: inline-flex; align-items: center; height: 24px; padding: 3px 10px; border-radius: var(--radius-full); color: var(--color-text-secondary); background: var(--color-border-faint); }
 
     /* 워크스페이스 닫힘: 채팅 열이 남은 폭을 쓰고 내용은 가운데 최대 720px */
     .app-shell.is-running.is-workspace-closed .workspace { display: none; }
@@ -227,6 +219,159 @@
       .app-shell.is-running .chat-column { flex: 1 1 auto; width: auto; }
       .app-shell.is-running .workspace { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(752px, calc(100vw - var(--sidebar-width-collapsed))); box-shadow: var(--shadow-overlay); }
     }
+
+    /* ===== 공통 컴포넌트 (specs/components.md) =====
+       시안에 없는 상태: 마우스 올림은 바탕 한 단계 밝게(없음→panel→elevated→raised), 포커스는 노랑 2px 외곽선, 비활성은 opacity .4 */
+
+    /* Button · Primary/Secondary/Ghost/Danger × Large 48 / Medium 36 */
+    .btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--space-8); height: 48px; padding: 0 20px; border: 0; border-radius: var(--radius-14); color: var(--color-text-primary); background: var(--color-bg-raised); font: 500 15px/24px var(--font-sans); letter-spacing: -0.01em; white-space: nowrap; transition: background-color .12s ease, filter .12s ease; }
+    .btn-md { height: 36px; padding: 0 16px; border-radius: var(--radius-10); font: 500 13px/20px var(--font-sans); letter-spacing: -0.005em; }
+    .btn-block { width: 100%; }
+    .btn .icon { width: 16px; height: 16px; }
+    .btn-primary { color: var(--color-text-on-accent); background: var(--color-accent-yellow); }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-secondary { color: var(--color-text-primary); background: var(--color-bg-raised); }
+    .btn-secondary:hover { filter: brightness(1.15); }
+    .btn-ghost { color: var(--color-text-secondary); background: transparent; }
+    .btn-ghost:hover { color: var(--color-text-primary); background: var(--color-bg-panel); }
+    .btn-danger { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+    .btn-danger:hover { filter: brightness(1.2); }
+    .btn:disabled, .btn[aria-disabled="true"], .icon-btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+
+    /* Icon Button · Ghost/Filled × 36/32 */
+    .icon-btn { display: inline-grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-10); color: var(--color-text-secondary); background: transparent; }
+    .icon-btn .icon { width: 18px; height: 18px; }
+    .icon-btn-32 { width: 32px; height: 32px; border-radius: var(--radius-8); }
+    .icon-btn-32 .icon { width: 16px; height: 16px; }
+    .icon-btn:hover { color: var(--color-text-primary); background: var(--color-bg-panel); }
+    .icon-btn.is-filled { background: var(--color-bg-elevated); }
+    .icon-btn.is-filled:hover { background: var(--color-bg-raised); }
+
+    /* Badge · Accent/Success/Warning/Danger/Neutral */
+    .badge { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 24px; padding: 3px 10px; border-radius: var(--radius-full); color: var(--color-accent-yellow); background: var(--color-accent-yellow-tint); font: 500 12px/18px var(--font-sans); white-space: nowrap; }
+    .badge::before { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .badge.no-dot::before { display: none; }
+    .badge-success { color: var(--color-status-success); background: var(--color-status-success-soft); }
+    .badge-warning { color: var(--color-status-warning); background: var(--color-status-warning-soft); }
+    .badge-danger { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+    .badge-neutral { color: var(--color-text-secondary); background: var(--color-border-faint); }
+
+    /* Segmented · 컨테이너 panel r12 pad 4 gap 2 / 항목 32 pad 0 14 r8 */
+    .seg { display: inline-flex; flex: none; gap: 2px; padding: 4px; border-radius: var(--radius-12); background: var(--color-bg-panel); }
+    .seg.is-plain { gap: 4px; padding: 0; background: transparent; }
+    .seg-item { display: inline-flex; flex: none; align-items: center; height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-8); color: var(--color-text-muted); background: transparent; font: 500 13px/20px var(--font-sans); letter-spacing: -0.005em; white-space: nowrap; }
+    .seg-item:hover { color: var(--color-text-secondary); background: var(--color-bg-elevated); }
+    .seg-item.is-active, .seg-item[aria-selected="true"], .seg-item[aria-pressed="true"] { color: var(--color-text-primary); background: var(--color-bg-raised); }
+
+    /* Input · Default/Focused/Error */
+    .field { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+    .field-label { margin: 0; color: var(--color-text-secondary); font: 500 13px/20px var(--font-sans); letter-spacing: -0.005em; }
+    .field-control { width: 100%; height: 48px; padding: 0 16px; border: 0; border-radius: var(--radius-12); outline: 0; color: var(--color-text-primary); background: var(--color-bg-elevated); box-shadow: inset 0 0 0 1px var(--color-border-faint); font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; }
+    textarea.field-control { height: auto; min-height: 96px; padding: 12px 16px; resize: vertical; }
+    .field-control::placeholder { color: var(--color-text-muted); opacity: 1; }
+    .field-control:focus, .field-control:focus-visible { outline: 0; box-shadow: inset 0 0 0 1.5px var(--color-accent-yellow); }
+    .field-help { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); }
+    .field.is-error .field-control, .field-control[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--color-status-danger); }
+    .field.is-error .field-help { color: var(--color-status-danger); }
+
+    /* Checkbox · 20px 상자 r6 */
+    .checkbox { display: inline-flex; align-items: flex-start; gap: 10px; color: var(--color-text-secondary); font: 400 14px/22px var(--font-sans); letter-spacing: -0.005em; cursor: pointer; }
+    .checkbox input { display: grid; flex: 0 0 20px; place-items: center; width: 20px; height: 20px; margin: 1px 0 0; border-radius: var(--radius-6); box-shadow: inset 0 0 0 1.5px var(--color-border-strong); appearance: none; cursor: pointer; }
+    .checkbox input::after { width: 14px; height: 14px; background: var(--color-text-on-accent); content: ""; opacity: 0; -webkit-mask: var(--check-mask) center / contain no-repeat; mask: var(--check-mask) center / contain no-repeat; }
+    .checkbox input:checked { background: var(--color-accent-yellow); box-shadow: none; }
+    .checkbox input:checked::after { opacity: 1; }
+    :root { --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+
+    /* Choice(라디오형) · 44 pad 0 16 0 14 r12 gap 8, 16px 원 */
+    .choice { display: inline-flex; flex: none; align-items: center; gap: var(--space-8); height: 44px; padding: 0 16px 0 14px; border: 0; border-radius: var(--radius-12); color: var(--color-text-secondary); background: var(--color-bg-elevated); font: 500 14px/22px var(--font-sans); letter-spacing: -0.005em; }
+    .choice:hover { background: var(--color-bg-raised); }
+    .choice .choice-mark { display: grid; flex: 0 0 16px; place-items: center; width: 16px; height: 16px; border: 0; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-border-strong); }
+    .choice[aria-pressed="true"], .choice.is-selected { color: var(--color-text-primary); background: var(--color-accent-yellow-tint); box-shadow: inset 0 0 0 1px var(--color-accent-yellow); }
+    .choice[aria-pressed="true"] .choice-mark, .choice.is-selected .choice-mark { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-accent-yellow); }
+    .choice[aria-pressed="true"] .choice-mark::after, .choice.is-selected .choice-mark::after { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-yellow); content: ""; }
+
+    /* Banner · Info/Warning/Danger, pad 14 16 gap 12 r14 */
+    .banner { display: flex; align-items: flex-start; gap: var(--space-12); padding: 14px 16px; border-radius: var(--radius-14); color: var(--color-status-info); background: var(--color-status-info-soft); }
+    .banner > .icon { width: 18px; height: 18px; margin-top: 1px; }
+    .banner-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+    .banner-title { margin: 0; font: 500 13px/20px var(--font-sans); letter-spacing: -0.005em; }
+    .banner-body { margin: 0; color: var(--color-text-secondary); font: 400 12px/18px var(--font-sans); overflow-wrap: anywhere; }
+    .banner-warning { color: var(--color-status-warning); background: var(--color-status-warning-soft); }
+    .banner-danger { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+
+    /* List Row · 62 pad 10 0 gap 12 */
+    .list-row { display: flex; align-items: center; gap: var(--space-12); min-height: 62px; padding: 10px 0; }
+    .list-row-lead { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--color-text-secondary); background: var(--color-bg-raised); }
+    .list-row-lead .icon { width: 16px; height: 16px; }
+    .list-row.is-success .list-row-lead { color: var(--color-status-success); background: var(--color-status-success-soft); }
+    .list-row.is-danger .list-row-lead { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+    .list-row.is-warning .list-row-lead { color: var(--color-status-warning); background: var(--color-status-warning-soft); }
+    .list-row-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+    .list-row-title { overflow: hidden; margin: 0; color: var(--color-text-primary); font: 500 14px/22px var(--font-sans); letter-spacing: -0.005em; text-overflow: ellipsis; white-space: nowrap; }
+    .list-row-meta { overflow: hidden; margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
+    .list-row-trail { flex: none; color: var(--color-text-muted); font: 500 12px/16px var(--font-num); font-variant-numeric: tabular-nums; }
+
+    /* Plan Step · Done/Current/Waiting, 28px 원 */
+    .plan-step { display: flex; align-items: center; gap: var(--space-12); min-height: 62px; padding: 10px 0; }
+    .plan-step-index { display: grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--color-text-muted); background: var(--color-bg-raised); font: 500 12px/16px var(--font-num); font-variant-numeric: tabular-nums; }
+    .plan-step-index .icon { width: 14px; height: 14px; }
+    .plan-step.is-done .plan-step-index { color: var(--color-status-success); background: var(--color-status-success-soft); }
+    .plan-step.is-current .plan-step-index { color: var(--color-text-on-accent); background: var(--color-accent-yellow); }
+    .plan-step-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+    .plan-step-title { margin: 0; color: var(--color-text-primary); font: 500 14px/22px var(--font-sans); letter-spacing: -0.005em; }
+    .plan-step.is-waiting .plan-step-title { color: var(--color-text-secondary); }
+    .plan-step-meta { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); }
+
+    /* Agent Card · 154×138 pad 16 14 gap 12 r16 elevated */
+    .agent-tile { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; padding: 16px 14px; border: 0; border-radius: var(--radius-16); color: var(--color-text-primary); background: var(--color-bg-elevated); text-align: left; --tone: var(--color-status-success); --tone-soft: var(--color-status-success-soft); }
+    button.agent-tile:hover { background: var(--color-bg-raised); }
+    .agent-tile.is-active { --tone: var(--color-accent-yellow); --tone-soft: var(--color-accent-yellow-tint); box-shadow: inset 0 0 0 1.5px var(--color-accent-yellow); }
+    .agent-tile.is-approval { --tone: var(--color-status-warning); --tone-soft: var(--color-status-warning-soft); }
+    .agent-tile.is-waiting { --tone: var(--color-text-muted); --tone-soft: var(--color-border-faint); }
+    .agent-tile.is-blocked { --tone: var(--color-status-danger); --tone-soft: var(--color-status-danger-soft); box-shadow: inset 0 0 0 1.5px var(--color-status-danger); }
+    .agent-tile-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+    .agent-tile-avatar { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--tone); background: var(--tone-soft); font: 700 14px/22px var(--font-sans); }
+    .agent-tile-status { flex: none; padding: 2px 8px; border-radius: var(--radius-full); color: var(--tone); background: var(--tone-soft); font: 500 11px/16px var(--font-sans); white-space: nowrap; }
+    .agent-tile-text { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+    .agent-tile-name { margin: 0; color: var(--color-text-primary); font: 700 14px/22px var(--font-sans); letter-spacing: -0.005em; }
+    .agent-tile-task { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); }
+
+    /* Chat / User Message · 오른쪽 정렬, pad 12 16, r 20/20/6/20 */
+    .msg-user { display: flex; justify-content: flex-end; }
+    .msg-user-bubble { max-width: min(308px, 100%); margin: 0; padding: 12px 16px; border-radius: 20px 20px 6px 20px; color: var(--color-text-primary); background: var(--color-bg-raised); font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* Chat / Agent Header · 28px 노랑 아바타(r9) + 이름 + 시간, gap 8 */
+    .msg-agent { display: flex; flex-direction: column; gap: var(--space-12); }
+    .msg-agent-header { display: flex; align-items: center; gap: var(--space-8); }
+    .msg-agent-avatar { display: grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; border-radius: 9px; color: var(--color-text-on-accent); background: var(--color-accent-yellow); font: 700 14px/22px var(--font-sans); }
+    .msg-agent-name { color: var(--color-text-primary); font: 700 14px/22px var(--font-sans); letter-spacing: -0.005em; }
+    .msg-agent-time { color: var(--color-text-muted); font: 500 12px/16px var(--font-num); font-variant-numeric: tabular-nums; }
+    .msg-agent-text { margin: 0; color: var(--color-text-primary); font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    /* 입력 중 표시: 노랑 점 3개(불투명도 1/.6/.3) */
+    .typing-dots { display: inline-flex; gap: 6px; padding: 6px 0; }
+    .typing-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-yellow); }
+    .typing-dots span:nth-child(2) { opacity: .6; }
+    .typing-dots span:nth-child(3) { opacity: .3; }
+
+    /* Chat / Composer · elevated r20 1px faint, pad 16 12 12 16, gap 16 */
+    .chat-composer { display: flex; flex-direction: column; gap: var(--space-16); padding: 16px 12px 12px 16px; border-radius: var(--radius-20); background: var(--color-bg-elevated); box-shadow: inset 0 0 0 1px var(--color-border-faint); }
+    .chat-composer textarea { display: block; width: 100%; min-height: 24px; max-height: 160px; padding: 0; border: 0; outline: 0; resize: none; color: var(--color-text-primary); background: transparent; font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; }
+    .chat-composer textarea::placeholder { color: var(--color-text-muted); opacity: 1; }
+    .chat-composer-actions { display: flex; align-items: center; justify-content: space-between; }
+    .chat-composer-left { display: flex; align-items: center; gap: var(--space-8); }
+    .approval-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: var(--radius-full); color: var(--color-text-secondary); background: var(--color-bg-raised); font: 500 12px/18px var(--font-sans); }
+    .approval-pill .icon { width: 14px; height: 14px; color: var(--color-accent-yellow); }
+    .send-btn { display: grid; flex: 0 0 36px; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; color: var(--color-text-on-accent); background: var(--color-accent-yellow); }
+    .send-btn:hover { filter: brightness(1.07); }
+    .send-btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+
+    /* Evidence Row · 32px 노랑 tint 칩 + 이름/메타 + chevron */
+    .evidence-row { display: flex; align-items: center; gap: var(--space-12); width: 100%; min-height: 62px; padding: 10px 0; border: 0; color: var(--color-text-muted); background: transparent; text-align: left; }
+    .evidence-chip { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-10); color: var(--color-accent-yellow); background: var(--color-accent-yellow-tint); font: 600 11px/14px var(--font-num); font-variant-numeric: tabular-nums; }
+    .evidence-row > .icon { width: 16px; height: 16px; }
+
+    /* 카드·빈 상태 */
+    .card { display: flex; flex-direction: column; gap: var(--space-12); padding: 16px; border-radius: var(--radius-16); background: var(--color-bg-panel); }
+    .empty-state { margin: 0; padding: 32px 16px; color: var(--color-text-muted); font: 400 13px/20px var(--font-sans); text-align: center; }
 
     /* 실행 전 상단 바 (실행 화면에서는 워크스페이스 헤더가 대신함) */
     .app-shell.is-running .topbar { display: none; }
@@ -998,7 +1143,7 @@
     <aside class="sidebar" id="sidebar" aria-label="채팅 사이드바">
       <div class="sidebar-header">
         <div class="brand"><span class="brand-mark t-body-14-bold" aria-hidden="true">J</span><p class="brand-name t-headline-16-bold">JJAIYA</p></div>
-        <button class="icon-btn sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="사이드바 접기" title="사이드바 접기 (Ctrl+\)"><span class="icon" data-icon="panel-left-close"></span></button>
+        <button class="icon-btn icon-btn-32 sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="사이드바 접기" title="사이드바 접기 (Ctrl+\)"><span class="icon" data-icon="panel-left-close"></span></button>
       </div>
       <button class="new-chat" id="new-chat" type="button" aria-label="새 채팅"><span class="icon" data-icon="plus"></span><span class="sidebar-label t-body-14-medium">새 채팅</span><span class="shortcut t-number-12-medium" id="new-chat-shortcut">Ctrl K</span></button>
       <button class="sidebar-nav" id="sidebar-search" type="button" aria-label="검색 (준비 중)" title="준비 중"><span class="icon" data-icon="search"></span><span class="sidebar-label t-body-14-regular">검색</span></button>
@@ -1016,15 +1161,15 @@
       <div class="sidebar-profile">
         <span class="avatar t-caption-12-medium" aria-hidden="true">S</span>
         <div class="profile-name"><strong class="t-label-13-medium">SAI Research</strong><span class="t-caption-12-regular">연구 오피스</span></div>
-        <button class="icon-btn" id="settings" type="button" aria-label="설정" title="설정"><span class="icon" data-icon="settings"></span></button>
+        <button class="icon-btn icon-btn-32" id="settings" type="button" aria-label="설정" title="설정"><span class="icon" data-icon="settings"></span></button>
       </div>
     </aside>
     <section class="chat-column" id="chat-column" aria-label="채팅">
       <header class="chat-header">
         <div class="chat-title"><h2 class="t-headline-16-bold" id="chat-title">실행 정보를 불러오는 중</h2><p class="chat-status t-caption-12-regular"><span class="status-dot" id="chat-status-dot" aria-hidden="true"></span><span id="chat-status-text">상태 확인 중</span></p></div>
         <div class="chat-header-actions">
-          <button class="icon-btn is-filled workspace-toggle" id="workspace-toggle" type="button" aria-controls="workspace" aria-pressed="true" aria-label="워크스페이스 닫기" title="워크스페이스"><span class="icon" data-icon="panel-right"></span></button>
-          <button class="icon-btn" id="chat-more" type="button" aria-label="더 보기 (준비 중)" title="준비 중"><span class="icon" data-icon="more"></span></button>
+          <button class="icon-btn icon-btn-32 is-filled workspace-toggle" id="workspace-toggle" type="button" aria-controls="workspace" aria-pressed="true" aria-label="워크스페이스 닫기" title="워크스페이스"><span class="icon" data-icon="panel-right"></span></button>
+          <button class="icon-btn icon-btn-32" id="chat-more" type="button" aria-label="더 보기 (준비 중)" title="준비 중"><span class="icon" data-icon="more"></span></button>
         </div>
       </header>
       <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
@@ -1034,8 +1179,8 @@
       <header class="workspace-header" id="workspace-header">
         <nav class="workspace-tabs" id="workspace-tabs" aria-label="워크스페이스 탭"></nav>
         <div class="workspace-header-actions">
-          <span class="sample-badge t-caption-12-medium" id="sample-data-badge" hidden>예시 데이터</span>
-          <button class="icon-btn" id="workspace-close" type="button" aria-controls="workspace" aria-label="워크스페이스 닫기" title="워크스페이스 닫기"><span class="icon" data-icon="x"></span></button>
+          <span class="badge badge-neutral no-dot" id="sample-data-badge" hidden>예시 데이터</span>
+          <button class="icon-btn icon-btn-32" id="workspace-close" type="button" aria-controls="workspace" aria-label="워크스페이스 닫기" title="워크스페이스 닫기"><span class="icon" data-icon="x"></span></button>
         </div>
       </header>
       <div class="topbar">
