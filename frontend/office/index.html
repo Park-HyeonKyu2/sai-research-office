@@ -156,6 +156,7 @@
     .history-title { overflow: hidden; flex: 1 1 auto; min-width: 0; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
     .history-meta { display: none; }
     .history-dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent-yellow); }
+    .history-dot.is-danger { background: var(--color-status-danger); }
     .history-empty { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 4px 0 0 12px; color: var(--color-text-secondary); }
     .history-empty small { color: var(--color-text-muted); }
     .history-empty-title { margin: 0; }
@@ -708,6 +709,7 @@
     .kpi-value strong { color: var(--color-text-primary); }
     .kpi-value strong.is-success { color: var(--color-status-success); }
     .kpi-value strong.is-danger { color: var(--color-status-danger); }
+    .kpi-value strong.is-warning { color: var(--color-status-warning); }
     /* 에이전트 조직: A 위, 부서 반장 한 줄, 구성원은 반장 아래. 연결선은 border-subtle 2px */
     .org-card { position: relative; gap: var(--space-20); padding: 20px 20px 24px; }
     .org-card-header { display: flex; align-items: center; justify-content: space-between; }
@@ -1107,6 +1109,10 @@
             <div class="action-row" id="plan-recheck-actions" hidden><button class="btn btn-secondary" id="recheck-plan-status" type="button">서버에서 다시 확인</button></div>
             <p class="action-feedback t-caption-12-regular" id="plan-feedback" role="status" aria-live="polite"></p>
           </article>
+          <article class="action-card" id="chat-recovery-card" aria-labelledby="recovery-card-title" hidden>
+            <div class="action-card-text"><h3 class="t-title-18-bold" id="recovery-card-title">어떻게 할까요?</h3><p class="t-body-14-regular">실행 기록에서 멈춘 원인을 보거나,<br>조건을 바꿔 새로 시작할 수 있어요.</p></div>
+            <div class="action-row"><button class="btn btn-secondary" id="recovery-open-logs" type="button">실행 기록 보기</button><button class="btn btn-primary" id="recovery-restart" type="button">다시 시작</button></div>
+          </article>
           <article class="action-card" id="chat-rewrite-card" aria-labelledby="rewrite-card-title" hidden>
             <div class="action-card-top"><span class="badge badge-warning">다시 작성 필요</span></div>
             <div class="action-card-text"><h3 class="t-title-18-bold" id="rewrite-card-title">다시 작성을 시작하지 못했어요</h3><p class="t-body-14-regular" id="rewrite-card-body"></p></div>
@@ -1283,9 +1289,9 @@
         <section class="activity-main ws-stack" id="activity-main" aria-label="에이전트 실행 활동" hidden>
           <div class="ws-title-block"><h3 class="t-title-22-bold" id="current-stage-title">실행 데이터를 불러오는 중</h3><p class="t-body-14-regular" id="activity-caption">저장된 실제 이벤트를 기준으로 표시합니다.</p></div>
           <div class="kpi-row" aria-label="진행 요약">
-            <div class="kpi"><span class="kpi-label t-caption-12-medium">진행 단계</span><span class="kpi-value"><strong class="t-number-24-bold" id="kpi-stage">0/4</strong><span class="t-body-14-medium">단계</span></span></div>
-            <div class="kpi"><span class="kpi-label t-caption-12-medium">완료한 에이전트</span><span class="kpi-value"><strong class="t-number-24-bold" id="kpi-agents">0/0</strong><span class="t-body-14-medium">명</span></span></div>
-            <div class="kpi"><span class="kpi-label t-caption-12-medium">Guard 차단 이슈</span><span class="kpi-value"><strong class="t-number-24-bold" id="kpi-guard">0</strong><span class="t-body-14-medium">건</span></span></div>
+            <div class="kpi"><span class="kpi-label t-caption-12-medium" id="kpi-stage-label">진행 단계</span><span class="kpi-value"><strong class="t-number-24-bold" id="kpi-stage">0/4</strong><span class="t-body-14-medium">단계</span></span></div>
+            <div class="kpi"><span class="kpi-label t-caption-12-medium" id="kpi-agents-label">완료한 에이전트</span><span class="kpi-value"><strong class="t-number-24-bold" id="kpi-agents">0/0</strong><span class="t-body-14-medium" id="kpi-agents-unit">명</span></span></div>
+            <div class="kpi"><span class="kpi-label t-caption-12-medium" id="kpi-guard-label">Guard 차단 이슈</span><span class="kpi-value"><strong class="t-number-24-bold" id="kpi-guard">0</strong><span class="t-body-14-medium" id="kpi-guard-unit">건</span></span></div>
           </div>
           <section class="ws-card org-card" id="org-card" aria-labelledby="agent-room-title">
             <div class="org-card-header"><h3 class="t-headline-16-bold" id="agent-room-title">에이전트 조직</h3><span class="badge" id="org-active-badge" hidden></span></div>

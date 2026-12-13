@@ -1931,3 +1931,103 @@ test('unknown decision results never trigger /advance', async () => {
   assert.equal(element('chat-rewrite-card').hidden, true);
 });
 
+
+function stoppedRun(status, extra = {}) {
+  return {
+    ...activityRun(status), run_id: 'stopped-run', status,
+    error: {code: 'GuardRejected', message: 'Agent Guard 검증에 재실패했습니다.'},
+    verification: {issues: [{code: 'number_not_in_source', severity: 'blocking', detail: '원문 수치 없음'}, {code: 'number_not_in_source', severity: 'blocking', detail: '원문 수치 없음 2'}]},
+    ...extra
+  };
+}
+
+const stoppedEvents = [
+  {seq: 1, created_at: '2026-01-02T03:00:00Z', kind: 'request_received'},
+  {seq: 2, created_at: '2026-01-02T03:01:00Z', kind: 'task_completed', actor: 'B', work: '계획'},
+  {seq: 3, created_at: '2026-01-02T03:02:00Z', kind: 'task_started', actor: 'C', work: '조사', department: 'research'},
+  {seq: 4, created_at: '2026-01-02T03:03:00Z', kind: 'guard_rollback', stage: 'collection'},
+  {seq: 5, created_at: '2026-01-02T03:03:44Z', kind: 'guard_exhausted', stage: 'collection'},
+  {seq: 6, created_at: '2026-01-02T03:03:44Z', kind: 'execution_stopped', status: 'guard_failed'}
+];
+
+test('E1 guard failure shows the danger banner, recovery card, blocked research agents, and stop KPIs', async () => {
+  const {element} = loadOfficeApp({run: stoppedRun('guard_failed'), events: stoppedEvents, search: '?run_id=stopped-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const messages = element('chat-messages').children;
+  const banner = messages.at(-1);
+  assert.equal(banner.className, 'banner banner-danger');
+  assert.equal(banner.children[1].children[0].textContent, '검증 실패로 중단됐어요');
+  assert.match(banner.children[1].children[1].textContent, /number_not_in_source 2건/);
+  assert.match(messages.at(-2).children[1].textContent, /재시도 1회/);
+  assert.equal(element('chat-history-toggle').hidden, true, 'stoppedEvents has no plan approval record');
+  assert.equal(element('chat-recovery-card').hidden, false);
+  assert.equal(element('current-stage-title').textContent, '실행이 중단됐어요');
+  assert.match(element('activity-caption').textContent, /02 부서별 실행 단계에서 멈췄어요 · 03:44/);
+  assert.equal(element('kpi-stage-label').textContent, '완료한 단계');
+  assert.equal(element('kpi-stage').textContent, '1/4');
+  assert.equal(element('kpi-agents').textContent, '2');
+  assert.equal(element('kpi-guard').textContent, '1');
+  const tiles = collectNodes(element('agent-canvas'), node => node.dataset.agentId && /^activity-agent/.test(node.className));
+  const variant = id => tiles.find(tile => tile.dataset.agentId === id).dataset.tile;
+  assert.equal(variant('C'), 'blocked');
+  assert.equal(variant('D'), 'blocked');
+  assert.equal(variant('B'), 'done');
+  assert.equal(tiles.some(tile => tile.dataset.tile === 'active'), false, 'nothing is shown as working after a stop');
+  assert.equal(element('org-active-badge').textContent, '중단됨');
+
+  element('recovery-open-logs').listeners.click();
+  assert.equal(element('run-detail-view').dataset.mode, 'log');
+});
+
+test('E2 budget limit uses the warning tone and restart pre-fills the conditions without creating a run', async () => {
+  const run = stoppedRun('budget_exhausted', {error: {code: 'OfficeLimit', message: '설정된 실행 예산에 도달했습니다.'}, verification: null,
+    request: {request: '서진시스템 분석', mode: 'mock', targets: [{company: '서진시스템', corp_code: '00838005', fiscal_year: 2025, scope: 'separate', rcept_no: '20260323001543'}]}});
+  const {element, calls, scopes} = loadOfficeApp({run, events: stoppedEvents.slice(0, 3), search: '?run_id=stopped-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const banner = element('chat-messages').children.at(-1);
+  assert.equal(banner.className, 'banner banner-warning');
+  assert.equal(banner.children[1].children[0].textContent, '실행 한도에 도달했어요');
+  assert.match(banner.children[1].children[1].textContent, /실행 예산에 도달/);
+  assert.equal(element('current-stage-title').textContent, '실행 한도에 도달했어요');
+  assert.equal(element('org-active-badge').textContent, '한도 도달');
+  const tiles = collectNodes(element('agent-canvas'), node => node.dataset.agentId && /^activity-agent/.test(node.className));
+  const working = tiles.find(tile => tile.dataset.agentId === 'C');
+  assert.equal(working.dataset.tile, 'waiting', 'the task that was running when the limit hit is shown as stopped');
+  assert.equal(working.children[0].children[2].textContent, '멈춤');
+  assert.equal(element('chat-history-toggle').hidden, true, 'no execution summary when the plan was never approved');
+  const before = calls.filter(call => call.options.method === 'POST').length;
+  element('recovery-restart').listeners.click();
+  assert.equal(element('screen-conditions').hidden, false);
+  assert.equal(element('prompt-summary').value, '서진시스템 분석');
+  assert.equal(element('company').value, '서진시스템');
+  assert.equal(element('rcept-no').value, '20260323001543');
+  assert.equal(scopes[1].attributes['aria-pressed'], 'true');
+  assert.equal(calls.filter(call => call.options.method === 'POST').length, before, 'restart does not create a run by itself');
+});
+
+test('sidebar progress dot follows the run status after it finishes', async () => {
+  const run = {...activityRun('writing'), run_id: 'dot-run'};
+  const config = {run, events: activityEvents, search: '?run_id=dot-run', runs: [{run_id: 'dot-run', request: '점 확인', status: 'writing', updated_at: '2026-01-02T03:00:00Z'}]};
+  const {element} = loadOfficeApp(config);
+  await new Promise(resolve => setImmediate(resolve));
+  const item = element('history-list').children[0];
+  assert.equal(item.children.some(child => child.className === 'history-dot'), true);
+  run.status = 'completed';
+  await element('workspace-refresh').listeners.click();
+  assert.equal(item.children.some(child => child.className === 'history-dot'), false);
+  assert.match(item.children[1].textContent, /완료/);
+
+  run.status = 'guard_failed';
+  await element('workspace-refresh').listeners.click();
+  assert.equal(item.children.filter(child => child.className === 'history-dot is-danger').length, 1, 'a stopped run gets a red dot');
+});
+
+test('a run stopped after plan approval keeps the earlier execution summary behind the history pill', async () => {
+  const events = [...stoppedEvents.slice(0, 2), {seq: 20, created_at: '2026-01-02T03:01:30Z', kind: 'human_decision', stage: 'plan', approve: true}, ...stoppedEvents.slice(2)];
+  const {element} = loadOfficeApp({run: stoppedRun('guard_failed'), events, search: '?run_id=stopped-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('chat-history-toggle').hidden, false);
+  assert.equal(element('chat-history-label').textContent, '이전 대화 1건');
+  element('chat-history-toggle').listeners.click();
+  assert.match(element('chat-messages').children[0].children[1].textContent, /부서별 실행을 진행했어요/);
+});
