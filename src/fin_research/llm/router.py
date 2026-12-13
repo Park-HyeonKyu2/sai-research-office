@@ -94,6 +94,9 @@ def get_llm_for_role(
             options,generation = configure(cfg,options,output_limit,agent.phase if agent else '',
                 recovery=bool(generation_attempt),settings=load_model_config().get('generation'))
             output_limit = generation['request_max_tokens']
+            # 생성 정책이 추론 몫과 잘림 재시도를 이미 잡으므로 모델 설정의 최소 출력 한도로 덮지 않는다.
+            # 덮으면 예약한 상한보다 큰 요청이 되어 예산 검사가 호출 전에 막는다.
+            options['min_max_tokens'] = None
         options['callbacks'] = [BudgetCallbackHandler(budget, usage_role, output_limit,
                                                     agent.phase if agent else '')]
 
