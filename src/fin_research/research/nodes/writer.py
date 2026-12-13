@@ -36,7 +36,7 @@ READER_CONCLUSION_MAX_SENTENCES = 5  # 사람이 읽는 보고서의 결론은 �
 UNWRITTEN = "근거와 맞는 문장을 만들지 못해 이 항목은 비워 둡니다."
 TRUNCATED_MARK = " [[잘림]]"  # 출력 한도에 걸려 끊긴 답. 검사에서 걸러 다시 쓰게 한다.
 # 조사 과정의 내부 기록이라 보고서의 '확인하지 못한 내용'에 싣지 않는다.
-_INTERNAL_NOTE = re.compile(r"^(조사 종료 이유:|본 답변은|미해결 질문:)|확인용\)?\.?$|DB 대조값|\[예산 초과\]")
+_INTERNAL_NOTE = re.compile(r"^(조사 종료 이유:|본 답변은|미해결 질문:)|확인용\)?\.?$|DB 대조값|\[예산 초과\]|재무 DB 조회에서 .*계정을 찾지 못했습니다")
 _BUDGET_NOTE = re.compile(r"\[예산 초과\]")
 BUDGET_SKIPPED = "조사 예산 안에서 이 항목을 조사하지 못했습니다"
 # 일부 모델이 본문 대신 회의 발언 형식으로 답할 때 붙이는 자기소개
@@ -155,6 +155,41 @@ def insufficient_text(findings: list[Finding])->str:
 
     detail=f" ({'; '.join(notes)})" if notes else ""
     return f"확보한 공시 근거로 이 항목을 확인하지 못했습니다.{detail}"
+
+def distinct_notes(notes: list[str]) -> list[str]:
+    """같은 한계를 문장형과 명사형으로 함께 남기면 긴 쪽 하나만 둔다.
+
+    예: '상환 일정은 확인되지 않습니다.'가 있으면 '상환 일정'은 뺀다.
+    """
+    compact = [re.sub(r"\s+", "", note).rstrip(".") for note in notes]
+    return [note for i, note in enumerate(notes)
+            if not any(j != i and compact[i] in other and (len(other) > len(compact[i]) or j < i)
+                       for j, other in enumerate(compact))]
+
+
+_GAP_SENTENCE = re.compile(r"확인하지 못했")
+
+
+def insert_before_gaps(text: str, added: str) -> str:
+    """보강 문장을 절 끝의 '…확인하지 못했습니다' 문장들 앞에 넣는다. 확인한 내용이 먼저 오게."""
+    ends = [m.end() for m in re.finditer(r"(?<=[가-힣\]])[.!?](?=\s|$)", text)]
+    if not ends or text[ends[-1]:].strip():
+        return f"{text} {added}"
+    starts = [0, *ends[:-1]]
+    cut = None
+    for start, end in reversed(list(zip(starts, ends))):
+        if not _GAP_SENTENCE.search(text[start:end]):
+            break
+        cut = start
+    if cut is None:
+        return f"{text} {added}"
+    while cut < len(text) and text[cut].isspace():
+        cut += 1
+    before = text[:cut]
+    if not before.strip() or before.endswith("\n\n") or before.rstrip().endswith("부분 확인된 결과입니다."):
+        return f"{before}{added}\n\n{text[cut:]}"
+    return f"{before}{added} {text[cut:]}"
+
 
 def new_sentences(added: str, existing: str) -> str:
     """보강 답에서 이미 쓴 글과 겹치는 문장을 뺀다.
@@ -456,9 +491,9 @@ async def writer_node(state:ResearchState,config:RunnableConfig)->Command[Litera
                 fallback, brief.company, years,fact_ledger=section_facts,section_cache=section_cache,
                 cache_dependencies=[cache_context,[f.model_dump(mode='json') for f in findings],
                     [e for e in cache_lineage if e.get('evidence_id') in section.evidence_ids]]) if llm is not None else (fallback, None)
-        notes = list(dict.fromkeys(note.replace("account:", "").replace(" 표준 ID를 지정하세요.", "")
+        notes = distinct_notes(list(dict.fromkeys(note.replace("account:", "").replace(" 표준 ID를 지정하세요.", "")
                                    for f in findings for note in f.limitations
-                                   if not _INTERNAL_NOTE.search(note) and not denies_computed_ratio(note, facts)))
+                                   if not _INTERNAL_NOTE.search(note) and not denies_computed_ratio(note, facts))))
         if any(f.status == "partial" for f in findings):
             text = "부분 확인된 결과입니다.\n\n" + text
         if notes and not reader:
@@ -545,7 +580,7 @@ async def writer_node(state:ResearchState,config:RunnableConfig)->Command[Litera
                 cache_dependencies=[cache_context, memo, 'confirmed_note_coverage'])
         added = new_sentences(added or "", written[title])
         if added:
-            written[title] += f" {added}"
+            written[title] = insert_before_gaps(written[title], added)
         if warning:
             warnings.append(warning)
 

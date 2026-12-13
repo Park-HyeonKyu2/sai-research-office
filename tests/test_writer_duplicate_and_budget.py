@@ -67,3 +67,43 @@ def test_the_section_has_no_repeated_paragraph_and_the_gap_list_comes_last():
     assert body.count("622,834,433") == 1 and body.count("85,000,000") == 1
     assert body.rstrip().endswith("- 차입부채 변동 사유는 확인할 수 없습니다.")
     assert "[예산 초과]" not in report
+
+
+# 서진시스템 재실행 ba41dcd3: 한계 목록의 문장형·명사형 중복과, 보강 문장이 '확인하지 못했습니다' 뒤에 붙은 순서
+from fin_research.research.nodes.writer import _INTERNAL_NOTE, distinct_notes, insert_before_gaps
+
+
+def test_a_noun_form_limit_is_dropped_when_the_sentence_form_is_listed():
+    notes = ["전체 차입부채의 만기 구간별 상환액 또는 상환 일정은 확인되지 않습니다.",
+             "단기·장기 차입금의 금융기관별 잔액과 만기, 금리 및 상환 조건은 확인되지 않습니다.",
+             "전체 차입부채의 만기 구간별 상환액 또는 상환 일정",
+             "단기·장기 차입금의 금융기관별 잔액과 만기, 금리 및 상환 조건"]
+    assert distinct_notes(notes) == notes[:2]
+    assert distinct_notes(["감사의견 근거 없음", "소송 근거 없음"]) == ["감사의견 근거 없음", "소송 근거 없음"]
+
+
+def test_a_db_lookup_miss_is_an_internal_note():
+    assert _INTERNAL_NOTE.search("2025년 재무 DB 조회에서 '차입금' 계정을 찾지 못했습니다.")
+    assert not _INTERNAL_NOTE.search("차입부채 변동 사유는 확인할 수 없습니다.")
+
+
+PROFIT = ("부분 확인된 결과입니다.\n\n연결 당기순손실은 -102,420,702,080원 [S5]입니다. ROE는 -12.70% [S5]입니다.\n\n"
+          "영업비용과 사업부문·제품별 변동 이유, 영업외손익 항목별 변동 이유는 확인하지 못했습니다.")
+FX = "금융수익은 68,059,768천원으로 전기의 146,053,566천원보다 감소했습니다 [S54]."
+
+
+def test_added_sentences_go_before_the_closing_gap_paragraph():
+    result = insert_before_gaps(PROFIT, FX)
+    assert result.index(FX) < result.index("확인하지 못했습니다")
+    assert result.endswith("영업외손익 항목별 변동 이유는 확인하지 못했습니다.")
+    assert "\n\n" + FX + "\n\n영업비용과" in result
+
+
+def test_added_sentences_go_before_gap_sentences_inside_a_paragraph():
+    text = "현금및현금성자산은 32,068,809,373원 [S27]입니다. 주요 투자 내역은 확인하지 못했습니다."
+    assert insert_before_gaps(text, FX) == f"현금및현금성자산은 32,068,809,373원 [S27]입니다. {FX} 주요 투자 내역은 확인하지 못했습니다."
+
+
+def test_without_a_closing_gap_sentence_it_appends_at_the_end():
+    text = "현금및현금성자산은 32,068,809,373원 [S27]입니다."
+    assert insert_before_gaps(text, FX) == f"{text} {FX}"
