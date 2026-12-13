@@ -1962,6 +1962,8 @@ function syncWorkspaceTabs() {
   const [title, subtitle] = titles[current] || titles.log;
   $('run-detail-title').textContent = title;
   $('run-detail-subtitle').textContent = subtitle;
+  syncDownloadButton();
+  if (currentRun && ['awaiting_final_approval', 'completed'].includes(currentRun.status)) updateFinalDecisionUI(currentRun);
 }
 
 function openWorkspaceTab(tab) {
@@ -2032,8 +2034,8 @@ async function openFinalReport(final = false) {
   $('final-report-content').replaceChildren(createText('p', 'report-empty', '저장된 보고서 본문을 조회하고 있습니다.'));
   $('final-feedback').textContent = '';
   $('final-feedback').classList.remove('is-success');
-  $('approve-final').hidden = final || run.status !== 'awaiting_final_approval';
-  $('reject-final').hidden = final || run.status !== 'awaiting_final_approval';
+  $('approve-final').hidden = final || run.status !== 'awaiting_final_approval' || finalDecisionUncertain;
+  $('reject-final').hidden = final || run.status !== 'awaiting_final_approval' || finalDecisionUncertain;
   $('approve-final').disabled = true;
   $('reject-final').disabled = true;
   $('submit-final-reject').disabled = true;
@@ -2312,22 +2314,111 @@ function updateFinalDecisionUI(run) {
   const issues = run.verification?.issues || [];
   const blocking = issues.some(issue => issue.severity === 'blocking');
   const acknowledge = issues.length > 0;
-  const draftKey = run.run_id + ':draft';
-  const draftReviewed = detailViewOpen && activeDetailTab === 'final-report' &&
-    finalReportLoadedFor === draftKey && finalReportRenderedFor === draftKey &&
-    finalReportLoadingFor !== draftKey && Boolean(finalReportText.trim());
+  const draftReviewed = finalDraftReviewed(run);
   const issueList = $('final-issues');
   issueList.replaceChildren();
-  for (const issue of issues) issueList.append(createText('p', 'report-empty', [issue.severity, issue.code, issue.detail].filter(Boolean).join(' · ')));
-  $('final-ack-wrap').hidden = run.status !== 'awaiting_final_approval' || !acknowledge;
-  $('approve-final').hidden = run.status !== 'awaiting_final_approval';
+  for (const issue of issues) issueList.append(finalIssueRow(issue));
+  // 05-D: 최종 승인 결과를 모르면 승인·보완 요청·확인 체크를 숨기고 "서버에서 다시 확인"만 보인다.
+  $('final-ack-wrap').hidden = run.status !== 'awaiting_final_approval' || !acknowledge || finalDecisionUncertain;
+  $('approve-final').hidden = run.status !== 'awaiting_final_approval' || finalDecisionUncertain;
   $('approve-final').disabled = finalActionBusy || finalDecisionUncertain || blocking || !draftReviewed || (acknowledge && !$('final-acknowledge').checked);
-  $('reject-final').hidden = run.status !== 'awaiting_final_approval';
+  $('reject-final').hidden = run.status !== 'awaiting_final_approval' || finalDecisionUncertain;
   $('reject-final').disabled = finalActionBusy || finalDecisionUncertain || !draftReviewed;
   $('submit-final-reject').disabled = finalActionBusy || finalDecisionUncertain || !draftReviewed;
-  if (run.status !== 'awaiting_final_approval') $('final-reject-wrap').hidden = true;
+  if (run.status !== 'awaiting_final_approval' || finalDecisionUncertain) $('final-reject-wrap').hidden = true;
   $('recheck-final').hidden = !finalDecisionUncertain;
   $('final-review-state').textContent = run.status === 'completed' ? '완료 상태 · 최종 보고서' : run.status === 'needs_revision' ? '보완 대기 · 새 초안 작성 필요' : run.status === 'awaiting_final_approval' ? blocking ? '차단 수준 검증 이슈 · 승인 불가' : acknowledge ? '검증 이슈 확인 및 인지가 필요합니다.' : '최종 승인 대기' : runStatusLabels[run.status] || run.status || '상태 정보 없음';
+  renderFinalCard(run);
+  syncDownloadButton();
+}
+
+function syncDownloadButton() {
+  const current = detailViewOpen ? workspaceTab : 'activity';
+  $('workspace-download').hidden = !(current === 'report' && finalReportText.trim() && finalReportLoadedFor && finalReportRenderedFor === finalReportLoadedFor);
+}
+
+function finalDraftReviewed(run) {
+  const draftKey = run.run_id + ':draft';
+  return detailViewOpen && activeDetailTab === 'final-report' &&
+    finalReportLoadedFor === draftKey && finalReportRenderedFor === draftKey &&
+    finalReportLoadingFor !== draftKey && Boolean(finalReportText.trim());
+}
+
+function finalIssueRow(issue) {
+  const blocking = issue.severity === 'blocking';
+  const row = createText('div', 'list-row ' + (blocking ? 'is-danger' : 'is-warning'), '');
+  const lead = createText('span', 'list-row-lead', '');
+  lead.append(iconSlot(blocking ? 'x' : 'alert'));
+  const text = createText('div', 'list-row-text', '');
+  text.append(createText('p', 'list-row-title', issue.code || issue.category || (blocking ? '차단 이슈' : '비차단 경고')),
+    createText('p', 'list-row-meta', [issue.detail || issue.message, blocking ? '차단' : '경고'].filter(Boolean).join(' · ')));
+  row.append(lead, text);
+  return row;
+}
+
+// 채팅 최종 승인 카드(03·05·05-B·05-D)와 완료 카드(06). 상태·검증 결과·사람 입력으로만 문구를 정한다.
+function renderFinalCard(run) {
+  const awaiting = run.status === 'awaiting_final_approval';
+  $('chat-final-card').hidden = !awaiting;
+  $('chat-done-card').hidden = run.status !== 'completed';
+  $('done-card-time').textContent = formatClockTime(latestEventTime(['human_decision']) || run.updated_at);
+  if (!awaiting) return;
+  const issues = run.verification?.issues || [];
+  const blockingCount = issues.filter(issue => issue.severity === 'blocking').length;
+  const reviewed = finalDraftReviewed(run);
+  const rejecting = !$('final-reject-wrap').hidden && !finalDecisionUncertain;
+  let badge = ['승인 요청', ''];
+  let title = '최종 보고서를 승인할까요?';
+  let body = 'Guard 검증 결과와 함께 초안이 준비됐어요.\n보고서를 확인한 뒤 승인해 주세요.';
+  if (finalDecisionUncertain) {
+    badge = ['확인 필요', 'warning'];
+    title = '최종 승인 결과를 확인하지 못했어요';
+    body = '응답이 늦어 승인이 저장됐는지 알 수 없어요.\n다시 확인해도 중복으로 승인되지 않아요.';
+  } else if (rejecting) {
+    badge = ['보완 요청 작성', 'danger'];
+    title = '어떤 부분을 보완할까요?';
+    body = 'F가 요청을 반영해 새 초안을 써요.\n그동안 실행 상태는 보완 대기로 바뀌어요.';
+  } else if (blockingCount) {
+    badge = ['승인 불가', 'danger'];
+    title = '차단 이슈가 남아 있어요';
+    body = '차단 이슈 ' + blockingCount + '건을 해결해야 승인할 수 있어요.\n보완을 요청해 주세요.';
+  } else if (issues.length) {
+    badge = ['확인 필요', 'warning'];
+    title = '남은 경고를 확인해 주세요';
+    body = '차단 이슈는 없어요.\n비차단 경고 ' + issues.length + '건은 보고서에 표시돼요.';
+  }
+  setBadge($('final-card-badge'), badge[0], badge[1]);
+  $('final-card-title').textContent = title;
+  $('final-card-body').textContent = body;
+  $('final-card-time').textContent = formatClockTime(latestEventTime(['approval_requested']) || run.updated_at);
+  $('final-issues').hidden = finalDecisionUncertain || rejecting || !issues.length;
+  $('final-card-hint').hidden = reviewed || finalDecisionUncertain || rejecting;
+  $('final-open-row').hidden = reviewed || finalDecisionUncertain || rejecting;
+  $('chat-final-card').classList.toggle('is-rejecting', rejecting);
+  $('final-reject-count').textContent = String($('final-reject-comment').value || '').length + ' / 4000';
+}
+
+function downloadReportMarkdown() {
+  const text = finalReportText.trim();
+  if (!text || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
+  try {
+    const url = URL.createObjectURL(new Blob([finalReportText], {type: 'text/markdown;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = (currentRun ? runChatTitle(currentRun) : 'report').replace(/[\\/:*?"<>|]/g, '_') + '.md';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch { return false; }
+}
+
+async function downloadFinalMarkdown() {
+  if (!currentRun) return;
+  const key = currentRun.run_id + ':final';
+  if (finalReportLoadedFor !== key) await openFinalReport(true);
+  if (finalReportLoadedFor === key) downloadReportMarkdown();
 }
 
 function finalDecisionId(run, action = 'approve') {
@@ -2826,6 +2917,7 @@ $('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));
 $('plan-reject-cancel').addEventListener('click', () => { setPlanRejectOpen(false); setPlanFeedback(''); });
 $('plan-reject-reason').addEventListener('input', updateRejectCounter);
 $('chat-composer').addEventListener('submit', event => event.preventDefault());
+$('chat-history-toggle').addEventListener('click', () => { chatHistoryExpanded = !chatHistoryExpanded; if (currentRun) renderChat(currentRun); });
 $('recheck-plan-status').addEventListener('click', recheckPlanStatus);
 $('view-run-details').addEventListener('click', () => showRunDetails('organization'));
 $('activity-guard-summary').addEventListener('click', () => showRunDetails('verification'));
@@ -2841,8 +2933,19 @@ $('view-final-report').addEventListener('click', () => openFinalReport(true));
 $('approve-final').addEventListener('click', approveFinalReport);
 $('reject-final').addEventListener('click', () => {
   $('final-reject-wrap').hidden = false;
+  if (currentRun) renderFinalCard(currentRun);
   $('final-reject-comment').focus();
 });
+$('final-reject-cancel').addEventListener('click', () => {
+  $('final-reject-wrap').hidden = true;
+  $('final-feedback').textContent = '';
+  if (currentRun) renderFinalCard(currentRun);
+});
+$('final-reject-comment').addEventListener('input', () => { if (currentRun) renderFinalCard(currentRun); });
+$('final-open-report').addEventListener('click', () => { if (currentRun) openFinalReport(false); });
+$('done-open-report').addEventListener('click', () => { if (currentRun) openFinalReport(true); });
+$('download-report-md').addEventListener('click', downloadFinalMarkdown);
+$('workspace-download').addEventListener('click', downloadReportMarkdown);
 $('submit-final-reject').addEventListener('click', submitFinalRejection);
 $('final-report-guard-link').addEventListener('click', () => showRunDetails('verification'));
 $('recheck-final').addEventListener('click', recheckFinalStatus);
@@ -2951,6 +3054,9 @@ function resetRunScopedState(reportWasOpen) {
   $('chat-plan-card').hidden = true;
   $('plan-skeleton').hidden = true;
   planRejectOpen = false;
+  chatHistoryExpanded = false;
+  $('chat-final-card').hidden = true;
+  $('chat-done-card').hidden = true;
   $('plan-decision-actions').classList.remove('is-rejecting');
   $('chat-messages').replaceChildren();
   $('activity-main').hidden = true;
@@ -3179,6 +3285,47 @@ function chatStatusText(run) {
   }
 }
 
+let chatHistoryExpanded = false;
+
+function latestFinalRejection(run) {
+  return Object.values(run.decisions || {}).filter(decision => decision?.stage === 'final' && decision.approve === false && decision.comment).at(-1) || null;
+}
+
+function chatRevisionPanel(run) {
+  const panel = createText('section', 'chat-panel', '');
+  const header = createText('div', 'chat-panel-header', '');
+  header.append(createText('strong', '', '보완 진행'));
+  panel.append(header);
+  const received = latestEventTime(['human_decision']);
+  const steps = [
+    {title: '보완 요청 접수', meta: '', doneMeta: [formatClockTime(received), '사유 1건'].filter(Boolean).join(' · ')},
+    {title: '새 초안 작성', meta: 'F가 보완 내용을 반영하고 있어요', doneMeta: ''},
+    {title: '다시 검증하고 승인 요청', meta: 'Guard 재검증 후 알려 드릴게요', doneMeta: ''}
+  ];
+  steps.forEach((step, index) => panel.append(chatPlanStep(index, step, index === 0 ? 'done' : index === 1 ? 'current' : 'waiting')));
+  return panel;
+}
+
+function chatEvidencePanel(run) {
+  const rows = reportEvidenceRows(run).slice(0, 4);
+  if (!rows.length) return null;
+  const panel = createText('section', 'chat-panel chat-evidence', '');
+  const header = createText('div', 'chat-panel-header', '');
+  header.append(createText('strong', '', '근거 자료'));
+  panel.append(header);
+  rows.forEach((row, index) => {
+    const button = createText('button', 'evidence-row', '');
+    button.type = 'button';
+    button.title = row.id;
+    const text = createText('span', 'list-row-text', '');
+    text.append(createText('span', 'list-row-title', row.source || row.id), createText('span', 'list-row-meta', row.location || row.text || ''));
+    button.append(createText('span', 'evidence-chip', 'S' + (index + 1)), text, iconSlot('chevron-right'));
+    button.addEventListener('click', () => openFinalReport(run.status === 'completed'));
+    panel.append(button);
+  });
+  return panel;
+}
+
 function renderChat(run) {
   const nodes = [];
   const requestText = run.request?.request || '';
@@ -3192,6 +3339,32 @@ function renderChat(run) {
     // 02-B: 반려 사유를 쓰는 동안에는 시안처럼 계획 단계 패널을 접어 승인 카드에 자리를 준다.
     if (!(planRejectOpen && run.status === 'awaiting_plan_approval')) extras.push(chatPlanPanel(run, 1, -1));
   }
+  const finalStage = ['awaiting_final_approval', 'needs_revision', 'completed'].includes(run.status);
+  if (finalStage) {
+    // 04·05·06: 앞선 대화(요청과 실행 진행)는 "이전 대화" 알약 뒤로 접는다.
+    const earlier = [...nodes, chatAgentMessage(runEvents.find(event => event.kind === 'task_started')?.created_at || time, '계획 승인 후 부서별 실행을 진행했어요.', [chatProgressPanel(4, run.status === 'completed' ? 4 : 3)])];
+    const toggle = $('chat-history-toggle');
+    toggle.hidden = false;
+    toggle.setAttribute('aria-expanded', String(chatHistoryExpanded));
+    $('chat-history-label').textContent = chatHistoryExpanded ? '이전 대화 접기' : '이전 대화 ' + earlier.length + '건';
+    nodes.length = 0;
+    if (chatHistoryExpanded) nodes.push(...earlier);
+    if (run.status === 'needs_revision') {
+      const rejection = latestFinalRejection(run);
+      if (rejection) nodes.push(chatUserMessage(rejection.comment));
+      nodes.push(chatAgentMessage(latestEventTime(['human_decision']) || run.updated_at, '보완 요청을 받았어요. F가 새 초안을 쓰고 있어요.\n끝나면 다시 승인을 요청할게요.', [chatRevisionPanel(run)]));
+    } else if (run.status === 'completed') {
+      const evidence = chatEvidencePanel(run);
+      const count = reportEvidenceRows(run).length;
+      nodes.push(chatAgentMessage(latestEventTime(['human_decision']) || run.updated_at,
+        count ? '최종 보고서가 승인됐어요.\n각 주장에 연결된 원문 근거는 ' + count + '건이에요.' : '최종 보고서가 승인됐어요.', evidence ? [evidence] : []));
+    } else {
+      nodes.push(chatAgentMessage(latestEventTime(['approval_requested']) || run.updated_at, '최종 보고서 초안이 준비됐어요.\n오른쪽에서 끝까지 읽고 승인해 주세요.'));
+    }
+    $('chat-messages').replaceChildren(...nodes);
+    return;
+  }
+  $('chat-history-toggle').hidden = true;
   if (['researching', 'verifying', 'writing'].includes(run.status)) {
     // 진행 막대는 저장된 상태·이벤트의 단계 묶음으로만 계산한다(재생 위치와 무관하게 실제 최신 상태).
     const currentGroup = stageGroupFromStatus(run.status) || runStageGroup(run, runEvents);

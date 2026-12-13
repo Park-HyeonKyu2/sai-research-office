@@ -1722,3 +1722,111 @@ test('report tab opens the stored draft once a final approval is pending', async
   assert.ok(calls.some(call => call.url.includes('/report?final=false')));
 });
 
+
+function finalRun(status = 'awaiting_final_approval', extra = {}) {
+  return {
+    run_id: 'final-card-run', status, revision: 2,
+    request: {request: '최종 확인', mode: 'mock', targets: [{company: '기업', fiscal_year: 2025, scope: 'consolidated'}]},
+    organization: {human_manager: 'A', departments: {}}, agent_states: {}, decisions: {},
+    verification: {issues: [{code: 'number_not_in_source', severity: 'warning', detail: '원문 근거 재확인'}]}, ...extra
+  };
+}
+
+test('final approval card shows the review state and unlocks approval only after the draft is opened', async () => {
+  const {element, calls} = loadOfficeApp({run: finalRun(), events: [{seq: 1, kind: 'approval_requested', stage: 'final', created_at: '2026-01-02T03:04:05Z'}], search: '?run_id=final-card-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('chat-final-card').hidden, false);
+  assert.equal(element('chat-done-card').hidden, true);
+  assert.equal(element('final-card-badge').textContent, '확인 필요');
+  assert.equal(element('final-card-title').textContent, '남은 경고를 확인해 주세요');
+  assert.equal(element('final-issues').children.length, 1);
+  assert.equal(element('final-open-row').hidden, false);
+  assert.equal(element('approve-final').disabled, true);
+  assert.match(element('chat-messages').children.at(-1).children[1].textContent, /최종 보고서 초안이 준비됐어요/);
+  assert.equal(element('chat-history-toggle').hidden, false);
+
+  element('final-open-report').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(calls.some(call => call.url.endsWith('/report?final=false')));
+  assert.equal(element('final-open-row').hidden, true);
+  assert.equal(element('ws-tab-report').attributes['aria-selected'], 'true');
+  element('final-acknowledge').checked = true;
+  element('final-acknowledge').listeners.change();
+  assert.equal(element('approve-final').disabled, false);
+
+  element('reject-final').listeners.click();
+  assert.equal(element('chat-final-card').classes.has('is-rejecting'), true);
+  assert.equal(element('final-card-badge').textContent, '보완 요청 작성');
+  element('final-reject-comment').value = '3번 섹션 보완';
+  element('final-reject-comment').listeners.input();
+  assert.equal(element('final-reject-count').textContent, '8 / 4000');
+  element('final-reject-cancel').listeners.click();
+  assert.equal(element('chat-final-card').classes.has('is-rejecting'), false);
+  assert.equal(element('final-reject-wrap').hidden, true);
+});
+
+test('unknown final decision hides approve and revision until a recheck confirms the state', async () => {
+  const run = finalRun();
+  let snapshotFails = false;
+  const fetch = async (url, options = {}) => {
+    if (url.endsWith('/decisions/final')) { snapshotFails = true; return {ok: false, status: 504, json: async () => ({detail: '응답 지연'})}; }
+    if (url.includes('/report?final=')) return {ok: true, status: 200, text: async () => '# 초안'};
+    if (url === '/api/office/runs/' + run.run_id) {
+      if (snapshotFails) throw new Error('network');
+      return {ok: true, status: 200, json: async () => run};
+    }
+    return {ok: true, status: 200, json: async () => []};
+  };
+  const {element, calls} = loadOfficeApp({fetch, search: '?run_id=' + run.run_id});
+  await new Promise(resolve => setImmediate(resolve));
+  element('final-open-report').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  element('final-acknowledge').checked = true;
+  element('final-acknowledge').listeners.change();
+  await element('approve-final').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(element('approve-final').hidden, true);
+  assert.equal(element('reject-final').hidden, true);
+  assert.equal(element('final-ack-wrap').hidden, true);
+  assert.equal(element('recheck-final').hidden, false);
+  assert.equal(element('final-card-title').textContent, '최종 승인 결과를 확인하지 못했어요');
+  assert.equal(element('submit-final-reject').disabled, true);
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/final')).length, 1);
+
+  snapshotFails = false;
+  await element('recheck-final').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('recheck-final').hidden, true);
+  assert.equal(element('approve-final').hidden, false);
+  assert.equal(element('reject-final').hidden, false);
+  assert.equal(element('final-card-badge').textContent, '확인 필요');
+});
+
+test('revision chat shows the stored request and the revision progress behind a history pill', async () => {
+  const run = finalRun('needs_revision', {report: '', decisions: {d1: {stage: 'final', approve: false, comment: '3번 섹션에 소송 상대방을 추가해 주세요.'}}});
+  const {element} = loadOfficeApp({run, search: '?run_id=final-card-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const [request, agent] = element('chat-messages').children;
+  assert.equal(request.children[0].textContent, '3번 섹션에 소송 상대방을 추가해 주세요.');
+  assert.match(agent.children[1].textContent, /보완 요청을 받았어요/);
+  assert.deepEqual(agent.children[2].children.slice(1).map(step => step.className), ['plan-step is-done', 'plan-step is-current', 'plan-step is-waiting']);
+  assert.equal(element('chat-final-card').hidden, true);
+  assert.equal(element('chat-history-label').textContent, '이전 대화 2건');
+  element('chat-history-toggle').listeners.click();
+  assert.equal(element('chat-messages').children.length, 4);
+  assert.equal(element('chat-history-toggle').attributes['aria-expanded'], 'true');
+});
+
+test('completed run shows the completion card and Markdown download does not invent a PDF', async () => {
+  const run = finalRun('completed', {evidences: {k: [{evidence_id: 'e1', source_file: '재무제표 원문', pdf_page: 3}]}});
+  const {element} = loadOfficeApp({run, search: '?run_id=final-card-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('chat-done-card').hidden, false);
+  assert.equal(element('chat-final-card').hidden, true);
+  const agent = element('chat-messages').children.at(-1);
+  assert.match(agent.children[1].textContent, /원문 근거는 1건이에요/);
+  assert.equal(agent.children[2].children[1].children[0].textContent, 'S1');
+  await assert.doesNotReject(() => element('download-report-md').listeners.click());
+  assert.equal(collectNodes(element('final-report-section'), node => node.id === 'download-report-pdf').length, 0);
+});

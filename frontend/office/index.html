@@ -1002,6 +1002,51 @@
     #app-shell .report-panel, #app-shell .progress-panel { border: 0; border-radius: var(--radius-20); background: var(--color-bg-panel); box-shadow: none; }
 
     .execution-history-heading h3 { display: none; }
+    /* ===== 최종 승인 카드(05, 05-B, 05-D)와 완료 카드(06) ===== */
+    .issue-list { display: flex; flex-direction: column; padding: 4px 14px; border-radius: var(--radius-14); background: var(--color-bg-panel); }
+    .issue-list:empty, .issue-list[hidden] { display: none; }
+    .final-ack { white-space: normal; }
+    .final-ack input { margin-top: 1px; }
+    .action-hint { margin: -4px 0 0; color: var(--color-text-muted); }
+    .final-reject-field { display: flex; }
+    .final-reject-field[hidden] { display: none; }
+    .final-card .final-reject-actions { display: none; }
+    .final-card.is-rejecting .final-reject-actions { display: flex; }
+    .final-card.is-rejecting .final-review-actions { display: none; }
+    #recheck-final:not([hidden]) { flex: 1 1 auto; }
+    .chat-evidence { gap: 2px; }
+    .chat-evidence .evidence-row { cursor: pointer; }
+    .chat-evidence .evidence-row:hover .list-row-title { color: var(--color-accent-yellow); }
+    /* 보고서 탭: 다크 패널 문서 + 보조 정보는 아래로 */
+    #app-shell .final-review { display: flex; flex-direction: column; gap: var(--space-16); padding: 0; border: 0; background: none; box-shadow: none; }
+    .final-report-header { display: flex; flex-direction: column-reverse; align-items: stretch; gap: var(--space-12); }
+    .run-detail-view[data-mode="report"] > .ws-title-block { display: none; }
+    .final-report-header h3, .final-report-header .report-panel-intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    #app-shell .final-review-state { margin: 0; padding: 14px 16px; border: 0; border-radius: var(--radius-14); color: var(--color-status-warning); background: var(--color-status-warning-soft); font: 500 13px/20px var(--font-sans); }
+    #app-shell .final-review-state.is-final, #app-shell .final-report-state.is-final { color: var(--color-status-success); background: var(--color-status-success-soft); }
+    #app-shell .final-review-state.is-error, #app-shell .final-report-state.is-error { color: var(--color-status-danger); background: var(--color-status-danger-soft); }
+    .final-report-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+    #app-shell .final-report-meta span { padding: 3px 10px; border: 0; border-radius: var(--radius-full); color: var(--color-text-secondary); background: var(--color-border-faint); font: 500 12px/18px var(--font-sans); }
+    .final-report-layout { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-16); }
+    #app-shell .final-report-document { padding: 32px; border: 0; border-radius: var(--radius-20); color: var(--color-text-secondary); background: var(--color-bg-panel); box-shadow: none; font: 400 15px/26px var(--font-sans); }
+    #app-shell .final-report-document h1, #app-shell .final-report-document h2, #app-shell .final-report-document h3, #app-shell .final-report-document h4, #app-shell .final-report-document strong { color: var(--color-text-primary); }
+    #app-shell .final-report-document h1 { margin: 0 0 20px; padding: 0; border: 0; font: 700 28px/38px var(--font-sans); letter-spacing: -0.02em; }
+    #app-shell .final-report-document h2 { margin: 28px 0 12px; padding: 20px 0 0; border: 0; border-top: 1px solid var(--color-border-faint); font: 700 18px/26px var(--font-sans); }
+    #app-shell .final-report-document h3 { font: 700 16px/24px var(--font-sans); }
+    #app-shell .final-report-document blockquote { border-left: 3px solid var(--color-accent-yellow); border-radius: 0 var(--radius-12) var(--radius-12) 0; color: var(--color-text-primary); background: var(--color-bg-elevated); }
+    #app-shell .final-report-document th, #app-shell .final-report-document td { border-color: var(--color-border-faint); }
+    #app-shell .final-report-document th { color: var(--color-text-primary); background: var(--color-bg-elevated); }
+    #app-shell .final-report-document code { color: var(--color-text-primary); background: var(--color-bg-elevated); }
+    #app-shell .final-report-document hr { border-top-color: var(--color-border-faint); }
+    #app-shell .report-evidence-link { padding: 1px 6px; border-radius: var(--radius-6); color: var(--color-accent-yellow); background: var(--color-accent-yellow-tint); font: 600 11px/16px var(--font-num); text-decoration: none; }
+    #app-shell .final-report-side { position: static; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    #app-shell .final-report-side section { padding: 16px; border: 0; border-radius: var(--radius-16); background: var(--color-bg-panel); }
+    #app-shell .final-report-side h4 { color: var(--color-text-muted); font: 500 12px/18px var(--font-sans); }
+    #app-shell .report-toc-button, #app-shell .report-source-button, #app-shell .report-guard-link { color: var(--color-text-secondary); font-size: 12px; }
+    #app-shell .report-guard-summary { color: var(--color-text-secondary); font-size: 12px; }
+    #app-shell .report-empty { border: 0; border-radius: var(--radius-12); color: var(--color-text-muted); background: var(--color-bg-elevated); }
+    .final-card.is-rejecting .final-ack { display: none; }
+    #app-shell .final-reject-field textarea { min-height: 0; padding: 0; border: 0; color: var(--color-text-primary); background: transparent; font: 400 15px/24px var(--font-sans); }
   </style>
 </head>
 <body>
@@ -1062,6 +1107,27 @@
             <div class="action-row" id="plan-recheck-actions" hidden><button class="btn btn-secondary" id="recheck-plan-status" type="button">서버에서 다시 확인</button></div>
             <p class="action-feedback t-caption-12-regular" id="plan-feedback" role="status" aria-live="polite"></p>
           </article>
+          <article class="action-card final-card" id="chat-final-card" aria-labelledby="final-card-title" hidden>
+            <div class="action-card-top"><span class="badge" id="final-card-badge">승인 요청</span><span class="msg-agent-time" id="final-card-time"></span></div>
+            <div class="action-card-text"><h3 class="t-title-18-bold" id="final-card-title">최종 보고서를 승인할까요?</h3><p class="t-body-14-regular" id="final-card-body"></p></div>
+            <div class="issue-list" id="final-issues"></div>
+            <label class="checkbox final-ack" id="final-ack-wrap" hidden><input id="final-acknowledge" type="checkbox"><span>남은 비차단 이슈를 확인했고,<br>이 상태로 승인할게요</span></label>
+            <p class="action-hint t-caption-12-regular" id="final-card-hint">보고서를 끝까지 확인하고 체크하면 승인할 수 있어요.</p>
+            <div class="action-row" id="final-open-row"><button class="btn btn-secondary" id="final-open-report" type="button">보고서 보기</button></div>
+            <div class="reject-field final-reject-field final-report-reject" id="final-reject-wrap" hidden>
+              <label class="visually-hidden" for="final-reject-comment">보완 요청 내용</label>
+              <textarea id="final-reject-comment" maxlength="4000" rows="3" placeholder="보고서에서 보완할 내용을 적어 주세요" aria-describedby="final-reject-count"></textarea>
+              <span class="reject-counter t-number-12-medium" id="final-reject-count">0 / 4000</span>
+            </div>
+            <div class="action-row final-review-actions"><button class="btn btn-danger" id="reject-final" type="button">보완 요청</button><button class="btn btn-primary" id="approve-final" type="button">최종 승인</button><button class="btn btn-secondary" id="recheck-final" type="button" hidden>서버에서 다시 확인</button></div>
+            <div class="action-row final-reject-actions"><button class="btn btn-secondary" id="final-reject-cancel" type="button">취소</button><button class="btn btn-danger" id="submit-final-reject" type="button">보완 요청 보내기</button></div>
+            <p class="action-feedback final-feedback t-caption-12-regular" id="final-feedback" role="status" aria-live="polite"></p>
+          </article>
+          <article class="action-card" id="chat-done-card" aria-labelledby="done-card-title" hidden>
+            <div class="action-card-top"><span class="badge badge-success">승인 완료</span><span class="msg-agent-time" id="done-card-time"></span></div>
+            <div class="action-card-text"><h3 class="t-title-18-bold" id="done-card-title">실행이 완료됐어요</h3><p class="t-body-14-regular" id="done-card-body">A · 사람 총괄이 최종 보고서를 승인했어요.</p></div>
+            <div class="action-row"><button class="btn btn-secondary" id="download-report-md" type="button">Markdown 받기</button><button class="btn btn-primary" id="done-open-report" type="button">보고서 열기</button></div>
+          </article>
         </div>
       </div>
       <div class="chat-composer-wrap" id="chat-composer-wrap">
@@ -1086,6 +1152,7 @@
         </nav>
         <div class="workspace-header-actions">
           <span class="badge badge-neutral no-dot" id="sample-data-badge" hidden>예시 데이터</span>
+          <button class="icon-btn icon-btn-32" id="workspace-download" type="button" aria-label="보고서 Markdown 받기" title="보고서 Markdown 받기" hidden><span class="icon" data-icon="download"></span></button>
           <button class="icon-btn icon-btn-32" id="workspace-refresh" type="button" aria-label="최신 상태 다시 불러오기" title="최신 상태 다시 불러오기"><span class="icon" data-icon="rotate-ccw"></span></button>
           <button class="icon-btn icon-btn-32" id="workspace-close" type="button" aria-controls="workspace" aria-label="워크스페이스 닫기" title="워크스페이스 닫기"><span class="icon" data-icon="x"></span></button>
         </div>
@@ -1320,11 +1387,6 @@
                   <section><h4>최종 승인</h4><div class="report-guard-summary" id="final-report-approval"></div></section>
                 </aside>
               </div>
-              <div class="final-issues" id="final-issues"></div>
-              <label class="final-ack" id="final-ack-wrap" hidden><input id="final-acknowledge" type="checkbox"><span>남은 비차단 검증 이슈를 확인했으며, 해당 상태를 인지하고 최종 승인을 진행합니다.</span></label>
-              <div class="final-review-actions"><button class="plan-button plan-button-primary" id="approve-final" type="button">최종 승인</button><button class="plan-button plan-button-danger" id="reject-final" type="button">보완 요청</button><button class="plan-button" id="recheck-final" type="button" hidden>서버 상태 다시 확인</button></div>
-              <div class="final-report-reject" id="final-reject-wrap" hidden><textarea id="final-reject-comment" maxlength="4000" placeholder="보고서에서 보완할 내용을 입력하세요."></textarea><button class="plan-button plan-button-danger" id="submit-final-reject" type="button">보완 요청 제출</button></div>
-              <p class="final-feedback" id="final-feedback" role="status" aria-live="polite"></p>
             </section>
           </section>
         </section>
