@@ -6,7 +6,7 @@ import threading
 from collections import defaultdict
 
 from fin_research.llm.budget import Budget, BudgetExceeded, ProviderLimitViolation
-from .models import AgentTokenAllocation, TokenBudgetPlan
+from .models import AgentTokenAllocation, TokenBudgetPlan, final_verification_minimum
 
 NEW_RUN_TOKEN_LIMIT = 7_000_000
 LARGE_RUN_THRESHOLD = 800000
@@ -33,7 +33,7 @@ def workload_plan(total_tokens, plans=None, *, bootstrap=False):
     weights = {'B': 8, 'C': 8 + min(12, numeric // 4),
                'D': 30 + min(24, questions), 'E': 14 + min(12, len(topics) * 2),
                'F': 14 + min(10, len(topics))}
-    final = max(1, total_tokens // 5)
+    final = final_verification_minimum(total_tokens)
     pool = total_tokens * 6 // 100
     distributable = total_tokens - final - pool
     amounts = {a: distributable * w // sum(weights.values()) for a, w in weights.items()}
