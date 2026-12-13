@@ -1338,6 +1338,15 @@ function setReplayEvent(index) {
   renderActivity(currentRun);
 }
 
+// 서랍 뒤 막의 위치를 워크스페이스 칸에 맞춘다. 사이드바 접기·창 크기 변경으로 칸이 움직이면 다시 잰다.
+function placeAgentScrim() {
+  const scrim = $('agent-detail-scrim');
+  if (!scrim || scrim.hidden || !scrim.style) return;
+  const rect = $('workspace').getBoundingClientRect?.();
+  if (!rect) return;
+  Object.assign(scrim.style, {left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px', right: 'auto', bottom: 'auto'});
+}
+
 function selectActivityAgent(id) {
   selectedAgentId = id || '';
   if (currentRun) renderActivity(currentRun);
@@ -1386,6 +1395,9 @@ function reportRecordText(record) {
 function renderAgentDetails(run, events) {
   const panel = $('agent-detail-panel');
   panel.hidden = !selectedAgentId;
+  // 서랍이 열리면 워크스페이스 칸만 반투명 막과 블러로 덮어 서랍을 앞으로 띄운다. 사이드바와 채팅은 그대로 둔다.
+  $('agent-detail-scrim').hidden = !selectedAgentId;
+  placeAgentScrim();
   if (!selectedAgentId) return;
   const id = selectedAgentId;
   const recentEvents = events.filter(event => eventAgentIds(event).includes(id));
@@ -3269,6 +3281,9 @@ document.querySelectorAll('[data-event-filter]').forEach(button => button.addEve
   if (currentRun) renderActivity(currentRun);
 }));
 $('clear-agent-selection').addEventListener('click', () => selectActivityAgent(''));
+$('agent-detail-scrim').addEventListener('click', () => selectActivityAgent(''));
+if (typeof ResizeObserver === 'function') new ResizeObserver(() => placeAgentScrim()).observe($('workspace'));
+if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => placeAgentScrim());
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => {
   if (currentRun) renderActivity(currentRun);
 });

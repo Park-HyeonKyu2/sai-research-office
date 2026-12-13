@@ -1671,6 +1671,22 @@ test('agent drawer opens from a card and closes with Escape or the close button'
   assert.equal(element('agent-detail-panel').hidden, true);
 });
 
+test('agent drawer dims and blurs the screen behind it and closes when the backdrop is clicked', async () => {
+  const {element, documentListeners} = loadOfficeApp({run: activityRun(), events: activityEvents, search: '?run_id=activity-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  const card = () => collectNodes(element('agent-canvas'), node => node.dataset.agentId === 'F' && /activity-agent/.test(node.className))[0];
+  assert.equal(element('agent-detail-scrim').hidden, true);
+  card().listeners.click();
+  assert.equal(element('agent-detail-panel').hidden, false);
+  assert.equal(element('agent-detail-scrim').hidden, false);
+  element('agent-detail-scrim').listeners.click();
+  assert.equal(element('agent-detail-panel').hidden, true);
+  assert.equal(element('agent-detail-scrim').hidden, true);
+  card().listeners.click();
+  documentListeners.keydown({key: 'Escape', preventDefault() {}});
+  assert.equal(element('agent-detail-scrim').hidden, true);
+});
+
 test('chat column shows running progress, the latest three log rows, and links to all records', async () => {
   const {element} = loadOfficeApp({run: activityRun(), events: activityEvents, search: '?run_id=activity-run'});
   await new Promise(resolve => setImmediate(resolve));
