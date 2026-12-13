@@ -90,3 +90,42 @@ def test_dividend_in_retained_earnings_matches_the_equity_statement_not_the_cash
     plain = judge(claim('배당금 지급은 536억 원입니다.', '배당금 지급', 536, statement_type='unknown'),
                   store(*DIVIDEND_ROWS), CORP, YEAR)
     assert plain.label == 'mismatch'  # 이익잉여금·자본변동 설명이 아니면 현금흐름표 기준 그대로
+
+
+# SK텔레콤 실행 829b5fdc: 신용위험 노출 주석 표의 현금및현금성자산을 재무상태표 값과 비교한 경우
+CASH = row('BS', 'ifrs-full_CashAndCashEquivalents', '현금및현금성자산', 1_490_024_000_000.0, 2_023_721_000_000.0)
+CASH_TEXT = '당기말(2025년 12월 31일) 현금및현금성자산은 1,489,850백만원이며, 전기말에는 2,023,543백만원이었습니다.'
+
+
+def evidence(evidence_id, title, text):
+    return {'evidence_id': evidence_id, 'title': title, 'text': text, 'context_key': '{}'}
+
+
+RISK_NOTE = evidence('S31', '35. 금융위험관리(1) 금융위험관리연결실체는 시장위험, 신용위험과 유동성위험에 노출되어 있습니다.',
+                     '당기말과 전기말 현재 연결실체의 신용위험에 대한 최대 노출정도는 다음과 같습니다.\n(단위: 백만원)\n'
+                     '구 분 | 당기말 | 전기말\n현금및현금성자산(*) | 1,489,850 | 2,023,543\n장단기금융상품(*) | 151,796 | 324,263')
+
+
+def cash_claim(text=CASH_TEXT, value=1489850, value_text='1,489,850'):
+    return Claim(id='C1', text=text, item='현금및현금성자산', value=value, value_text=value_text, unit='백만원',
+                 year=YEAR, scope='consolidated', statement_type='NOTE')
+
+
+def test_a_note_table_value_is_a_basis_warning_not_a_mismatch():
+    result = judge(cash_claim(), store(CASH), CORP, YEAR, None, [RISK_NOTE])
+    assert (result.label, result.reason_code) == ('unverifiable', 'unclear_basis')
+    assert 'S31' in result.explanation and '1,490,024백만원' in result.explanation
+
+
+@pytest.mark.parametrize('evidences', [
+    [],  # 원문 근거가 없으면 그대로 불일치
+    [evidence('S31', RISK_NOTE['title'], RISK_NOTE['text'].replace('현금및현금성자산(*)', '매출채권(*)'))],  # 다른 항목의 숫자
+    [RISK_NOTE, evidence('S103', '재무상태표', '현금및현금성자산 | 34,35 | 1,489,850 | 2,023,721')],  # 본문 표에 같은 숫자
+])
+def test_without_a_matching_note_row_it_still_mismatches(evidences):
+    assert judge(cash_claim(), store(CASH), CORP, YEAR, None, evidences).label == 'mismatch'
+
+
+def test_a_tiny_mismatch_is_shown_in_the_claim_unit():
+    result = judge(cash_claim(), store(CASH), CORP, YEAR)
+    assert 'DB 1,490,024백만원과 다름 (주장 1,489,850백만원, -0.012%)' in result.explanation

@@ -227,6 +227,44 @@ def equity_statement_dividend(store, claim, account_id, value, unit, corp_code, 
     return None
 
 
+_PRIMARY_TITLES = ('재무상태표', '손익계산서', '포괄손익계산서', '현금흐름표', '자본변동표')
+_NOTE_TITLE = re.compile(r'^\s*\d+\.\s')  # 주석은 '35. 금융위험관리'처럼 번호로 시작한다
+
+
+def note_table_value(claim, value, source_evidences, rcept_no=None):
+    """주장 숫자가 원문 주석 표에 항목 이름과 함께 그대로 있으면 그 근거 ID를 돌려준다.
+
+    예: 신용위험 최대 노출정도 표의 '현금및현금성자산(*) | 1,489,850'. 재무상태표 값과 기준(보유현금 제외 등)이
+    다를 수 있다. 같은 숫자가 재무제표 본문 표에도 있으면 기준 차이가 아니므로 None.
+    """
+    import json
+    texts = {claim.value_text} if claim.value_text else set()
+    if value is not None and float(value).is_integer():
+        texts.add(f"{abs(int(value)):,}")
+    texts = {t.lstrip('-−△') for t in texts if t}
+    if not texts:
+        return None
+    item = re.sub(r'\s+', '', claim.item or '')
+    found = None
+    for evidence in source_evidences or ():
+        text, title = str(evidence.get('text') or ''), str(evidence.get('title') or '')
+        if rcept_no:
+            try:
+                if json.loads(evidence.get('context_key') or '{}').get('rcept_no') not in (None, rcept_no):
+                    continue
+            except (TypeError, ValueError):
+                pass
+        for number in texts:
+            for match in re.finditer(r'(?<![\d.,])' + re.escape(number) + r'(?![\d,])', text):
+                if item and item not in re.sub(r'\s+', '', text[max(0, match.start() - 80):match.start()]):
+                    continue
+                if title.strip() in _PRIMARY_TITLES:
+                    return None
+                if _NOTE_TITLE.match(title) and found is None:
+                    found = evidence.get('evidence_id')
+    return found
+
+
 def rounded_operand_difference(claim,current,previous,value):
     """명시된 두 반올림 입력의 차이와 같을 때만 정밀도 차이를 식별한다. 허용 오차를 넓히지 않는다."""
     from fin_research.verify.numbers import UNIT_SCALE,normalize_unit,decimal_places,parse_number

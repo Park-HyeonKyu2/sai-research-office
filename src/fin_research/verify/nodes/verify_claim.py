@@ -80,6 +80,16 @@ def format_won(won: float | None) -> str:
     return f"{won:,.0f}원"
 
 
+def in_claim_unit(won, unit, sample) -> str:
+    """원 단위 값을 주장의 단위·소수 자릿수로 적는다. 1490024000000, 백만원 → '1,490,024백만원'."""
+    from fin_research.verify.numbers import decimal_places
+    canonical = normalize_unit(unit)
+    if won is None or canonical not in UNIT_SCALE:
+        return format_won(won)
+    places = 0 if isinstance(sample, float) and sample.is_integer() else decimal_places(str(sample))
+    return f"{float(won) / UNIT_SCALE[canonical]:,.{places}f}{canonical}"
+
+
 def format_value(value: float | None, is_ratio: bool) -> str:
     if value is None:
         return "-"
@@ -329,6 +339,14 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
                 f"자본변동표의 배당({format_won(dividend)})과 일치합니다. 현금흐름표 배당금지급({format_won(db_value)})과는 "
                 "기준(비지배지분 몫 포함 등)이 달라 확인이 필요합니다.",
                 notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+    if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'level':
+        from fin_research.verify.measurement_basis import note_table_value
+        note_id = note_table_value(claim, value, source_evidences, rcept_no or db_rcept)
+        if note_id:
+            return _verdict(claim, 'unverifiable',
+                f"원문 주석 표({note_id})에 같은 항목·숫자가 있습니다. 재무제표 본문 값({in_claim_unit(db_value, unit, compare_value)})과 "
+                "기준(보유현금 제외·금융상품 범주 등)이 다를 수 있어 기준 확인이 필요합니다.",
+                notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
     if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'difference':
         from fin_research.verify.measurement_basis import stated_change_matches
         if stated_change_matches(claim, value, db_value):
@@ -378,9 +396,13 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
         if target.is_ratio:
             diff = f"{result.claim_won - float(db_value):+.1f}%p"
         elif result.diff_ratio is not None:
-            diff = f"{result.diff_ratio:+.1%}"
+            # 0.1% 미만 차이는 '-0.0%'로 보이지 않게 자릿수를 늘린다
+            diff = f"{result.diff_ratio:+.1%}" if abs(result.diff_ratio) >= 0.001 else f"{result.diff_ratio:+.3%}"
         else:
             diff = "DB 값 0"
+        if not target.is_ratio and db_text == claim_text:
+            # 반올림 표시가 같으면 어디가 다른지 보이지 않는다. 주장 단위 그대로 정밀하게 적는다.
+            db_text, claim_text = in_claim_unit(db_value, unit, compare_value), in_claim_unit(result.claim_won, unit, compare_value)
         explanation = f"DB {db_text}과 다름 (주장 {claim_text}, {diff})"
     return _verdict(claim, result.label, explanation, notes, claim_value_won=result.claim_won,
                     diff_ratio=result.diff_ratio, **common)
