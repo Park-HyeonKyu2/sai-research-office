@@ -134,7 +134,8 @@ function loadOfficeApp(options = {}) {
     }
     if (options.method === 'POST' && url.endsWith('/advance')) {
       if (config.advanceFailure) return {ok: false, status: 409, json: async () => ({detail: 'advance failed'})};
-      createdRun.status = 'researching';
+      // 실제 서버처럼 반려 뒤에는 계획 재작성, 보완 요청 뒤에는 새 초안 작성으로 이어진다.
+      createdRun.status = createdRun.status === 'planning' ? 'awaiting_plan_approval' : createdRun.status === 'needs_revision' ? 'writing' : 'researching';
       events.push({seq: 4, created_at: '2026-01-02T03:04:08Z', kind: 'task_started', work: '자료 조사'});
       return {ok: true, status: 202, json: async () => ({run_id: createdRun.run_id, accepted: true})};
     }
@@ -503,8 +504,12 @@ test('plan rejection requires a reason and uses the supported decisions endpoint
   const decisionCall = calls.find(call => call.url.endsWith('/decisions/plan'));
   assert.equal(JSON.parse(decisionCall.options.body).approve, false);
   assert.equal(JSON.parse(decisionCall.options.body).comment, '조사 범위를 보완해 주세요.');
-  assert.equal(getRun().status, 'planning');
-  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 0);
+  // 반려가 저장(planning)된 뒤 계획 재작성을 위해 /advance를 정확히 한 번 부른다.
+  const decisionIndex = calls.indexOf(decisionCall);
+  const advanceCalls = calls.filter(call => call.url.endsWith('/advance'));
+  assert.equal(advanceCalls.length, 1);
+  assert.ok(calls.indexOf(advanceCalls[0]) > decisionIndex);
+  assert.equal(getRun().status, 'awaiting_plan_approval');
 });
 
 test('actual worker reports are selectable and preserve the stored speech and event timestamp', async () => {
@@ -943,9 +948,12 @@ test('final report rejection requires a reason and uses the supported final deci
     decision_id: JSON.parse(rejection.options.body).decision_id,
     actor: 'A', approve: false, comment: '영업이익 산식의 원문 근거를 보완해 주세요.', acknowledge_partial: false,
   });
-  assert.equal(getRun().status, 'needs_revision');
+  // 보완 요청이 저장(needs_revision)된 뒤 새 초안 작성을 위해 /advance를 정확히 한 번 부른다.
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 1);
+  assert.ok(calls.findIndex(call => call.url.endsWith('/advance')) > calls.indexOf(rejection));
+  assert.equal(getRun().status, 'writing');
   assert.equal(element('approve-final').hidden, true);
-  assert.match(element('final-review-state').textContent, /보완 대기/);
+  assert.match(element('final-review-state').textContent, /보고서 작성 중/, 'the state follows the restarted draft');
   assert.match(element('final-feedback').textContent, /보완 요청이 저장/);
 });
 
@@ -1830,3 +1838,96 @@ test('completed run shows the completion card and Markdown download does not inv
   await assert.doesNotReject(() => element('download-report-md').listeners.click());
   assert.equal(collectNodes(element('final-report-section'), node => node.id === 'download-report-pdf').length, 0);
 });
+
+test('plan rejection retries only /advance after a failure and shows the restart card', async () => {
+  const config = {run: approvalRun(), search: '?run_id=approval-run-id', advanceFailure: true};
+  const {element, calls, getRun} = loadOfficeApp(config);
+  await new Promise(resolve => setImmediate(resolve));
+  element('plan-reject-reason').value = '범위 보완';
+  await element('reject-plan').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/plan')).length, 1);
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 1);
+  assert.equal(getRun().status, 'planning');
+  assert.equal(element('chat-rewrite-card').hidden, false);
+  assert.equal(element('rewrite-card-title').textContent, '계획 다시 작성을 시작하지 못했어요');
+  assert.match(element('rewrite-feedback').textContent, /advance failed/);
+
+  config.advanceFailure = false;
+  await element('rewrite-run').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/plan')).length, 1, 'the decision is not resent');
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 2);
+  assert.equal(getRun().status, 'awaiting_plan_approval');
+  assert.equal(element('chat-rewrite-card').hidden, true);
+});
+
+test('final revision request retries only /advance after a failure', async () => {
+  const run = {run_id: 'revision-run', status: 'awaiting_final_approval', revision: 3, request: {mode: 'mock', targets: [{company: '기업', fiscal_year: 2025}]}, organization: {departments: {}}, agent_states: {}};
+  const config = {run, reportText: '# 초안', search: '?run_id=revision-run', advanceFailure: true};
+  const {element, calls, getRun} = loadOfficeApp(config);
+  await new Promise(resolve => setImmediate(resolve));
+  element('final-open-report').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  element('reject-final').listeners.click();
+  element('final-reject-comment').value = '근거 보완';
+  await element('submit-final-reject').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/final')).length, 1);
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 1);
+  assert.equal(getRun().status, 'needs_revision');
+  assert.equal(element('chat-rewrite-card').hidden, false);
+  assert.equal(element('rewrite-card-title').textContent, '새 초안 작성을 시작하지 못했어요');
+
+  config.advanceFailure = false;
+  await element('rewrite-run').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/final')).length, 1, 'the decision is not resent');
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 2);
+  assert.equal(getRun().status, 'writing');
+  assert.equal(element('chat-rewrite-card').hidden, true);
+});
+
+test('reloading a stalled rejection shows the restart card and does not auto-call /advance', async () => {
+  for (const [status, title, decisionEvent] of [
+    ['planning', '계획 다시 작성을 기다리고 있어요', {seq: 2, kind: 'human_decision', stage: 'plan', approve: false, comment: '보완'}],
+    ['needs_revision', '새 초안 작성을 기다리고 있어요', {seq: 2, kind: 'human_decision', stage: 'final', approve: false, comment: '보완'}]
+  ]) {
+    const run = {...approvalRun(status), revision: 2};
+    const {element, calls} = loadOfficeApp({run, events: [{seq: 1, kind: 'request_received'}, decisionEvent], search: '?run_id=approval-run-id'});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(element('chat-rewrite-card').hidden, false, status);
+    assert.equal(element('rewrite-card-title').textContent, title);
+    assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 0, 'no automatic call on reload');
+    await element('rewrite-run').listeners.click();
+    assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 1);
+    assert.equal(calls.filter(call => call.url.includes('/decisions/')).length, 0);
+  }
+
+  const progressed = loadOfficeApp({run: approvalRun('planning'), events: [{seq: 1, kind: 'human_decision', approve: false}, {seq: 2, kind: 'meeting_started'}], search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(progressed.element('chat-rewrite-card').hidden, true, 'progress after the decision means the rewrite already started');
+});
+
+test('unknown decision results never trigger /advance', async () => {
+  const run = finalRun();
+  let snapshotFails = false;
+  const fetch = async (url, options = {}) => {
+    if (url.endsWith('/decisions/final')) { snapshotFails = true; return {ok: false, status: 504, json: async () => ({detail: '응답 지연'})}; }
+    if (url.includes('/report?final=')) return {ok: true, status: 200, text: async () => '# 초안'};
+    if (url === '/api/office/runs/' + run.run_id) {
+      if (snapshotFails) throw new Error('network');
+      return {ok: true, status: 200, json: async () => run};
+    }
+    return {ok: true, status: 200, json: async () => []};
+  };
+  const {element, calls} = loadOfficeApp({fetch, search: '?run_id=' + run.run_id});
+  await new Promise(resolve => setImmediate(resolve));
+  element('final-open-report').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  element('reject-final').listeners.click();
+  element('final-reject-comment').value = '보완';
+  await element('submit-final-reject').listeners.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('recheck-final').hidden, false);
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 0);
+  assert.equal(element('chat-rewrite-card').hidden, true);
+});
+

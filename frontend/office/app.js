@@ -2455,6 +2455,7 @@ async function submitFinalRejection() {
     await openFinalReport(false);
     $('final-feedback').textContent = '보완 요청이 저장되었습니다. 기존 초안은 반려되었으며, 새 보고서가 생성되어야 합니다.';
     $('final-feedback').classList.add('is-success');
+    if (currentRun?.status === 'needs_revision' && !finalDecisionUncertain) await requestRewrite(runId, generation);
   } catch (error) {
     if (!isCurrentRunLoad(runId, generation)) return;
     try {
@@ -2576,6 +2577,7 @@ function renderRun(run) {
   $('run-mode-note').textContent = mock ? '저장된 발화와 보고는 모의 데이터예요. 실제 자료 조사나 모델 응답이 아니에요.' : '';
   renderChatHeader(run);
   renderChat(run);
+  renderRewriteCard(run);
   updateSampleBadge(run);
   renderAgentStructure(run);
   renderEvents();
@@ -2806,6 +2808,66 @@ async function recheckPlanStatus() {
   }
 }
 
+// ===== 반려·보완 요청 뒤 다시 작성 시작 =====
+// 계획 승인 뒤 resumeApprovedPlan()처럼, 반려(planning)·보완 요청(needs_revision)이 저장된 것을 확인한 뒤에만 /advance를 부른다.
+// 결정은 다시 보내지 않으며, 결과를 모르는 상태에서는 부르지 않는다.
+let rewriteBusy = false;
+let rewriteFailedFor = '';
+const rewriteAcceptedFor = new Set();
+
+function rewriteKey(run) {
+  return run.run_id + ':' + (run.revision || 0);
+}
+
+function rewriteNeeded(run) {
+  if (!run || !['planning', 'needs_revision'].includes(run.status) || planDecisionUncertain || finalDecisionUncertain || rewriteBusy) return false;
+  const key = rewriteKey(run);
+  if (rewriteFailedFor === key) return true;
+  // 새로고침: 마지막 기록이 사람의 반려 결정이고 그 뒤 진행 기록이 없으면 다시 작성이 시작되지 않은 것이다.
+  const last = runEvents.at(-1);
+  return last?.kind === 'human_decision' && last.approve === false && !rewriteAcceptedFor.has(key);
+}
+
+function renderRewriteCard(run) {
+  const show = rewriteNeeded(run);
+  $('chat-rewrite-card').hidden = !show;
+  $('rewrite-run').disabled = rewriteBusy;
+  if (!show) return;
+  const plan = run.status === 'planning';
+  const failed = rewriteFailedFor === rewriteKey(run);
+  $('rewrite-card-title').textContent = failed ? (plan ? '계획 다시 작성을 시작하지 못했어요' : '새 초안 작성을 시작하지 못했어요') : (plan ? '계획 다시 작성을 기다리고 있어요' : '새 초안 작성을 기다리고 있어요');
+  $('rewrite-card-body').textContent = (plan ? '반려 사유는 저장됐어요. 시작하면 B가 계획을 다시 세워요.' : '보완 요청은 저장됐어요. 시작하면 F가 새 초안을 써요.') + '\n결정은 다시 보내지 않아요.';
+}
+
+async function requestRewrite(runId = currentRun?.run_id, generation = runLoadSequence) {
+  const run = currentRun;
+  if (!run || run.run_id !== runId || rewriteBusy) return;
+  if (!['planning', 'needs_revision'].includes(run.status) || planDecisionUncertain || finalDecisionUncertain) return;
+  const key = rewriteKey(run);
+  rewriteBusy = true;
+  rewriteFailedFor = '';
+  $('rewrite-feedback').textContent = '';
+  renderRewriteCard(run);
+  try {
+    const response = await fetch('/api/office/runs/' + encodeURIComponent(runId) + '/advance', {method: 'POST', headers: {Accept: 'application/json'}});
+    const result = await response.json().catch(() => ({}));
+    if (!isCurrentRunLoad(runId, generation)) return;
+    if (!response.ok || result.accepted !== true) throw new Error(apiErrorMessage(result, '다시 작성을 시작하지 못했어요.'));
+    rewriteAcceptedFor.add(key);
+    rewriteBusy = false;
+    await refreshRun(runId, generation);
+  } catch (error) {
+    if (!isCurrentRunLoad(runId, generation)) return;
+    rewriteFailedFor = key;
+    $('rewrite-feedback').textContent = (error.message || '다시 작성을 시작하지 못했어요.') + ' 다시 작성만 다시 요청할 수 있어요.';
+  } finally {
+    if (isCurrentRunLoad(runId, generation)) {
+      rewriteBusy = false;
+      if (currentRun) { renderRewriteCard(currentRun); renderChat(currentRun); }
+    }
+  }
+}
+
 async function resumeApprovedPlan() {
   if (!currentRun || currentRun.status !== 'ready' || planActionBusy) return;
   const runId = currentRun.run_id;
@@ -2885,7 +2947,10 @@ async function submitPlanDecision(approve) {
     }
     planRejectOpen = false;
     $('plan-reject-reason').value = '';
-    setRunError('계획 반려가 저장되었습니다. 실행 상태가 ' + (runStatusLabels[snapshot.status] || snapshot.status) + '로 변경되었습니다.');
+    if (snapshot.status === 'planning' && !planDecisionUncertain) {
+      planActionBusy = false;
+      await requestRewrite(runId, generation);
+    }
   } catch (error) {
     if (!isCurrentRunLoad(runId, generation)) return;
     if (approve) {
@@ -2913,6 +2978,7 @@ async function submitPlanDecision(approve) {
 $('approve-plan').addEventListener('click', () => submitPlanDecision(true));
 $('reject-plan').addEventListener('click', () => submitPlanDecision(false));
 $('resume-run').addEventListener('click', resumeApprovedPlan);
+$('rewrite-run').addEventListener('click', () => requestRewrite());
 $('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));
 $('plan-reject-cancel').addEventListener('click', () => { setPlanRejectOpen(false); setPlanFeedback(''); });
 $('plan-reject-reason').addEventListener('input', updateRejectCounter);
@@ -3055,6 +3121,10 @@ function resetRunScopedState(reportWasOpen) {
   $('plan-skeleton').hidden = true;
   planRejectOpen = false;
   chatHistoryExpanded = false;
+  rewriteBusy = false;
+  rewriteFailedFor = '';
+  $('chat-rewrite-card').hidden = true;
+  $('rewrite-feedback').textContent = '';
   $('chat-final-card').hidden = true;
   $('chat-done-card').hidden = true;
   $('plan-decision-actions').classList.remove('is-rejecting');
@@ -3275,7 +3345,7 @@ function chatLogPanel() {
 
 function chatStatusText(run) {
   switch (run.status) {
-    case 'planning': return '조건을 확인했어요. B가 계획을 세우고 있어요.\n끝나면 여기서 검토를 요청할게요.';
+    case 'planning': return rewriteNeeded(run) ? '반려 사유를 받았어요. 다시 작성을 시작하면 B가 계획을 다시 세워요.' : (run.revision || 1) > 1 ? '반려 사유를 반영해 B가 계획을 다시 세우고 있어요.\n끝나면 여기서 검토를 요청할게요.' : '조건을 확인했어요. B가 계획을 세우고 있어요.\n끝나면 여기서 검토를 요청할게요.';
     case 'awaiting_plan_approval':
     case 'ready': return '요청을 확인했어요. 아래 계획으로 진행할게요.\n승인하면 에이전트 팀이 바로 시작해요.';
     case 'researching': return '계획 승인 후 부서별 실행을 시작했어요. 지금은 C·D가 재무 수치와 문서 근거를 조사하고 있어요.';
@@ -3332,7 +3402,8 @@ function renderChat(run) {
   if (requestText) nodes.push(chatUserMessage(requestText));
   const extras = [];
   let time = latestEventTime(['request_received']) || run.created_at;
-  if (run.status === 'planning') extras.push(chatTypingPanel('계획 수립 중이에요'));
+  const waitingRewrite = run.status === 'planning' && rewriteNeeded(run);
+  if (run.status === 'planning' && !waitingRewrite) extras.push(chatTypingPanel('계획 수립 중이에요'));
   if (run.status === 'awaiting_plan_approval' || run.status === 'ready') {
     // 전체 회의(1단계)에서 B가 계획을 세웠으므로 1단계만 완료로 표시하고 나머지는 대기다.
     time = latestEventTime(['approval_requested']) || run.updated_at || time;

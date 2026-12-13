@@ -1107,6 +1107,12 @@
             <div class="action-row" id="plan-recheck-actions" hidden><button class="btn btn-secondary" id="recheck-plan-status" type="button">서버에서 다시 확인</button></div>
             <p class="action-feedback t-caption-12-regular" id="plan-feedback" role="status" aria-live="polite"></p>
           </article>
+          <article class="action-card" id="chat-rewrite-card" aria-labelledby="rewrite-card-title" hidden>
+            <div class="action-card-top"><span class="badge badge-warning">다시 작성 필요</span></div>
+            <div class="action-card-text"><h3 class="t-title-18-bold" id="rewrite-card-title">다시 작성을 시작하지 못했어요</h3><p class="t-body-14-regular" id="rewrite-card-body"></p></div>
+            <div class="action-row"><button class="btn btn-primary" id="rewrite-run" type="button">다시 작성 시작</button></div>
+            <p class="action-feedback t-caption-12-regular" id="rewrite-feedback" role="status" aria-live="polite"></p>
+          </article>
           <article class="action-card final-card" id="chat-final-card" aria-labelledby="final-card-title" hidden>
             <div class="action-card-top"><span class="badge" id="final-card-badge">승인 요청</span><span class="msg-agent-time" id="final-card-time"></span></div>
             <div class="action-card-text"><h3 class="t-title-18-bold" id="final-card-title">최종 보고서를 승인할까요?</h3><p class="t-body-14-regular" id="final-card-body"></p></div>
