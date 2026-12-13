@@ -1,0 +1,20 @@
+{
+ "request": "대양금속은 2025년에 ㈜디딤돌과 관련해 어떤 계약을 맺었고, 이를 재무제표에 무엇으로 분류했으며 그 이유와 이후 회수 경과는 어떠한가? 이 질문에 답하는 데 필요한 리스크만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "대양금속",
+   "corp_code": "00111111",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260319001294"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

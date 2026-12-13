@@ -70,6 +70,19 @@ class SubTopic(BaseModel):
     changes: list[dict] = Field(default_factory=list)
 
 
+class RequestedItem(BaseModel):
+    """사용자 요청에 이름이 나온 조사 대상. 계획과 보고서에서 빠지지 않았는지 확인할 때 쓴다."""
+
+    name: str = Field(
+        description="관심 영역에서 조사해 달라고 한 대상. '원인'·'규모'·'위험' 같은 말을 뺀 짧은 명사. "
+                    "예: '설비투자 규모' → 설비투자, '배당 여력' → 배당",
+    )
+    aliases: list[str] = Field(
+        default_factory=list,
+        description="공시나 질문에 대신 쓰이는 같은 뜻의 이름. 예: 설비투자 → CapEx, 미청구공사 → 계약자산",
+    )
+
+
 class Brief(BaseModel):
     """brief 노드 출력: 조사 계획서. (open_deep_research의 ResearchQuestion을 구조화)"""
 
@@ -81,6 +94,7 @@ class Brief(BaseModel):
     subtopics: list[SubTopic] = Field(min_length=1)
     focus: list[str] = Field(default_factory=list, description="사용자가 특히 요청한 관심 영역")
     notes: list[str] = Field(default_factory=list, description="조사 범위의 한계. 예: 2023~2024년 자료 없음")
+    requested_items: list[RequestedItem] = Field(default_factory=list)
 
 
 class EvidenceRef(BaseModel):
@@ -114,6 +128,7 @@ class ResearchNumber(BaseModel):
     context: FinancialContext
     source_ids: list[str] = Field(default_factory=list)
     # DB 계정값일 때만: 실제로 읽은 DART 계정명과 재무제표 종류(BS/IS/CIS/CF). 비율(%)은 비어 있다
+    amount_input: dict | None = None
     account_name: str = ""
     statement_type: str = ""
 
@@ -137,6 +152,7 @@ class QuestionFinding(BaseModel):
     search_memory: dict[str, Any] = Field(default_factory=dict)
     task_kind: Literal["question", "numeric"] = "question"
     explanation: str = ""
+    sentence_checks: list[dict] = Field(default_factory=list)  # 설명 문장별 근거 확인 결과 (Office)
 
 
 class Finding(BaseModel):
@@ -202,8 +218,14 @@ class ResearchInput(TypedDict):
 
 
 class ResearchState(TypedDict, total=False):
-    fact_ledger: list[dict]  # Office가 독립 검증한 숫자·출처. 외부 보고서에서 추출한 주장과 구분한다.
     """전체 그래프 state. total=False: 노드들이 순서대로 채워 간다."""
+
+    reader_report: bool  # Office 보고서: 요청 반복·조사 메모 목록 없이 문단으로 쓴다
+    revision_comments: list[str]  # 사람이 최종 보고서를 반려하며 적은 수정 의견
+    source_chunks: list[dict]  # 원문 조각. 있으면 작성 AI가 숫자마다 근거 줄을 고른다 (cited_writing.py)
+    sentence_checks: list[dict]  # 문장별 근거 확인 결과
+    code_tables: str  # 코드가 보고서에 따로 싣는 표(설비투자). 작성 AI에게도 보여 준다
+    fact_ledger: list[dict]  # Office가 독립 검증한 숫자·출처. 외부 보고서에서 추출한 주장과 구분한다.
 
     # 입력
     request: str

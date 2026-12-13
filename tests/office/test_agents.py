@@ -75,6 +75,11 @@ def provider(monkeypatch):
                 key = next(iter(context['material']['plans']))
                 reply['issues'] = [{'code': 'meeting_missing_source', 'detail': '수익성 근거를 추가 확인하세요.',
                                    'target_key': key, 'subtopic_ids': ['profitability'], 'retryable': True}]
+        if phase == 'meeting_research_recommendations' and behavior.get('out_of_scope_recommendation'):
+            reply['issues'] = [{'code': 'x', 'detail': '범위 밖 권고', 'subtopic_ids': ['unknown_topic']}]
+        if phase == 'research_report' and behavior.get('wrong_report'):
+            fixed = 'correction_request' in context['material']
+            reply['speech'] = f"{aid} {'정정된 보고' if fixed else '틀린 기준 표기'}"
         if phase == 'select_scope':
             reply = {'company_mentions': [], 'explicit_years': [], 'recent_n_years': None, 'focus': [],
                      'only_subtopics': behavior.get('only_subtopics', [])}
@@ -84,17 +89,51 @@ def provider(monkeypatch):
                 {'id': topic, 'questions': [f"{target['company']}의 2025년 {topic} 원인은?",
                                            f"{target['company']}의 2025년 {topic} 근거는?"], 'metrics': []}
                 for topic in ('profitability', 'stability', 'cashflow', 'risk')]}
+        if phase == 'allocate_token_budget':
+            reply = context['material']['budget_proposal']
         class Capture(FakeMessagesListChatModel):
             def _generate(self, messages, stop=None, run_manager=None, **options):
                 record['messages'].append([(m.type, m.content) for m in messages])
                 if behavior.get('network_failure'):
                     raise RuntimeError('합성 공급자 장애')
                 return super()._generate(messages, stop=stop, run_manager=run_manager, **options)
-        return Capture(responses=[AIMessage(json.dumps(reply, ensure_ascii=False),
-            usage_metadata={'input_tokens': 10, 'output_tokens': 5, 'total_tokens': 15})],
+        replies = [reply]
+        if phase == 'build_plan' and behavior.get('plan_format_retries'):
+            # 실제 실패처럼 첫 두 초안에는 지원하지 않는 비율 증감 계산이 섞인다.
+            replies = [json.loads(json.dumps(reply)), json.loads(json.dumps(reply)), reply]
+            replies[0]['subtopics'][0]['changes'] = [{'metric':'영업이익률','operation':'difference'}]
+            replies[1]['subtopics'][0]['changes'] = [{'metric':'operating_margin','operation':'difference'}]
+        usage = ({'input_tokens':5000,'output_tokens':800,'total_tokens':5800}
+                 if behavior.get('realistic_usage') else {'input_tokens':10,'output_tokens':5,'total_tokens':15})
+        return Capture(responses=[AIMessage(json.dumps(item, ensure_ascii=False),
+            usage_metadata=usage) for item in replies],
             callbacks=kwargs.get('callbacks'))
     monkeypatch.setattr(router, 'get_chat_model', factory)
     return records, behavior
+
+
+def test_realistic_plan_retries_reach_allocation_and_human_approval(tmp_path, provider):
+    """작은 가짜 사용량에 가려졌던 'B 정식 배분 전 한도 차단'을 재현해 방지한다."""
+    records, behavior = provider
+    behavior.update(plan_format_retries=True, realistic_usage=True)
+    service = OfficeService(RunStore(tmp_path), lambda mode: FakeToolsLive(), allow_live=True)
+    state = asyncio.run(service.create(request(mode='live')))
+    assert state.status == 'awaiting_plan_approval', state.error
+    assert state.token_budget.proposed_by == 'B'
+    assert state.usage['total_tokens'] > 40000
+    assert state.usage['total_tokens'] < state.request.max_total_tokens
+    assert state.usage['final_verification_reserved_remaining'] == 160000
+    assert state.usage['final_review_reserved_remaining'] == 80000
+    assert not state.findings and not state.decisions  # 사람 승인 전 조사를 시작하지 않는다.
+    plan_call = next(r for r in records if r['context']['phase'] == 'build_plan')
+    assert len(plan_call['messages']) == 3
+    assert len(plan_call['messages'][1]) == len(plan_call['messages'][2])
+    assert any(r['context']['phase'] == 'allocate_token_budget' for r in records)
+    service.decide(state.run_id, 'plan', Decision(actor='사람', approve=True))
+    researched = asyncio.run(service.advance(state.run_id))
+    assert researched.status == 'awaiting_final_approval', researched.error
+    assert researched.findings and researched.drafts
+    assert researched.usage['total_tokens'] <= researched.request.max_total_tokens
 
 
 def test_five_models_speak_and_only_human_approves(tmp_path, provider):
@@ -142,6 +181,99 @@ def test_meeting_request_does_not_repeat_already_completed_questions(tmp_path, p
         reports = [r for r in state.department_reports if r['agent_id'] == 'C']
         assert all(r['worker_reports'] for r in reports)
     asyncio.run(check())
+
+
+def test_rejected_report_is_rewritten_even_without_new_research(tmp_path, provider):
+    """다시 조회할 숫자가 없어도 C가 보고를 정정해야 Guard 재검증을 통과할 수 있다."""
+    _, behavior = provider
+    behavior['wrong_report'] = True
+    from sai_research_office.models import Issue
+
+    class RejectOnce(FakeToolsLive):
+        """첫 수집 검증에서만 코드 검사 오류를 낸다."""
+        async def _verify_numbers(self, state, *, final):
+            result = await super()._verify_numbers(state, final=final)
+            if not final and not state.guard_retries:
+                result.issues.append(Issue(code='fact_source_missing', detail='보고의 출처를 확인하지 못했습니다.',
+                    severity='blocking', target_key=state.request.targets[0].key,
+                    subtopic_ids=['profitability'], retryable=True))
+            return result
+
+    service = OfficeService(RunStore(tmp_path), lambda mode: RejectOnce(), allow_live=True)
+    async def check():
+        state = await service.create(request(mode='live'))
+        service.decide(state.run_id, 'plan', Decision(actor='사람', approve=True))
+        state = await service.advance(state.run_id)
+        assert state.status == 'awaiting_final_approval', state.error
+        events = service.store.events(state.run_id)
+        assert [e['passed'] for e in events if e['kind'] == 'guard_checked' and e['stage'] == 'collection'][:2] == [False, True]
+        assert any(e['kind'] == 'research_skipped' and e['agent_id'] == 'C' for e in events)
+        corrected = [w for r in state.department_reports for w in r.get('worker_reports', []) if w.get('correction')]
+        assert any(w['agent_id'] == 'C' and '정정된 보고' in w['speech'] for w in corrected)
+    asyncio.run(check())
+
+
+def test_unusable_meeting_reply_does_not_stop_the_run(tmp_path, provider):
+    """중간 회의는 권고 단계라 답변을 처리하지 못해도 보고서까지 진행하고 사실을 남긴다."""
+    _, behavior = provider
+    behavior['out_of_scope_recommendation'] = True
+    service = OfficeService(RunStore(tmp_path), lambda mode: FakeToolsLive(), allow_live=True)
+    async def check():
+        state = await service.create(request(mode='live'))
+        service.decide(state.run_id, 'plan', Decision(actor='사람', approve=True))
+        state = await service.advance(state.run_id)
+        assert state.status == 'awaiting_final_approval', state.error
+        assert any(e['kind'] == 'meeting_failed' for e in service.store.events(state.run_id))
+        assert any(i.code == 'meeting_unavailable' and i.severity == 'warning' for i in state.verification.issues)
+    asyncio.run(check())
+
+
+def test_material_sent_to_models_drops_duplicated_data():
+    """검색 이력·중복 인용·일치한 주장은 AI 호출에 반복해서 싣지 않는다."""
+    from sai_research_office.departments import material, overview
+    from sai_research_office.models import Verification
+    state = OfficeRun(request=request(mode='live'))
+    key = state.request.targets[0].key
+    state.findings = {key: [{'subtopic_id': 'profitability', 'status': 'draft', 'summary': '요약 [S1]',
+        'evidence_ids': ['S1'], 'limitations': [], 'sources': [{'quote': 'DUPLICATE'}], 'question_results': [
+            {'question': '질문', 'status': 'draft', 'search_memory': {'queries': ['HISTORY']},
+             'numbers': [{'metric': 'revenue', 'value': '1', 'unit': '원', 'source_ids': ['S1'], 'context': {}}]}]}]}
+    state.evidences = {key: [{'evidence_id': 'S1', 'source_file': 'f', 'chunk_id': 'c', 'text': 'ORIGINAL'}]}
+    state.verification = Verification(details={key: {'claims': [{'id': 'C1', 'text': 'MATCHED'}, {'id': 'C2', 'text': 'WRONG'}],
+        'verdicts': [{'claim_id': 'C1', 'label': 'match'}, {'claim_id': 'C2', 'label': 'mismatch'}]}})
+    state.findings[key][0]['limitations'] = ['S2의 표제를 추가 확인']
+    state.evidences[key].append({'evidence_id': 'S2', 'source_file': 'f', 'chunk_id': 'd', 'text': 'ONLY-IN-LIMITATION'})
+    sent = json.dumps(material(state), ensure_ascii=False)
+    assert 'ONLY-IN-LIMITATION' in sent
+    assert 'ORIGINAL' in sent and 'WRONG' in sent and 'revenue' in sent
+    assert not any(word in sent for word in ('DUPLICATE', 'HISTORY', 'MATCHED'))
+    assert 'ORIGINAL' not in json.dumps(overview(state), ensure_ascii=False)
+
+
+def test_report_body_does_not_copy_verification_records():
+    """지적문은 내부 기록이라 본문에는 안내만 넣고, 전문은 보고서 끝 목록에 둔다."""
+    from sai_research_office.backends import REPORT_NOTE_POINTER, report_notes
+    from sai_research_office.models import Issue
+    issues = [Issue(code='research_incomplete', detail='profitability: partial', subtopic_ids=['profitability']),
+              Issue(code='b', detail='DB 100원, 주장 200원', subtopic_ids=['profitability'])]
+    assert report_notes(issues, 'profitability') == [REPORT_NOTE_POINTER]
+    assert report_notes(issues, 'stability') == []
+
+
+def test_mistake_only_in_agent_speech_is_a_warning():
+    """발언 속 실수는 기록만 하고, 조사 결과의 실수와 코드가 판정한 불일치는 계속 차단한다."""
+    from sai_research_office.backends import report_notes
+    from sai_research_office.models import Issue
+    from sai_research_office.retry_policy import normalize_issue
+    state = OfficeRun(request=request(mode='live'))
+    def judged(code='REPORT_CONTRADICTS_SOURCE', **changes):
+        return normalize_issue(state, Issue(code=code, detail='발언 오류', severity='blocking',
+                                            category='actual_error', retryable=True, **changes), 'report')
+    speech = judged(found_in='agent_statement')
+    assert (speech.severity, speech.retryable) == ('warning', False)
+    assert report_notes([speech], 'profitability') == []
+    assert judged().severity == 'blocking'
+    assert judged(code='verdict_mismatch', found_in='agent_statement').severity == 'blocking'
 
 
 def test_personal_memory_is_not_automatically_shared(provider):
@@ -235,7 +367,7 @@ def test_structured_tools_keep_agent_prompt_and_provider_method(class_name, expe
     received, observed = [], []
     class Underlying:
         def with_structured_output(self, schema, **kwargs):
-            assert kwargs == expected
+            assert kwargs == {**expected,'include_raw':True}  # 종료 상태를 검사해도 공급자별 구조화 방식은 유지한다.
             def apply(messages):
                 received.extend(messages)
                 return {'answer': '합성 결과'}
@@ -271,9 +403,11 @@ def test_unknown_citation_in_speech_is_not_published(tmp_path, provider):
     behavior['bad_citation'] = True
     service = OfficeService(RunStore(tmp_path), lambda mode: FakeToolsLive(), allow_live=True)
     state = asyncio.run(service.create(request(mode='live')))
-    assert state.status == 'guard_failed'
+    # 없는 출처를 인용한 발언은 전달하지 않는다. 실행은 이어지고 AI 검토를 못 한 사실을 경고로 남긴다.
+    assert state.status == 'awaiting_plan_approval', state.error
     assert not state.meetings
     assert not any(e['kind'] == 'agent_message' for e in service.store.events(state.run_id))
+    assert [i.code for i in state.verification.issues] == ['review_unavailable']
 
 
 def test_first_meeting_is_observable_before_plan_completes(tmp_path):

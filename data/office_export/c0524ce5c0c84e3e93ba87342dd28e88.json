@@ -1,0 +1,2825 @@
+{
+ "events": [
+  {
+   "created_at": "2026-12-12T15:56:31.048700+00:00",
+   "kind": "request_received",
+   "payload": {
+    "mode": "mock",
+    "revision": 1,
+    "target_keys": [
+     "00838005_2025_consolidated_20260323001543"
+    ]
+   },
+   "seq": 7983
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.052080+00:00",
+   "kind": "meeting",
+   "payload": {
+    "detail": "요청·기업·기간·기준과 부서별 업무를 확인합니다.",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:0",
+    "participants": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E"
+    ],
+    "record_type": "system_agenda",
+    "revision": 1,
+    "stage": "planning"
+   },
+   "seq": 7984
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.053023+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "B",
+    "assignees": [],
+    "department": "planning",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a1",
+    "work": "조사 범위·질문·업무 계획"
+   },
+   "seq": 7985
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.055131+00:00",
+   "kind": "meeting_started",
+   "payload": {
+    "human_manager": "A",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "participants": [
+     "B",
+     "D",
+     "C",
+     "E",
+     "F"
+    ],
+    "phase": "planning",
+    "revision": 1
+   },
+   "seq": 7986
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.055999+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 7987
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.057530+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 7988
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.059294+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 7989
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.060760+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7990
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.062228+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. D의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7991
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.063592+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7992
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.064687+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "C",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7993
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.065993+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. B의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7994
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.067284+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "C",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7995
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.068342+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "E",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7996
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.069484+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. C의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7997
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.070622+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "E",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7998
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.071737+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "F",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 7999
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.072868+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. E의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8000
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.073944+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "F",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8001
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.074917+00:00",
+   "kind": "meeting_completed",
+   "payload": {
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "phase": "planning",
+    "revision": 1,
+    "speakers": [
+     "D",
+     "B",
+     "C",
+     "E",
+     "F"
+    ]
+   },
+   "seq": 8002
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.075969+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:select_scope:B:1"
+   },
+   "seq": 8003
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.077018+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:select_scope:B:1"
+   },
+   "seq": 8004
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.077948+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:build_plan:B:2"
+   },
+   "seq": 8005
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.079114+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:build_plan:B:2"
+   },
+   "seq": 8006
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.080034+00:00",
+   "kind": "task_completed",
+   "payload": {
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a1",
+    "work": "조사 범위·질문·업무 계획"
+   },
+   "seq": 8007
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.080904+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "E",
+    "assignees": [],
+    "department": "verification",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a2",
+    "work": "Agent Guard: plan"
+   },
+   "seq": 8008
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.081834+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_plan:E:1"
+   },
+   "seq": 8009
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.082890+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "E",
+    "phase": "guard_plan",
+    "revision": 1
+   },
+   "seq": 8010
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.083986+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "issues": [],
+     "questions": [],
+     "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "guard_plan",
+    "revision": 1
+   },
+   "seq": 8011
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.085045+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "E",
+    "phase": "guard_plan",
+    "revision": 1
+   },
+   "seq": 8012
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.085985+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_plan:E:1"
+   },
+   "seq": 8013
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.086868+00:00",
+   "kind": "task_completed",
+   "payload": {
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a2",
+    "work": "Agent Guard: plan"
+   },
+   "seq": 8014
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.087816+00:00",
+   "kind": "guard_checked",
+   "payload": {
+    "artifact_sha256": "e39399ca11d35c406bff567568cbefebd31ed39c0a2eeacb23f0cc495dde8268",
+    "attempt": 1,
+    "llm": {
+     "enabled": true,
+     "executed": true,
+     "origin": "mock",
+     "passed": true,
+     "review": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "reviewer": "E"
+    },
+    "passed": true,
+    "python": {
+     "issues": [],
+     "passed": true
+    },
+    "revision": 1,
+    "stage": "plan"
+   },
+   "seq": 8015
+  },
+  {
+   "created_at": "2026-12-12T15:56:31.088690+00:00",
+   "kind": "approval_requested",
+   "payload": {
+    "actor": "A",
+    "plans": {
+     "00838005_2025_consolidated_20260323001543": {
+      "company": "서진시스템",
+      "corp_code": "00838005",
+      "focus": [
+       "서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘."
+      ],
+      "notes": [],
+      "objective": "서진시스템의 2025년 재무 상태를 수익성·재무 안정성·현금흐름·리스크 관점에서 분석 (서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘. 중점)",
+      "scope": "consolidated",
+      "subtopics": [
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [
+         "revenue",
+         "operating_profit",
+         "net_income"
+        ],
+        "db_ratios": [
+         "operating_margin",
+         "roe"
+        ],
+        "fixed_questions": false,
+        "id": "profitability",
+        "metrics": [
+         "매출액",
+         "영업이익",
+         "영업이익률",
+         "당기순이익"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결 기준 매출의 부문별 구성은 어떠한가?",
+         "서진시스템의 2025년 영업이익 변동의 주요 원인은 무엇인가?"
+        ],
+        "title": "수익성"
+       },
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [
+         "total_assets",
+         "total_liabilities",
+         "total_equity",
+         "current_assets",
+         "current_liabilities"
+        ],
+        "db_ratios": [
+         "debt_ratio",
+         "current_ratio"
+        ],
+        "fixed_questions": false,
+        "id": "stability",
+        "metrics": [
+         "부채비율",
+         "유동비율",
+         "자본총계",
+         "차입금"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결재무제표 주석에 공시된 차입금(단기·장기차입금, 사채)의 규모와 만기 구조는 어떠한가?",
+         "서진시스템의 2025년 연결 기준 부채의 주요 구성 항목은 무엇인가?"
+        ],
+        "title": "재무 안정성"
+       },
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [
+         "operating_cash_flow",
+         "investing_cash_flow",
+         "financing_cash_flow",
+         "cash_and_equivalents"
+        ],
+        "db_ratios": [],
+        "fixed_questions": false,
+        "id": "cashflow",
+        "metrics": [
+         "영업활동현금흐름",
+         "투자활동현금흐름",
+         "재무활동현금흐름",
+         "현금및현금성자산"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결 현금흐름표에서 투자활동의 주요 현금 사용처는 무엇인가?",
+         "서진시스템의 2025년 연결 현금흐름표에서 재무활동의 주요 항목(차입·상환·배당)은 무엇인가?"
+        ],
+        "title": "현금흐름"
+       },
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [],
+        "db_ratios": [],
+        "fixed_questions": true,
+        "id": "risk",
+        "metrics": [
+         "감사의견",
+         "우발채무",
+         "소송",
+         "지급보증",
+         "담보제공"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결재무제표 주석에서 우발채무 및 약정사항으로 공시된 소송사건의 건수와 소송가액은 얼마인가?",
+         "서진시스템의 2025년 연결재무제표 주석에 공시된 지급보증과 담보로 제공한 자산의 내용은 무엇인가?",
+         "서진시스템의 2025년 연결 기준 감사의견과 핵심감사사항은 무엇인가?"
+        ],
+        "title": "리스크"
+       }
+      ],
+      "years": [
+       2025
+      ]
+     }
+    },
+    "revision": 1,
+    "stage": "plan"
+   },
+   "seq": 8016
+  },
+  {
+   "created_at": "2026-12-12T15:57:02.057725+00:00",
+   "kind": "human_decision",
+   "payload": {
+    "acknowledge_partial": true,
+    "actor": "ㅅㅇ",
+    "approve": true,
+    "comment": "",
+    "decision_id": "de951ff7a8514256b7b6b61637d381f1",
+    "revision": 1,
+    "stage": "plan"
+   },
+   "seq": 8031
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.482252+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "C",
+    "assignees": [
+     "D"
+    ],
+    "department": "research",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a3",
+    "work": "재무 수치·설명 문서와 근거 수집"
+   },
+   "seq": 8032
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.487135+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:numeric_research_round_1:C:1"
+   },
+   "seq": 8033
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.490359+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:numeric_research_round_1:C:1"
+   },
+   "seq": 8034
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.492971+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:research_report:C:2"
+   },
+   "seq": 8035
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.495656+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "C",
+    "phase": "research_report",
+    "revision": 1
+   },
+   "seq": 8036
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.498340+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "research_report",
+    "revision": 1
+   },
+   "seq": 8037
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.500389+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "C",
+    "phase": "research_report",
+    "revision": 1
+   },
+   "seq": 8038
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.502626+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:research_report:C:2"
+   },
+   "seq": 8039
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.504372+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:document_research_round_1:D:1"
+   },
+   "seq": 8040
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.506110+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:document_research_round_1:D:1"
+   },
+   "seq": 8041
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.507794+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:research_report:D:2"
+   },
+   "seq": 8042
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.509410+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "D",
+    "phase": "research_report",
+    "revision": 1
+   },
+   "seq": 8043
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.511181+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "research_report",
+    "revision": 1
+   },
+   "seq": 8044
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.512702+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "D",
+    "phase": "research_report",
+    "revision": 1
+   },
+   "seq": 8045
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.513957+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:research_report:D:2"
+   },
+   "seq": 8046
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.515252+00:00",
+   "kind": "task_completed",
+   "payload": {
+    "department": "research",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a3",
+    "work": "재무 수치·설명 문서와 근거 수집"
+   },
+   "seq": 8047
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.516840+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "E",
+    "assignees": [],
+    "department": "verification",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a4",
+    "work": "Agent Guard: collection"
+   },
+   "seq": 8048
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.518115+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:verify_findings:E:2"
+   },
+   "seq": 8049
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.519380+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:verify_findings:E:2"
+   },
+   "seq": 8050
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.520526+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_collection:E:3"
+   },
+   "seq": 8051
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.521992+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "E",
+    "phase": "guard_collection",
+    "revision": 1
+   },
+   "seq": 8052
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.523225+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "issues": [],
+     "questions": [],
+     "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "guard_collection",
+    "revision": 1
+   },
+   "seq": 8053
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.524354+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "E",
+    "phase": "guard_collection",
+    "revision": 1
+   },
+   "seq": 8054
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.525424+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_collection:E:3"
+   },
+   "seq": 8055
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.526413+00:00",
+   "kind": "task_completed",
+   "payload": {
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a4",
+    "work": "Agent Guard: collection"
+   },
+   "seq": 8056
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.527741+00:00",
+   "kind": "guard_checked",
+   "payload": {
+    "artifact_sha256": "bfa53c8512c2b6e2f3a6164434fdf25834381a2f6ad85496dbd9e46357caeac4",
+    "attempt": 1,
+    "llm": {
+     "enabled": true,
+     "executed": true,
+     "origin": "mock",
+     "passed": true,
+     "review": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "reviewer": "E"
+    },
+    "passed": true,
+    "python": {
+     "issues": [],
+     "passed": true
+    },
+    "revision": 1,
+    "stage": "collection"
+   },
+   "seq": 8057
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.529102+00:00",
+   "kind": "meeting_started",
+   "payload": {
+    "human_manager": "A",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "participants": [
+     "B",
+     "D",
+     "C",
+     "E",
+     "F"
+    ],
+    "phase": "intermediate",
+    "revision": 1
+   },
+   "seq": 8058
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.529613+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 8059
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.530717+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 8060
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.531801+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 8061
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.532802+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8062
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.533804+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. D의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8063
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.534867+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8064
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.535944+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "C",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8065
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.537101+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. B의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8066
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.538124+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "C",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8067
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.539102+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "E",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8068
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.540118+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. C의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8069
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.541142+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "E",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8070
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.542257+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "F",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8071
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.543258+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. E의 발언을 확인했습니다."
+    },
+    "origin": "mock",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8072
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.544381+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "F",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 8073
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.545270+00:00",
+   "kind": "meeting_completed",
+   "payload": {
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "phase": "intermediate",
+    "revision": 1,
+    "speakers": [
+     "D",
+     "B",
+     "C",
+     "E",
+     "F"
+    ]
+   },
+   "seq": 8074
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.546235+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:meeting_research_recommendations:B:3"
+   },
+   "seq": 8075
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.547220+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_research_recommendations",
+    "revision": 1
+   },
+   "seq": 8076
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.548198+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "issues": [],
+     "questions": [],
+     "speech": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. "
+    },
+    "origin": "mock",
+    "phase": "meeting_research_recommendations",
+    "revision": 1
+   },
+   "seq": 8077
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.549058+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_research_recommendations",
+    "revision": 1
+   },
+   "seq": 8078
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.550009+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:meeting_research_recommendations:B:3"
+   },
+   "seq": 8079
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.550853+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "F",
+    "assignees": [],
+    "department": "writing",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a5",
+    "work": "검증된 자료로 보고서 작성·편집"
+   },
+   "seq": 8080
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.551840+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:write_report:F:1"
+   },
+   "seq": 8081
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.552844+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:write_report:F:1"
+   },
+   "seq": 8082
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.553712+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:writing_report:F:2"
+   },
+   "seq": 8083
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.554693+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "F",
+    "phase": "writing_report",
+    "revision": 1
+   },
+   "seq": 8084
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.555668+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. "
+    },
+    "origin": "mock",
+    "phase": "writing_report",
+    "revision": 1
+   },
+   "seq": 8085
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.556531+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "F",
+    "phase": "writing_report",
+    "revision": 1
+   },
+   "seq": 8086
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.557418+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:writing_report:F:2"
+   },
+   "seq": 8087
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.558333+00:00",
+   "kind": "task_completed",
+   "payload": {
+    "department": "writing",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a5",
+    "work": "검증된 자료로 보고서 작성·편집"
+   },
+   "seq": 8088
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.559289+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "E",
+    "assignees": [],
+    "department": "verification",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a6",
+    "work": "Agent Guard: report"
+   },
+   "seq": 8089
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.560131+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:verify_report:E:4"
+   },
+   "seq": 8090
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.561110+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:verify_report:E:4"
+   },
+   "seq": 8091
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.561952+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_report:E:5"
+   },
+   "seq": 8092
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.562933+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "E",
+    "phase": "guard_report",
+    "revision": 1
+   },
+   "seq": 8093
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.563854+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "meeting_id": null,
+    "message": {
+     "evidence_ids": [],
+     "issues": [],
+     "questions": [],
+     "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+    },
+    "origin": "mock",
+    "phase": "guard_report",
+    "revision": 1
+   },
+   "seq": 8094
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.564744+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "E",
+    "phase": "guard_report",
+    "revision": 1
+   },
+   "seq": 8095
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.565721+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_report:E:5"
+   },
+   "seq": 8096
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.566554+00:00",
+   "kind": "task_completed",
+   "payload": {
+    "department": "verification",
+    "revision": 1,
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:a6",
+    "work": "Agent Guard: report"
+   },
+   "seq": 8097
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.567507+00:00",
+   "kind": "guard_checked",
+   "payload": {
+    "artifact_sha256": "3ffcaa931ea7802fd8faf025f15ac6e6f6b1e602ea98f4666da6b19255811b8c",
+    "attempt": 1,
+    "llm": {
+     "enabled": true,
+     "executed": true,
+     "origin": "mock",
+     "passed": true,
+     "review": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "reviewer": "E"
+    },
+    "passed": true,
+    "python": {
+     "issues": [],
+     "passed": true
+    },
+    "revision": 1,
+    "stage": "report"
+   },
+   "seq": 8098
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.568839+00:00",
+   "kind": "verification_result",
+   "payload": {
+    "result": {
+     "details": {
+      "guard_llm": {
+       "evidence_ids": [],
+       "issues": [],
+       "questions": [],
+       "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+      },
+      "mode": "mock",
+      "note": "합성 흐름 검증이며 실제 수치·모델 성능 평가가 아님",
+      "stage": "report"
+     },
+     "issues": []
+    },
+    "revision": 1,
+    "stage": "report"
+   },
+   "seq": 8099
+  },
+  {
+   "created_at": "2026-12-12T16:05:52.569204+00:00",
+   "kind": "approval_requested",
+   "payload": {
+    "actor": "A",
+    "blocking": false,
+    "revision": 1,
+    "stage": "final"
+   },
+   "seq": 8100
+  }
+ ],
+ "format_version": 1,
+ "run_id": "c0524ce5c0c84e3e93ba87342dd28e88",
+ "state": {
+  "agent_reviews": [
+   {
+    "agent_id": "E",
+    "evidence_ids": [],
+    "issues": [],
+    "phase": "guard_plan",
+    "questions": [],
+    "research_round": 0,
+    "revision": 1,
+    "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+   },
+   {
+    "agent_id": "E",
+    "evidence_ids": [],
+    "issues": [],
+    "phase": "guard_collection",
+    "questions": [],
+    "research_round": 1,
+    "revision": 1,
+    "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+   },
+   {
+    "agent_id": "B",
+    "evidence_ids": [],
+    "issues": [],
+    "phase": "meeting_research_recommendations",
+    "questions": [],
+    "research_round": 1,
+    "revision": 1,
+    "speech": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. "
+   },
+   {
+    "agent_id": "E",
+    "evidence_ids": [],
+    "issues": [],
+    "phase": "guard_report",
+    "questions": [],
+    "research_round": 1,
+    "revision": 1,
+    "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+   }
+  ],
+  "agent_states": {
+   "B": {
+    "completed_tasks": 3,
+    "memory": [
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. D의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. D의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_research_recommendations",
+      "text": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. "
+     }
+    ],
+    "speaking": false,
+    "status": "standby",
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:meeting_research_recommendations:B:3"
+   },
+   "C": {
+    "completed_tasks": 2,
+    "memory": [
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. B의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "research_report",
+      "text": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. "
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. B의 발언을 확인했습니다."
+     }
+    ],
+    "speaking": false,
+    "status": "standby",
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:research_report:C:2"
+   },
+   "D": {
+    "completed_tasks": 2,
+    "memory": [
+     {
+      "kind": "own_statement",
+      "phase": "meeting",
+      "text": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+     },
+     {
+      "kind": "own_statement",
+      "phase": "research_report",
+      "text": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting",
+      "text": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+     }
+    ],
+    "speaking": false,
+    "status": "standby",
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:research_report:D:2"
+   },
+   "E": {
+    "completed_tasks": 5,
+    "memory": [
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. C의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "guard_plan",
+      "text": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     {
+      "kind": "own_statement",
+      "phase": "guard_collection",
+      "text": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. C의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "guard_report",
+      "text": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     }
+    ],
+    "speaking": false,
+    "status": "standby",
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:guard_report:E:5"
+   },
+   "F": {
+    "completed_tasks": 2,
+    "memory": [
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. E의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. E의 발언을 확인했습니다."
+     },
+     {
+      "kind": "own_statement",
+      "phase": "writing_report",
+      "text": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. "
+     }
+    ],
+    "speaking": false,
+    "status": "standby",
+    "task_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:writing_report:F:2"
+   }
+  },
+  "created_at": "2026-12-12T15:56:31.046258+00:00",
+  "decisions": {
+   "de951ff7a8514256b7b6b61637d381f1": {
+    "acknowledge_partial": true,
+    "actor": "ㅅㅇ",
+    "approve": true,
+    "comment": "",
+    "decision_id": "de951ff7a8514256b7b6b61637d381f1",
+    "stage": "plan"
+   }
+  },
+  "department_reports": [
+   {
+    "agent_id": "C",
+    "revision": 1,
+    "round": 1,
+    "worker_reports": [
+     {
+      "agent_id": "C",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. ",
+      "task_kind": "numeric"
+     },
+     {
+      "agent_id": "D",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. ",
+      "task_kind": "document"
+     }
+    ]
+   },
+   {
+    "agent_id": "F",
+    "evidence_ids": [],
+    "questions": [],
+    "revision": 1,
+    "round": 1,
+    "speech": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. "
+   }
+  ],
+  "drafts": {
+   "00838005_2025_consolidated_20260323001543": "# 서진시스템 분석 보고서\n\n> MOCK: 실제 기업 분석이 아닌 합성 흐름 시연입니다.\n\n## profitability\n\n모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S1]\n\n## stability\n\n모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S2]\n\n## cashflow\n\n모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다. [S3]\n\n## risk\n\n모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다. [S4]"
+  },
+  "error": null,
+  "evidences": {
+   "00838005_2025_consolidated_20260323001543": [
+    {
+     "chunk_id": "profitability",
+     "evidence_id": "S1",
+     "source_file": "mock://00838005_2025_consolidated_20260323001543",
+     "source_format": "mock",
+     "text": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다."
+    },
+    {
+     "chunk_id": "stability",
+     "evidence_id": "S2",
+     "source_file": "mock://00838005_2025_consolidated_20260323001543",
+     "source_format": "mock",
+     "text": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다."
+    },
+    {
+     "chunk_id": "cashflow",
+     "evidence_id": "S3",
+     "source_file": "mock://00838005_2025_consolidated_20260323001543",
+     "source_format": "mock",
+     "text": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다."
+    },
+    {
+     "chunk_id": "risk",
+     "evidence_id": "S4",
+     "source_file": "mock://00838005_2025_consolidated_20260323001543",
+     "source_format": "mock",
+     "text": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다."
+    }
+   ]
+  },
+  "fact_ledger": {},
+  "feedback": [],
+  "findings": {
+   "00838005_2025_consolidated_20260323001543": [
+    {
+     "context": null,
+     "evidence_ids": [
+      "S1"
+     ],
+     "limitations": [],
+     "question_results": [
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결 기준 매출의 부문별 구성은 어떠한가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      },
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 영업이익 변동의 주요 원인은 무엇인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      }
+     ],
+     "retryable": false,
+     "round": 1,
+     "sources": [
+      {
+       "account_id": null,
+       "account_name": null,
+       "chunk_id": "profitability",
+       "id": "S1",
+       "pdf_page": null,
+       "quote": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "rcept_no": null,
+       "source_file": "mock://00838005_2025_consolidated_20260323001543",
+       "source_xpath": null,
+       "title": null
+      }
+     ],
+     "status": "draft",
+     "subtopic_id": "profitability",
+     "summary": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S1]"
+    },
+    {
+     "context": null,
+     "evidence_ids": [
+      "S2"
+     ],
+     "limitations": [],
+     "question_results": [
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결재무제표 주석에 공시된 차입금(단기·장기차입금, 사채)의 규모와 만기 구조는 어떠한가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      },
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결 기준 부채의 주요 구성 항목은 무엇인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      }
+     ],
+     "retryable": false,
+     "round": 1,
+     "sources": [
+      {
+       "account_id": null,
+       "account_name": null,
+       "chunk_id": "stability",
+       "id": "S2",
+       "pdf_page": null,
+       "quote": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "rcept_no": null,
+       "source_file": "mock://00838005_2025_consolidated_20260323001543",
+       "source_xpath": null,
+       "title": null
+      }
+     ],
+     "status": "draft",
+     "subtopic_id": "stability",
+     "summary": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S2]"
+    },
+    {
+     "context": null,
+     "evidence_ids": [
+      "S3"
+     ],
+     "limitations": [],
+     "question_results": [
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결 현금흐름표에서 투자활동의 주요 현금 사용처는 무엇인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      },
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결 현금흐름표에서 재무활동의 주요 항목(차입·상환·배당)은 무엇인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      }
+     ],
+     "retryable": false,
+     "round": 1,
+     "sources": [
+      {
+       "account_id": null,
+       "account_name": null,
+       "chunk_id": "cashflow",
+       "id": "S3",
+       "pdf_page": null,
+       "quote": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "rcept_no": null,
+       "source_file": "mock://00838005_2025_consolidated_20260323001543",
+       "source_xpath": null,
+       "title": null
+      }
+     ],
+     "status": "draft",
+     "subtopic_id": "cashflow",
+     "summary": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다. [S3]"
+    },
+    {
+     "context": null,
+     "evidence_ids": [
+      "S4"
+     ],
+     "limitations": [],
+     "question_results": [
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결재무제표 주석에서 우발채무 및 약정사항으로 공시된 소송사건의 건수와 소송가액은 얼마인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      },
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결재무제표 주석에 공시된 지급보증과 담보로 제공한 자산의 내용은 무엇인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      },
+      {
+       "attempts": [],
+       "component_status": {},
+       "evidence_ids": [],
+       "explanation": "",
+       "limitations": [],
+       "numbers": [],
+       "question": "서진시스템의 2025년 연결 기준 감사의견과 핵심감사사항은 무엇인가?",
+       "retry_question": null,
+       "retryable": false,
+       "search_memory": {},
+       "sources": [],
+       "status": "draft",
+       "stop_reason": "pending",
+       "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "task_kind": "question",
+       "unsupported_items": []
+      }
+     ],
+     "retryable": false,
+     "round": 1,
+     "sources": [
+      {
+       "account_id": null,
+       "account_name": null,
+       "chunk_id": "risk",
+       "id": "S4",
+       "pdf_page": null,
+       "quote": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+       "rcept_no": null,
+       "source_file": "mock://00838005_2025_consolidated_20260323001543",
+       "source_xpath": null,
+       "title": null
+      }
+     ],
+     "status": "draft",
+     "subtopic_id": "risk",
+     "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다. [S4]"
+    }
+   ]
+  },
+  "guard_history": [
+   {
+    "artifact": {
+     "00838005_2025_consolidated_20260323001543": {
+      "company": "서진시스템",
+      "corp_code": "00838005",
+      "focus": [
+       "서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘."
+      ],
+      "notes": [],
+      "objective": "서진시스템의 2025년 재무 상태를 수익성·재무 안정성·현금흐름·리스크 관점에서 분석 (서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘. 중점)",
+      "scope": "consolidated",
+      "subtopics": [
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [
+         "revenue",
+         "operating_profit",
+         "net_income"
+        ],
+        "db_ratios": [
+         "operating_margin",
+         "roe"
+        ],
+        "fixed_questions": false,
+        "id": "profitability",
+        "metrics": [
+         "매출액",
+         "영업이익",
+         "영업이익률",
+         "당기순이익"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결 기준 매출의 부문별 구성은 어떠한가?",
+         "서진시스템의 2025년 영업이익 변동의 주요 원인은 무엇인가?"
+        ],
+        "title": "수익성"
+       },
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [
+         "total_assets",
+         "total_liabilities",
+         "total_equity",
+         "current_assets",
+         "current_liabilities"
+        ],
+        "db_ratios": [
+         "debt_ratio",
+         "current_ratio"
+        ],
+        "fixed_questions": false,
+        "id": "stability",
+        "metrics": [
+         "부채비율",
+         "유동비율",
+         "자본총계",
+         "차입금"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결재무제표 주석에 공시된 차입금(단기·장기차입금, 사채)의 규모와 만기 구조는 어떠한가?",
+         "서진시스템의 2025년 연결 기준 부채의 주요 구성 항목은 무엇인가?"
+        ],
+        "title": "재무 안정성"
+       },
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [
+         "operating_cash_flow",
+         "investing_cash_flow",
+         "financing_cash_flow",
+         "cash_and_equivalents"
+        ],
+        "db_ratios": [],
+        "fixed_questions": false,
+        "id": "cashflow",
+        "metrics": [
+         "영업활동현금흐름",
+         "투자활동현금흐름",
+         "재무활동현금흐름",
+         "현금및현금성자산"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결 현금흐름표에서 투자활동의 주요 현금 사용처는 무엇인가?",
+         "서진시스템의 2025년 연결 현금흐름표에서 재무활동의 주요 항목(차입·상환·배당)은 무엇인가?"
+        ],
+        "title": "현금흐름"
+       },
+       {
+        "account_items": [],
+        "changes": [],
+        "db_items": [],
+        "db_ratios": [],
+        "fixed_questions": true,
+        "id": "risk",
+        "metrics": [
+         "감사의견",
+         "우발채무",
+         "소송",
+         "지급보증",
+         "담보제공"
+        ],
+        "questions": [
+         "서진시스템의 2025년 연결재무제표 주석에서 우발채무 및 약정사항으로 공시된 소송사건의 건수와 소송가액은 얼마인가?",
+         "서진시스템의 2025년 연결재무제표 주석에 공시된 지급보증과 담보로 제공한 자산의 내용은 무엇인가?",
+         "서진시스템의 2025년 연결 기준 감사의견과 핵심감사사항은 무엇인가?"
+        ],
+        "title": "리스크"
+       }
+      ],
+      "years": [
+       2025
+      ]
+     }
+    },
+    "artifact_sha256": "e39399ca11d35c406bff567568cbefebd31ed39c0a2eeacb23f0cc495dde8268",
+    "attempt": 1,
+    "checked_at": "2026-12-12T15:56:31.087726+00:00",
+    "llm": {
+     "enabled": true,
+     "executed": true,
+     "origin": "mock",
+     "passed": true,
+     "review": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "reviewer": "E"
+    },
+    "mode": "mock",
+    "passed": true,
+    "python": {
+     "issues": [],
+     "passed": true
+    },
+    "revision": 1,
+    "round": 0,
+    "stage": "plan"
+   },
+   {
+    "artifact": {
+     "00838005_2025_consolidated_20260323001543": [
+      {
+       "context": null,
+       "evidence_ids": [
+        "S1"
+       ],
+       "limitations": [],
+       "question_results": [
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결 기준 매출의 부문별 구성은 어떠한가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        },
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 영업이익 변동의 주요 원인은 무엇인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        }
+       ],
+       "retryable": false,
+       "round": 1,
+       "sources": [
+        {
+         "account_id": null,
+         "account_name": null,
+         "chunk_id": "profitability",
+         "id": "S1",
+         "pdf_page": null,
+         "quote": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "rcept_no": null,
+         "source_file": "mock://00838005_2025_consolidated_20260323001543",
+         "source_xpath": null,
+         "title": null
+        }
+       ],
+       "status": "draft",
+       "subtopic_id": "profitability",
+       "summary": "모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S1]"
+      },
+      {
+       "context": null,
+       "evidence_ids": [
+        "S2"
+       ],
+       "limitations": [],
+       "question_results": [
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결재무제표 주석에 공시된 차입금(단기·장기차입금, 사채)의 규모와 만기 구조는 어떠한가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        },
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결 기준 부채의 주요 구성 항목은 무엇인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        }
+       ],
+       "retryable": false,
+       "round": 1,
+       "sources": [
+        {
+         "account_id": null,
+         "account_name": null,
+         "chunk_id": "stability",
+         "id": "S2",
+         "pdf_page": null,
+         "quote": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "rcept_no": null,
+         "source_file": "mock://00838005_2025_consolidated_20260323001543",
+         "source_xpath": null,
+         "title": null
+        }
+       ],
+       "status": "draft",
+       "subtopic_id": "stability",
+       "summary": "모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S2]"
+      },
+      {
+       "context": null,
+       "evidence_ids": [
+        "S3"
+       ],
+       "limitations": [],
+       "question_results": [
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결 현금흐름표에서 투자활동의 주요 현금 사용처는 무엇인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        },
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결 현금흐름표에서 재무활동의 주요 항목(차입·상환·배당)은 무엇인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        }
+       ],
+       "retryable": false,
+       "round": 1,
+       "sources": [
+        {
+         "account_id": null,
+         "account_name": null,
+         "chunk_id": "cashflow",
+         "id": "S3",
+         "pdf_page": null,
+         "quote": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "rcept_no": null,
+         "source_file": "mock://00838005_2025_consolidated_20260323001543",
+         "source_xpath": null,
+         "title": null
+        }
+       ],
+       "status": "draft",
+       "subtopic_id": "cashflow",
+       "summary": "모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다. [S3]"
+      },
+      {
+       "context": null,
+       "evidence_ids": [
+        "S4"
+       ],
+       "limitations": [],
+       "question_results": [
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결재무제표 주석에서 우발채무 및 약정사항으로 공시된 소송사건의 건수와 소송가액은 얼마인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        },
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결재무제표 주석에 공시된 지급보증과 담보로 제공한 자산의 내용은 무엇인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        },
+        {
+         "attempts": [],
+         "component_status": {},
+         "evidence_ids": [],
+         "explanation": "",
+         "limitations": [],
+         "numbers": [],
+         "question": "서진시스템의 2025년 연결 기준 감사의견과 핵심감사사항은 무엇인가?",
+         "retry_question": null,
+         "retryable": false,
+         "search_memory": {},
+         "sources": [],
+         "status": "draft",
+         "stop_reason": "pending",
+         "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "task_kind": "question",
+         "unsupported_items": []
+        }
+       ],
+       "retryable": false,
+       "round": 1,
+       "sources": [
+        {
+         "account_id": null,
+         "account_name": null,
+         "chunk_id": "risk",
+         "id": "S4",
+         "pdf_page": null,
+         "quote": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.",
+         "rcept_no": null,
+         "source_file": "mock://00838005_2025_consolidated_20260323001543",
+         "source_xpath": null,
+         "title": null
+        }
+       ],
+       "status": "draft",
+       "subtopic_id": "risk",
+       "summary": "모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다. [S4]"
+      }
+     ]
+    },
+    "artifact_sha256": "bfa53c8512c2b6e2f3a6164434fdf25834381a2f6ad85496dbd9e46357caeac4",
+    "attempt": 1,
+    "checked_at": "2026-12-12T16:05:52.527649+00:00",
+    "llm": {
+     "enabled": true,
+     "executed": true,
+     "origin": "mock",
+     "passed": true,
+     "review": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "reviewer": "E"
+    },
+    "mode": "mock",
+    "passed": true,
+    "python": {
+     "issues": [],
+     "passed": true
+    },
+    "revision": 1,
+    "round": 1,
+    "stage": "collection"
+   },
+   {
+    "artifact": {
+     "00838005_2025_consolidated_20260323001543": "# 서진시스템 분석 보고서\n\n> MOCK: 실제 기업 분석이 아닌 합성 흐름 시연입니다.\n\n## profitability\n\n모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S1]\n\n## stability\n\n모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다. [S2]\n\n## cashflow\n\n모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다. [S3]\n\n## risk\n\n모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다. [S4]"
+    },
+    "artifact_sha256": "3ffcaa931ea7802fd8faf025f15ac6e6f6b1e602ea98f4666da6b19255811b8c",
+    "attempt": 1,
+    "checked_at": "2026-12-12T16:05:52.567447+00:00",
+    "llm": {
+     "enabled": true,
+     "executed": true,
+     "origin": "mock",
+     "passed": true,
+     "review": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "reviewer": "E"
+    },
+    "mode": "mock",
+    "passed": true,
+    "python": {
+     "issues": [],
+     "passed": true
+    },
+    "revision": 1,
+    "round": 1,
+    "stage": "report"
+   }
+  ],
+  "guard_retries": {},
+  "human_messages": {},
+  "meetings": [
+   {
+    "completed_at": "2026-12-12T15:56:31.074847+00:00",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:planning:1",
+    "origin": "mock",
+    "phase": "planning",
+    "transcript": [
+     {
+      "agent_id": "D",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+     },
+     {
+      "agent_id": "B",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. D의 발언을 확인했습니다."
+     },
+     {
+      "agent_id": "C",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. B의 발언을 확인했습니다."
+     },
+     {
+      "agent_id": "E",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. C의 발언을 확인했습니다."
+     },
+     {
+      "agent_id": "F",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. E의 발언을 확인했습니다."
+     }
+    ]
+   },
+   {
+    "completed_at": "2026-12-12T16:05:52.545220+00:00",
+    "meeting_id": "c0524ce5c0c84e3e93ba87342dd28e88:r1:intermediate:2",
+    "origin": "mock",
+    "phase": "intermediate",
+    "transcript": [
+     {
+      "agent_id": "D",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 D: 주석·감사의견·경영진 분석 등 설명 문서를 검색하고 원문과 해석의 연결을 보고한다. "
+     },
+     {
+      "agent_id": "B",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 B: 사용자 요구사항을 분석하고 조사 질문·범위·자료·검증 기준을 설계한다. 사람의 승인을 대신하지 않는다. D의 발언을 확인했습니다."
+     },
+     {
+      "agent_id": "C",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 C: 승인된 재무 항목을 SQL로 조회하고 재무비율을 계산하며 수치와 계산 근거를 보고한다. B의 발언을 확인했습니다."
+     },
+     {
+      "agent_id": "E",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. C의 발언을 확인했습니다."
+     },
+     {
+      "agent_id": "F",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "모의 F: 조사 자료와 검증 결과로 출처가 있는 보고서를 작성·편집하고 결론과 한계를 정리한다. E의 발언을 확인했습니다."
+     }
+    ]
+   }
+  ],
+  "note_facts": {},
+  "organization": {
+   "agent_execution": "ai_world_hierarchy",
+   "ai_agent_count": 5,
+   "approval_authority": "human_only",
+   "departments": {
+    "planning": {
+     "leader": "B",
+     "members": [],
+     "name": "계획수립"
+    },
+    "research": {
+     "leader": "C",
+     "members": [
+      "D"
+     ],
+     "name": "재무·문서 조사"
+    },
+    "verification": {
+     "leader": "E",
+     "members": [],
+     "name": "독립 검증"
+    },
+    "writing": {
+     "leader": "F",
+     "members": [],
+     "name": "보고서 작성"
+    }
+   },
+   "engine": "ai_world.aiworld24.organization_engine.OrganizationEngine",
+   "execution": "event_driven",
+   "human_manager": "A",
+   "name": "SAI Research Office",
+   "version": "five_ai_v5"
+  },
+  "plans": {
+   "00838005_2025_consolidated_20260323001543": {
+    "company": "서진시스템",
+    "corp_code": "00838005",
+    "focus": [
+     "서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘."
+    ],
+    "notes": [],
+    "objective": "서진시스템의 2025년 재무 상태를 수익성·재무 안정성·현금흐름·리스크 관점에서 분석 (서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘. 중점)",
+    "scope": "consolidated",
+    "subtopics": [
+     {
+      "account_items": [],
+      "changes": [],
+      "db_items": [
+       "revenue",
+       "operating_profit",
+       "net_income"
+      ],
+      "db_ratios": [
+       "operating_margin",
+       "roe"
+      ],
+      "fixed_questions": false,
+      "id": "profitability",
+      "metrics": [
+       "매출액",
+       "영업이익",
+       "영업이익률",
+       "당기순이익"
+      ],
+      "questions": [
+       "서진시스템의 2025년 연결 기준 매출의 부문별 구성은 어떠한가?",
+       "서진시스템의 2025년 영업이익 변동의 주요 원인은 무엇인가?"
+      ],
+      "title": "수익성"
+     },
+     {
+      "account_items": [],
+      "changes": [],
+      "db_items": [
+       "total_assets",
+       "total_liabilities",
+       "total_equity",
+       "current_assets",
+       "current_liabilities"
+      ],
+      "db_ratios": [
+       "debt_ratio",
+       "current_ratio"
+      ],
+      "fixed_questions": false,
+      "id": "stability",
+      "metrics": [
+       "부채비율",
+       "유동비율",
+       "자본총계",
+       "차입금"
+      ],
+      "questions": [
+       "서진시스템의 2025년 연결재무제표 주석에 공시된 차입금(단기·장기차입금, 사채)의 규모와 만기 구조는 어떠한가?",
+       "서진시스템의 2025년 연결 기준 부채의 주요 구성 항목은 무엇인가?"
+      ],
+      "title": "재무 안정성"
+     },
+     {
+      "account_items": [],
+      "changes": [],
+      "db_items": [
+       "operating_cash_flow",
+       "investing_cash_flow",
+       "financing_cash_flow",
+       "cash_and_equivalents"
+      ],
+      "db_ratios": [],
+      "fixed_questions": false,
+      "id": "cashflow",
+      "metrics": [
+       "영업활동현금흐름",
+       "투자활동현금흐름",
+       "재무활동현금흐름",
+       "현금및현금성자산"
+      ],
+      "questions": [
+       "서진시스템의 2025년 연결 현금흐름표에서 투자활동의 주요 현금 사용처는 무엇인가?",
+       "서진시스템의 2025년 연결 현금흐름표에서 재무활동의 주요 항목(차입·상환·배당)은 무엇인가?"
+      ],
+      "title": "현금흐름"
+     },
+     {
+      "account_items": [],
+      "changes": [],
+      "db_items": [],
+      "db_ratios": [],
+      "fixed_questions": true,
+      "id": "risk",
+      "metrics": [
+       "감사의견",
+       "우발채무",
+       "소송",
+       "지급보증",
+       "담보제공"
+      ],
+      "questions": [
+       "서진시스템의 2025년 연결재무제표 주석에서 우발채무 및 약정사항으로 공시된 소송사건의 건수와 소송가액은 얼마인가?",
+       "서진시스템의 2025년 연결재무제표 주석에 공시된 지급보증과 담보로 제공한 자산의 내용은 무엇인가?",
+       "서진시스템의 2025년 연결 기준 감사의견과 핵심감사사항은 무엇인가?"
+      ],
+      "title": "리스크"
+     }
+    ],
+    "years": [
+     2025
+    ]
+   }
+  },
+  "report": "# SAI Research Office 보고서\n\n요청: 서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘.\n\n> 모의 실행: 실제 기업 분석 결과가 아닙니다.\n\n## 서진시스템 / 2025 / consolidated\n\n# 서진시스템 분석 보고서\n\n> MOCK: 실제 기업 분석이 아닌 합성 흐름 시연입니다.\n\n## profitability\n\n모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다. [00838005_2025_consolidated_20260323001543.S1]\n\n## stability\n\n모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다. [00838005_2025_consolidated_20260323001543.S2]\n\n## cashflow\n\n모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다. [00838005_2025_consolidated_20260323001543.S3]\n\n## risk\n\n모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다. [00838005_2025_consolidated_20260323001543.S4]\n\n### 원문 근거\n- [00838005_2025_consolidated_20260323001543.S1] mock://00838005_2025_consolidated_20260323001543 / profitability\n> 모의 실행용 합성 수익성 근거입니다. 실제 기업 분석 결과가 아닙니다.\n- [00838005_2025_consolidated_20260323001543.S2] mock://00838005_2025_consolidated_20260323001543 / stability\n> 모의 실행용 합성 재무 안정성 근거입니다. 실제 기업 분석 결과가 아닙니다.\n- [00838005_2025_consolidated_20260323001543.S3] mock://00838005_2025_consolidated_20260323001543 / cashflow\n> 모의 실행용 합성 현금흐름 근거입니다. 실제 기업 분석 결과가 아닙니다.\n- [00838005_2025_consolidated_20260323001543.S4] mock://00838005_2025_consolidated_20260323001543 / risk\n> 모의 실행용 합성 리스크 근거입니다. 실제 기업 분석 결과가 아닙니다.\n",
+  "request": {
+   "agent_guard_enabled": true,
+   "agent_models": {
+    "B": "large",
+    "C": "small",
+    "D": "small",
+    "E": "large",
+    "F": "large"
+   },
+   "loop_rounds": 3,
+   "max_department_actions": 80,
+   "max_execution_seconds": 1800,
+   "max_llm_calls": 200,
+   "max_research_rounds": 2,
+   "max_total_tokens": 6000000,
+   "meeting_followups": 4,
+   "mode": "mock",
+   "questions_per_topic": 2,
+   "request": "서진시스템의 2025년 연결 기준 수익성과 재무 상태를 조사해줘.",
+   "required_research_topics": [],
+   "required_verification_items": [],
+   "targets": [
+    {
+     "company": "서진시스템",
+     "corp_code": "00838005",
+     "fiscal_year": 2025,
+     "rcept_no": "20260323001543",
+     "scope": "consolidated"
+    }
+   ]
+  },
+  "research_round": 1,
+  "revision": 1,
+  "run_id": "c0524ce5c0c84e3e93ba87342dd28e88",
+  "status": "awaiting_final_approval",
+  "updated_at": "2026-12-12T16:05:52.569619+00:00",
+  "usage": {
+   "calls": 0,
+   "department_actions": 6,
+   "execution_seconds": 0.125,
+   "input_tokens": 0,
+   "mock_agent_calls": 17,
+   "output_tokens": 0,
+   "total_tokens": 0
+  },
+  "verification": {
+   "details": {
+    "guard_llm": {
+     "evidence_ids": [],
+     "issues": [],
+     "questions": [],
+     "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+    },
+    "mode": "mock",
+    "note": "합성 흐름 검증이며 실제 수치·모델 성능 평가가 아님",
+    "stage": "report"
+   },
+   "issues": []
+  },
+  "verification_history": [
+   {
+    "details": {
+     "guard_llm": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     }
+    },
+    "issues": [],
+    "round": 0,
+    "stage": "plan"
+   },
+   {
+    "details": {
+     "guard_llm": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "mode": "mock",
+     "note": "합성 흐름 검증이며 실제 수치·모델 성능 평가가 아님",
+     "stage": "collection"
+    },
+    "issues": [],
+    "round": 1,
+    "stage": "collection"
+   },
+   {
+    "details": {
+     "guard_llm": {
+      "evidence_ids": [],
+      "issues": [],
+      "questions": [],
+      "speech": "모의 E: 계획·수집 결과·최종 보고서를 독립 검토한다. Python 수치 검사와 LLM 의미 검토를 구분하고 오류를 보고한다. "
+     },
+     "mode": "mock",
+     "note": "합성 흐름 검증이며 실제 수치·모델 성능 평가가 아님",
+     "stage": "report"
+    },
+    "issues": [],
+    "round": 1,
+    "stage": "report"
+   }
+  ]
+ }
+}

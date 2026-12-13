@@ -1,0 +1,100 @@
+/*
+ * JJAIYA Office 디자인 토큰 (다크)
+ * 원본: Figma "JJAIYA Office — Dark Yellow UI" › 변수 컬렉션 "JJAIYA / Dark Tokens", 텍스트 스타일 19개
+ * 내보낸 시각: 2026-12-12T17:38:17.773Z
+ * 이 파일의 값은 Figma에서 그대로 뽑은 값이에요. 바꿀 때는 Figma 변수도 같이 바꿔 주세요.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* 색 · 배경 → 테두리 → 글자 → 강조 → 상태 */
+
+  --color-bg-canvas: #141517;
+  --color-bg-elevated: #292c31;
+  --color-bg-panel: #202226;
+  --color-bg-raised: #33363b;
+  --color-bg-sidebar: #101113;
+
+  --color-border-faint: rgb(255 255 255 / 0.059);
+  --color-border-strong: #50545b;
+  --color-border-subtle: #34373d;
+
+  --color-text-muted: #85878b;
+  --color-text-on-accent: #141517;
+  --color-text-primary: #f4f2e9;
+  --color-text-secondary: #b8b8b1;
+
+  --color-accent-yellow: #f2c94c;
+  --color-accent-yellow-soft: #3b321c;
+  --color-accent-yellow-tint: rgb(242 201 76 / 0.122);
+
+  --color-status-danger: #f07878;
+  --color-status-danger-soft: rgb(240 120 120 / 0.141);
+  --color-status-info: #82aee8;
+  --color-status-info-soft: rgb(130 174 232 / 0.141);
+  --color-status-success: #70c99a;
+  --color-status-success-soft: rgb(112 201 154 / 0.141);
+  --color-status-warning: #e9b949;
+  --color-status-warning-soft: rgb(233 185 73 / 0.141);
+
+  /* 화면 위에 덮는 반투명 막 (Figma에서 변수 없이 쓴 값: 설정 창 뒤) */
+  --color-scrim: rgb(0 0 0 / 0.6);
+
+  /* 간격 · 8px 리듬 */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  /* 모서리 */
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-full: 9999px;
+  /* Figma 화면에서 변수 없이 쓴 모서리 값 */
+  --radius-6: 6px;
+  --radius-10: 10px;
+  --radius-14: 14px;
+  --radius-24: 24px;
+
+  /* 그림자 (설정 창, 에이전트 상세 서랍) */
+  --shadow-overlay: 0 16px 48px rgb(0 0 0 / 0.45);
+
+  /* 레이아웃 */
+  --sidebar-width: 248px;
+  --sidebar-width-collapsed: 68px;
+  --chat-column-width: 440px;
+  --header-height: 64px;
+  --drawer-width: 380px;   /* 03-C 에이전트 상세 서랍 */
+  --modal-width: 520px;    /* 00-C 설정 창 */
+
+  /* 글꼴 · Figma는 Noto Sans KR + Inter(숫자) 기준. Pretendard가 있으면 앞에 두어도 돼요 */
+  --font-sans: "Noto Sans KR", "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  --font-num: Inter, var(--font-sans);
+}
+
+/* 글자 스타일 · Figma 텍스트 스타일과 1:1. 클래스 이름 = .t-{분류}-{크기}-{굵기} */
+.t-display-28-bold { font: 700 28px/38px var(--font-sans); letter-spacing: -0.02em; }  /* Display/28 Bold */
+.t-display-36-bold { font: 700 36px/48px var(--font-sans); letter-spacing: -0.025em; }  /* Display/36 Bold */
+.t-title-22-bold { font: 700 22px/30px var(--font-sans); letter-spacing: -0.02em; }  /* Title/22 Bold */
+.t-title-18-bold { font: 700 18px/26px var(--font-sans); letter-spacing: -0.015em; }  /* Title/18 Bold */
+.t-headline-16-bold { font: 700 16px/24px var(--font-sans); letter-spacing: -0.01em; }  /* Headline/16 Bold */
+.t-body-15-regular { font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; }  /* Body/15 Regular */
+.t-body-15-medium { font: 500 15px/24px var(--font-sans); letter-spacing: -0.01em; }  /* Body/15 Medium */
+.t-body-14-regular { font: 400 14px/22px var(--font-sans); letter-spacing: -0.005em; }  /* Body/14 Regular */
+.t-body-14-medium { font: 500 14px/22px var(--font-sans); letter-spacing: -0.005em; }  /* Body/14 Medium */
+.t-body-14-bold { font: 700 14px/22px var(--font-sans); letter-spacing: -0.005em; }  /* Body/14 Bold */
+.t-label-13-regular { font: 400 13px/20px var(--font-sans); letter-spacing: -0.005em; }  /* Label/13 Regular */
+.t-label-13-medium { font: 500 13px/20px var(--font-sans); letter-spacing: -0.005em; }  /* Label/13 Medium */
+.t-caption-12-regular { font: 400 12px/18px var(--font-sans); letter-spacing: 0; }  /* Caption/12 Regular */
+.t-caption-12-medium { font: 500 12px/18px var(--font-sans); letter-spacing: 0; }  /* Caption/12 Medium */
+.t-caption-11-medium { font: 500 11px/16px var(--font-sans); letter-spacing: 0; }  /* Caption/11 Medium */
+.t-number-24-bold { font: 700 24px/30px var(--font-num); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }  /* Number/24 Bold */
+.t-number-13-medium { font: 500 13px/18px var(--font-num); letter-spacing: 0; font-variant-numeric: tabular-nums; }  /* Number/13 Medium */
+.t-number-12-medium { font: 500 12px/16px var(--font-num); letter-spacing: 0; font-variant-numeric: tabular-nums; }  /* Number/12 Medium */
+.t-number-11-semibold { font: 600 11px/14px var(--font-num); letter-spacing: 0; font-variant-numeric: tabular-nums; }  /* Number/11 Semi Bold */

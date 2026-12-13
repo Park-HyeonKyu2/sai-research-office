@@ -1,0 +1,20 @@
+{
+ "request": "일양약품의 2025년 말 연결 유동비율과 부채비율이 전년보다 오른 이유를 회사는 각각 무엇이라고 설명하며, 연결재무상태표의 장기차입금은 얼마에서 얼마로 늘었나? 이 질문에 답하는 데 필요한 재무 안정성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "일양약품",
+   "corp_code": "00146454",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260318000595"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

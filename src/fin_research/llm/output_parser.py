@@ -43,6 +43,26 @@ class OutputParseError(ValueError):
         self.raw = raw
 
 
+class GenerationOutputError(OutputParseError):
+    """출력 소진·추론 전용·차단·빈 응답은 JSON 문법 오류와 구분한다."""
+    def __init__(self, diagnostics, raw=''):
+        self.diagnostics = diagnostics
+        reasons = {'output_limit':'추론·답변 출력 상한 소진','reasoning_only':'추론 토큰만 사용하고 답변하지 않음',
+                   'empty_response':'최종 답변이 비어 있음','blocked':'공급자 안전·거절 정책으로 응답 차단'}
+        super().__init__(reasons[diagnostics['reason']] +
+            f" (종료={diagnostics['finish_reason'] or '미제공'}, 출력={diagnostics['output_tokens']}, 추론={diagnostics['reasoning_tokens']})",raw)
+
+
+def require_complete(response):
+    """잘린 JSON이 우연히 파싱돼도 완료된 검토로 승인하지 않는다."""
+    from .generation_policy import response_diagnostics
+    diagnostics = response_diagnostics(response)
+    if diagnostics['reason']!='ok':
+        from .client import message_text
+        raise GenerationOutputError(diagnostics,message_text(response))
+    return response
+
+
 def _preview(text: str) -> str:
     flat = " ".join(text.split())
     return flat[:_PREVIEW_LEN] + ("…" if len(flat) > _PREVIEW_LEN else "")
@@ -80,8 +100,12 @@ def extract_json(text: str) -> dict | list:
     try:
         return json.loads(candidate[start : end + 1])
     except json.JSONDecodeError as e:
+        # 앞부분만 보여 주면 모델이 어디를 고칠지 몰라 같은 실수를 반복한다.
+        broken = " ".join(f"{e.doc[max(0, e.pos - 40):e.pos]}▶{e.doc[e.pos:e.pos + 40]}".split())
         raise OutputParseError(
-            f"JSON 문법 오류 ({e.msg}, {e.lineno}행 {e.colno}열): {_preview(text)}", text
+            f"JSON 문법 오류 ({e.msg}, {e.lineno}행 {e.colno}열): {_preview(text)}\n"
+            f"깨진 위치(▶): {broken}\n"
+            '문자열 안의 큰따옴표(")는 작은따옴표(\')로 바꾸거나 \\"로 써야 합니다.', text
         ) from e
 
 
@@ -93,6 +117,7 @@ def parse_output(text: str, schema: type[T]) -> T:
     except ValidationError as e:
         items = [
             f"{'.'.join(str(p) for p in err['loc']) or '(최상위)'}: {err['msg']}"
+            + (f" (지금 {len(err['input'])}자)" if err['type'] == 'string_too_long' and isinstance(err.get('input'), str) else '')
             for err in e.errors()[:_MAX_ERROR_ITEMS]
         ]
         more = e.error_count() - len(items)
@@ -109,12 +134,21 @@ def format_instructions(schema: type[BaseModel]) -> str:
     schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=False, indent=2)
     return (
         "아래 JSON 스키마를 따르는 JSON 객체 하나만 출력하세요.\n"
-        "인사말·설명·코드 블록 없이 JSON만 출력합니다.\n\n"
+        "인사말·설명·코드 블록 없이 JSON만 출력합니다.\n"
+        "문자열 값 안에서 인용할 때는 작은따옴표(')를 씁니다. "
+        '원문을 글자 그대로 옮기는 값의 큰따옴표(")는 \\"로 씁니다.\n\n'
         f"{schema_json}"
     )
 
 
 def _retry_message(error: OutputParseError) -> str:
+    if "at most" in str(error) and "characters" in str(error):
+        # 길이 초과에 '같은 내용'을 요구하면 모델이 같은 길이로 다시 쓴다.
+        return (
+            f"이전 응답을 처리하지 못했습니다.\n오류: {error}\n"
+            "길이 제한을 넘은 필드는 핵심만 남겨 제한보다 충분히 짧게 줄이고, "
+            "스키마에 맞는 JSON 객체 하나로만 다시 출력하세요."
+        )
     return (
         f"이전 응답을 처리하지 못했습니다.\n오류: {error}\n"
         "같은 내용을 스키마에 맞는 JSON 객체 하나로만 다시 출력하세요."
@@ -142,18 +176,23 @@ def invoke_structured(
 
     messages: 문자열(사용자 메시지 하나) 또는 메시지 리스트. 원본 리스트는 수정하지 않는다.
     """
-    msgs = _prepare_messages(messages, schema)
+    original = _prepare_messages(messages, schema)
+    msgs = list(original)
 
     attempts = max_retries + 1
     last_error: OutputParseError | None = None
     for _ in range(attempts):
-        raw = str(llm.invoke(msgs).text)
+        response = require_complete(llm.invoke(msgs))
+        raw = str(response.text)
         try:
             return parse_output(raw, schema)
         except OutputParseError as e:
+            if (getattr(response,'response_metadata',{}) or {}).get('generation_policy',{}).get('recovery'):
+                raise e  # 생성 복구까지 사용한 응답을 다시 같은 모델로 무한 교정하지 않는다.
             _notify_parse_failure(schema, _ + 1, _ + 1 < attempts)
             last_error = e
-            msgs += [AIMessage(raw), HumanMessage(_retry_message(e))]
+            # 실패 이력 전체 대신 최신 응답·오류만 전달해 입력 예약의 누적 증가를 막는다.
+            msgs = original + [AIMessage(raw), HumanMessage(_retry_message(e))]
 
     assert last_error is not None
     raise OutputParseError(f"{attempts}회 시도 후 실패 — {last_error}", last_error.raw) from last_error
@@ -166,18 +205,23 @@ async def ainvoke_structured(
     max_retries: int = 2,
 ) -> T:
     """invoke_structured의 async 버전. async 노드에서 이벤트 루프를 막지 않는다."""
-    msgs = _prepare_messages(messages, schema)
+    original = _prepare_messages(messages, schema)
+    msgs = list(original)
 
     attempts = max_retries + 1
     last_error: OutputParseError | None = None
     for _ in range(attempts):
-        raw = str((await llm.ainvoke(msgs)).text)
+        response = require_complete(await llm.ainvoke(msgs))
+        raw = str(response.text)
         try:
             return parse_output(raw, schema)
         except OutputParseError as e:
+            if (getattr(response,'response_metadata',{}) or {}).get('generation_policy',{}).get('recovery'):
+                raise e
             _notify_parse_failure(schema, _ + 1, _ + 1 < attempts)
             last_error = e
-            msgs += [AIMessage(raw), HumanMessage(_retry_message(e))]
+            # 원래 요청·스키마는 유지하고 최신 실패만 교정한다.
+            msgs = original + [AIMessage(raw), HumanMessage(_retry_message(e))]
 
     assert last_error is not None
     raise OutputParseError(f"{attempts}회 시도 후 실패 — {last_error}", last_error.raw) from last_error

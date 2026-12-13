@@ -6,10 +6,16 @@ from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, Response
 
-from .models import Decision, HumanContribution, OfficeRequest
+from .models import Contract, Decision, HumanContribution, OfficeRequest
+from pydantic import Field
 from .organization import ROOT
 from .service import OfficeService
 from .store import Conflict, RunStore
+
+
+class TargetPrompt(Contract):
+    """미리보기에는 목적만 받고, 모델 호출 없이 대상 정보를 확인한다."""
+    request: str = Field(max_length=8000)
 
 
 def create_app(root: str | Path | None = None, *, allow_live: bool = False, service=None) -> FastAPI:
@@ -17,6 +23,7 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
     app = FastAPI(title='SAI Research Office', version='0.1.0')
     service = service or OfficeService(RunStore(root or ROOT / 'data/office'), allow_live=allow_live)
     app.state.office = service
+    service.store.recover_stale_runs()
 
     @app.exception_handler(Conflict)
     async def conflict_handler(request, exc):
@@ -50,6 +57,20 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
     def list_runs():
         """서버 재시작 후 저장된 실행 목록을 다시 조회한다."""
         return service.store.list_runs()
+
+    @app.post('/api/office/targets/resolve')
+    def resolve_targets(body: TargetPrompt):
+        """조사 목적을 등록된 기업·공시 설정과 대조한다. 실행이나 외부 API 호출은 하지 않는다."""
+        from .target_resolution import resolve_prompt_targets
+        try:
+            targets=resolve_prompt_targets(body.request)
+        except ValueError as exc:
+            # 확정은 못 해도 조건 화면을 채울 후보는 준다(등록된 기업 + 요청에 없던 연도·기준은 가정). 사람이 확인한다.
+            from .target_prefill import suggest_prompt_targets
+            suggestions, assumed = suggest_prompt_targets(body.request)
+            return {'status':'needs_input','targets':[],'message':str(exc),'suggestions':suggestions,'assumed':assumed}
+        return {'status':'ready','targets':[t.model_dump() for t in targets],
+                'message':'등록된 공시 설정으로 분석 대상을 찾았습니다. 계획 승인 시 대상을 확인하세요.'}
 
     @app.post('/api/office/runs', status_code=201)
     async def create(body: OfficeRequest, background: BackgroundTasks):
@@ -92,6 +113,41 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
                 pass
         background.add_task(work)
         return {'run_id': run_id, 'accepted': True}
+
+    @app.post('/api/office/runs/{run_id}/resume', status_code=202)
+    def resume(run_id: str, background: BackgroundTasks):
+        """같은 실행 ID에서 마지막 저장된 미완료 작업을 재개한다."""
+        run = service.store.get(run_id)
+        if run.status not in ('interrupted', 'action_required'):
+            raise Conflict('이어하기 가능한 중단 실행이 아닙니다.')
+        if run.request.mode == 'live' and not service.allow_live:
+            raise Conflict('실제 실행 이어하기는 --allow-live로 실행한 서버에서 진행하세요.')
+        # 요청 접수는 실행 잠금 밖이므로 읽어 온 옛 상태를 체크포인트로 덮어쓰지 않는다.
+        service.store.event(run.run_id, 'resume_requested', revision=run.revision,
+                            stage=run.current_stage, task=run.current_task)
+        async def work():
+            try:
+                await service.advance(run_id)
+            except Conflict:
+                pass
+        background.add_task(work)
+        return {'run_id': run_id, 'accepted': True, 'resume': True}
+
+    @app.get('/api/office/runs/{run_id}/report.pdf')
+    def report_pdf(run_id: str, final: bool = False):
+        """저장된 Markdown 보고서를 A4 PDF로 바꿔 내려준다. Markdown 원본은 실행 폴더에 저장만 한다."""
+        run = service.store.get(run_id)
+        if not run.report or (final and run.status != 'completed'):
+            raise HTTPException(409, '요청한 초안 또는 최종 승인 보고서가 아직 없습니다.')
+        from fin_research import report_pdf as pdf  # Markdown → HTML → Chrome 헤드리스 인쇄
+        target = service.store.root / run.run_id / ('report.pdf' if final else f'draft_r{run.revision}.pdf')
+        company = (run.request.targets[0].company if run.request.targets else '') or ''
+        try:
+            pdf.markdown_to_pdf(run.report, target, title=(company + ' 재무 분석 보고서').strip())
+        except pdf.PdfExportError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return Response(target.read_bytes(), media_type='application/pdf',
+                        headers={'Content-Disposition': f'attachment; filename="office_{run_id}_{"final" if final else "draft"}.pdf"'})
 
     @app.get('/api/office/runs/{run_id}/report')
     def report(run_id: str, final: bool = False):
