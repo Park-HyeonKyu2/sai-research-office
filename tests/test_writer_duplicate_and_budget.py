@@ -157,3 +157,25 @@ def test_a_citation_right_after_the_period_ends_the_sentence():
     result = insert_before_gaps(TIGHT, FX)
     assert result.startswith("영업활동현금흐름은")
     assert f"[S23]입니다.[S23] {FX} 전체 만기 일정은" in result
+
+
+# 서진시스템 실행 a34cc72a: 작성 AI 본문이 검사에 두 번 걸려 대체 문장을 쓰자, 조사 답변의 숫자 목록·계산 근거 줄과
+# 질문마다 붙은 안내 문장이 그대로 보고서에 실렸다.
+def test_fallback_keeps_explanations_and_one_pending_note():
+    from types import SimpleNamespace
+    from fin_research.research.nodes.writer import fallback_text
+    pending = "위 설명은 확인된 범위만 담았으며 일부 항목은 확인하지 못했습니다."
+    first = SimpleNamespace(summary="\n".join([
+        "영업활동현금흐름: -39,756,707,314원 [S23]",
+        "투자활동현금흐름 증감액: 약 -93787196154원 [S25] [S26]",
+        "계산 근거: [S31]",
+        "영업활동 순현금흐름은 39,756,707,314원 유출로 전기보다 유출 규모가 줄었습니다 [S114].",
+        pending]))
+    second = SimpleNamespace(summary="\n".join([
+        "단기대여금의 증가에 따른 현금 유출은 38,100,000,000원입니다 [S115].", pending]))
+    assert fallback_text([first, second]) == (
+        "영업활동 순현금흐름은 39,756,707,314원 유출로 전기보다 유출 규모가 줄었습니다 [S114].\n\n"
+        "단기대여금의 증가에 따른 현금 유출은 38,100,000,000원입니다 [S115].\n\n" + pending)
+    # 설명 없이 숫자만 있으면 기존처럼 조사 답변을 그대로 쓴다
+    only_numbers = SimpleNamespace(summary="영업활동현금흐름: -39,756,707,314원 [S23]")
+    assert fallback_text([only_numbers]) == only_numbers.summary

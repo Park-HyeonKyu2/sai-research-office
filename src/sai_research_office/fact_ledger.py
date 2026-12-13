@@ -129,7 +129,9 @@ def expand_fact_references(text, facts):
         if fact is None:return match[0]
         unit=match[2] or ''  # 값에 단위가 이미 붙으므로 작성 AI가 덧붙인 같은 단위는 버린다.
         return render_fact(fact)+('' if unit==fact['unit'] else unit)
-    return re.sub(r'\[\[FACT:([^\]]+)\]\](원|%)?',replace,text)
+    # 괄호 안에 쓴 토큰은 닫는 괄호를 하나만 쓰기도 한다('([[FACT:ID])'). 검증된 ID일 때만 바꾸고,
+    # 없는 ID는 원문 그대로 남겨 출력 검사가 차단하게 한다.
+    return re.sub(r'\[\[FACT:([^\]]+)\]\]?(원|%)?',replace,text)
 
 
 # 차입약정의 부채비율 유지 조건. 예: "부채비율 200% 이하 유지"
