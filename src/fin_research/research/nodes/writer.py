@@ -36,7 +36,9 @@ READER_CONCLUSION_MAX_SENTENCES = 5  # 사람이 읽는 보고서의 결론은 �
 UNWRITTEN = "근거와 맞는 문장을 만들지 못해 이 항목은 비워 둡니다."
 TRUNCATED_MARK = " [[잘림]]"  # 출력 한도에 걸려 끊긴 답. 검사에서 걸러 다시 쓰게 한다.
 # 조사 과정의 내부 기록이라 보고서의 '확인하지 못한 내용'에 싣지 않는다.
-_INTERNAL_NOTE = re.compile(r"^(조사 종료 이유:|본 답변은|미해결 질문:)|확인용\)?\.?$|DB 대조값")
+_INTERNAL_NOTE = re.compile(r"^(조사 종료 이유:|본 답변은|미해결 질문:)|확인용\)?\.?$|DB 대조값|\[예산 초과\]")
+_BUDGET_NOTE = re.compile(r"\[예산 초과\]")
+BUDGET_SKIPPED = "조사 예산 안에서 이 항목을 조사하지 못했습니다"
 # 일부 모델이 본문 대신 회의 발언 형식으로 답할 때 붙이는 자기소개
 _SELF_INTRO = re.compile(r"^\s*[A-F]\s*(?:\([^)]*\))?\s*(?:의견)?입니다\.\s*(?:[^.]*?(?:작성합니다|작성하였습니다|작성했습니다)\.\s*)?")
 
@@ -147,10 +149,34 @@ def section_source(findings:list[Finding], max_quote_chars:int|None=None)-> str:
 def insufficient_text(findings: list[Finding])->str:
     """근거가 없는 섹션: LLM을 부르지 않고 코드가 쓴다."""
 
-    notes=[note for f in findings for note in f.limitations][:2]
+    limitations=[note for f in findings for note in f.limitations]
+    # 예산 메모는 내부 기록이라 그대로 싣지 않고 사람이 읽을 문장으로 바꾼다
+    notes=list(dict.fromkeys(BUDGET_SKIPPED if _BUDGET_NOTE.search(note) else note for note in limitations))[:2]
 
     detail=f" ({'; '.join(notes)})" if notes else ""
     return f"확보한 공시 근거로 이 항목을 확인하지 못했습니다.{detail}"
+
+def new_sentences(added: str, existing: str) -> str:
+    """보강 답에서 이미 쓴 글과 겹치는 문장을 뺀다.
+
+    모델이 이어 쓸 문장 대신 절 전체를 다시 쓰는 일이 있어, 숫자가 모두 이미 실린 문장과
+    같은 문장은 버리고 새 숫자·새 내용이 있는 문장만 남긴다.
+    """
+    have_numbers, have_text = numbers_in(existing), re.sub(r"\[[^\]]*\]|\s+", "", existing)
+    kept = []
+    # 문장 끝: 한글이나 출처 표시('[S66]') 바로 뒤의 마침표
+    ends = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$)")
+    for sentence in (part.strip() for part in ends.sub(lambda m: m.group() + "\n", added).split("\n")):
+        if not sentence:
+            continue
+        numbers = numbers_in(re.sub(r"\[S\d+(?:,\s*S\d+)*\]|\bS\d+\b", "", sentence))
+        if numbers and numbers <= have_numbers:
+            continue
+        if not numbers and re.sub(r"\[[^\]]*\]|\s+", "", sentence) in have_text:
+            continue
+        kept.append(sentence)
+    return " ".join(kept)
+
 
 def conclusion_fallback(done_titles: list[str], missing_titles: list[str]) -> str:
     """결론 검사 실패 시 코드가 쓰는 숫자 없는 결론."""
@@ -436,9 +462,10 @@ async def writer_node(state:ResearchState,config:RunnableConfig)->Command[Litera
         if any(f.status == "partial" for f in findings):
             text = "부분 확인된 결과입니다.\n\n" + text
         if notes and not reader:
-            text += "\n\n확인하지 못한 내용:\n" + "\n".join(f"- {note}" for note in notes)
+            gap_lists[section.title] = "\n\n확인하지 못한 내용:\n" + "\n".join(f"- {note}" for note in notes)
         return section.title, text, warning
 
+    gap_lists: dict[str, str] = {}
     for title, text, warning in await asyncio.gather(*(body_section(s) for s in body)):
         written[title] = text
         if warning:
@@ -511,14 +538,19 @@ async def writer_node(state:ResearchState,config:RunnableConfig)->Command[Litera
         else:
             added, warning = await write_checked(
                 llm, system, title,
-                f"[이미 쓴 글]\n{written[title]}\n\n[빠진 조사 내용]\n{memo}",
+                f"[이미 쓴 글]\n{written[title]}\n\n[빠진 조사 내용] 조사에서 근거를 확인했는데 위 글에 없습니다. "
+                f"이 내용을 위 글에 이어 붙일 새 문장으로만 쓰세요. 이미 쓴 문장은 다시 쓰지 않습니다.\n{memo}",
                 set(section.evidence_ids), fallback, brief.company, years,
                 fact_ledger=[], section_cache=section_cache,
                 cache_dependencies=[cache_context, memo, 'confirmed_note_coverage'])
-        if added and added not in written[title]:
+        added = new_sentences(added or "", written[title])
+        if added:
             written[title] += f" {added}"
         if warning:
             warnings.append(warning)
+
+    for title, gap_list in gap_lists.items():
+        written[title] += gap_list
 
     # ② 요약·결론: 검사를 통과한 섹션 문장만 입력으로
     done = [s for s in body if s.evidence_ids]
