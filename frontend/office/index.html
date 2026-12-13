@@ -608,6 +608,10 @@
     .condition-alert:has(.condition-feedback.is-success) { color: var(--color-status-success); background: var(--color-status-success-soft); }
     .condition-alert:has(.condition-feedback.is-success) .when-error { display: none; }
     .condition-alert:has(.condition-feedback.is-success) .when-success { display: inline; }
+    .condition-alert .when-info { display: none; }
+    .condition-alert:has(.condition-feedback.is-info) { color: var(--color-status-info); background: var(--color-status-info-soft); }
+    .condition-alert:has(.condition-feedback.is-info) .when-error { display: none; }
+    .condition-alert:has(.condition-feedback.is-info) .when-info { display: inline; }
     .start-analysis:disabled { cursor: wait; }
 
     /* ===== 00-C 설정 창: 520px, r24, pad 24, gap 24, 뒤에 scrim ===== */
@@ -1264,7 +1268,7 @@
               </div>
             </div>
             <p class="condition-note t-caption-12-regular"><span class="icon icon-16" data-icon="shield-check"></span><span>입력한 기업과 공시 정보로 분석 계획을 요청해요.<br>계획은 사람이 확인하고 승인한 뒤 실행돼요.</span></p>
-            <div class="banner banner-danger condition-alert" id="condition-alert"><span class="icon" data-icon="alert"></span><div class="banner-copy"><p class="banner-title"><span class="when-error">입력값을 확인해 주세요</span><span class="when-success">요청을 보냈어요</span></p><p class="banner-body condition-feedback" id="condition-feedback" role="alert" aria-live="assertive"></p></div></div>
+            <div class="banner banner-danger condition-alert" id="condition-alert"><span class="icon" data-icon="alert"></span><div class="banner-copy"><p class="banner-title"><span class="when-error">입력값을 확인해 주세요</span><span class="when-success">요청을 보냈어요</span><span class="when-info">요청에서 찾은 값을 채웠어요</span></p><p class="banner-body condition-feedback" id="condition-feedback" role="alert" aria-live="assertive"></p></div></div>
             <button class="btn btn-primary btn-block start-analysis" id="start-analysis" type="submit">조건 확정하고 분석 시작</button>
           </form>
         </div>

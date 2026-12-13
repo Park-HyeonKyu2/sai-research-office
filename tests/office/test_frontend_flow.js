@@ -18,8 +18,8 @@ class Element {
     this.listeners = {};
     this.classes = new Set();
     this.classList = {
-      add: name => this.classes.add(name),
-      remove: name => this.classes.delete(name),
+      add: (...names) => names.forEach(name => this.classes.add(name)),
+      remove: (...names) => names.forEach(name => this.classes.delete(name)),
       toggle: (name, force) => {
         if (force === undefined ? !this.classes.has(name) : force) this.classes.add(name);
         else this.classes.delete(name);
@@ -2205,6 +2205,62 @@ test('conditions screen fills targets from the request, ignores late answers, an
   await settle();
   assert.equal(element('company').value, '직접 입력', 'a manual edit is not overwritten');
   assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0, 'filling conditions never creates a run');
+});
+
+test('a new request replaces the 서진시스템 example conditions with the company the person typed', async () => {
+  const requests = [];
+  const resolveTargets = request => {
+    requests.push(request);
+    const body = request.includes('주성엔지니어링')
+      ? {status: 'needs_input', targets: [], message: '요청에 분석 연도가 없습니다.', assumed: ['fiscal_year', 'scope'],
+        suggestions: [{company: '주성엔지니어링', corp_code: '00252135', fiscal_year: 2025, rcept_no: '20260318000323'}]}
+      : {status: 'needs_input', targets: [], message: '등록된 기업을 찾지 못했습니다.', suggestions: []};
+    return {ok: true, status: 200, json: async () => body};
+  };
+  const {element, quickCards, scopes, calls} = loadOfficeApp({resolveTargets});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  await settle();
+
+  // 예시 카드 문장을 그대로 쓰면 예시 조건을 쓰고 다시 찾지 않는다.
+  quickCards[0].listeners.click();
+  element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  assert.equal(element('company').value, '서진시스템');
+  assert.deepEqual(requests, []);
+
+  // 예시를 쓴 뒤 다른 기업을 입력하면 예시 조건을 버리고 입력한 기업으로 채운다.
+  element('back-to-chat').listeners.click();
+  element('request-input').value = '주성엔지니어링';
+  element('composer').listeners.submit({preventDefault() {}});
+  assert.equal(element('company').value, '', 'the old example company is cleared right away');
+  await settle();
+  assert.deepEqual(requests, ['주성엔지니어링']);
+  assert.equal(element('company').value, '주성엔지니어링');
+  assert.equal(element('corp-code').value, '00252135');
+  assert.equal(element('rcept-no').value, '20260318000323');
+  assert.equal(element('fiscal-year').value, '2025');
+  assert.equal(scopes[0].attributes['aria-pressed'], 'true', 'scope falls back to the default setting');
+  assert.match(element('condition-feedback').textContent, /연도와 기준이 없어 2025년 · 연결 기준으로 채웠어요/);
+  assert.ok(element('condition-feedback').classes.has('is-info'), 'an auto-filled value is a note, not an input error');
+
+  // 같은 요청으로 돌아오면 사람이 고친 값을 지키고 다시 찾지 않는다.
+  element('company').value = '주성엔지니어링(수정)';
+  element('company').listeners.input();
+  element('back-to-chat').listeners.click();
+  element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  assert.equal(element('company').value, '주성엔지니어링(수정)');
+  assert.equal(requests.length, 1);
+
+  // 등록되지 않은 기업이면 이전 기업을 남기지 않고 서버 안내를 보여 준다.
+  element('back-to-chat').listeners.click();
+  element('request-input').value = '없는기업 분석';
+  element('composer').listeners.submit({preventDefault() {}});
+  await settle();
+  assert.equal(element('company').value, '');
+  assert.equal(element('condition-feedback').textContent, '등록된 기업을 찾지 못했습니다.');
+  assert.ok(!element('condition-feedback').classes.has('is-info'), 'a company that was not found asks the person to check the input');
+  assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0);
 });
 
 test('opening a run never adds run_id to the address and a deep link is cleaned after it opens', async () => {

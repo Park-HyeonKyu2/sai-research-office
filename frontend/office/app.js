@@ -199,15 +199,22 @@ function openConditions() {
     return;
   }
   $('prompt-summary').value = request;
-  $('condition-feedback').textContent = '';
+  setConditionNotice('');
   clearConditionErrors();
+  // 조건 칸은 지금 요청 문장에서 나와야 한다. 요청이 바뀌었으면(예: 서진시스템 예시 뒤에 주성엔지니어링 입력)
+  // 이전 조건을 지우고 새 요청으로 다시 찾는다. 요청이 같으면 사람이 고친 값을 그대로 둔다.
+  const requestChanged = request !== conditionsRequest;
+  if (requestChanged) {
+    applyConditionPreset(null);
+    conditionsRequest = request;
+  }
   $('conditions-time').textContent = formatClockTime();
   $('conditions-title').textContent = $('company').value.trim()
     ? '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.'
     : '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n아래 항목을 채워 주세요.';
   setScreen('conditions');
-  // 미리 채운 조건이 없을 때만 요청 문장에서 분석 대상을 찾는다. 이미 채운 값이 있으면 진행 중인 조회 응답도 버린다.
-  if (!$('company').value.trim()) void resolveConditionTargets(request);
+  // 같은 요청으로 돌아왔어도 아직 아무 값도 없고 사람이 손대지 않았으면(찾는 도중 뒤로 갔다 온 경우) 다시 찾는다.
+  if (requestChanged || (!$('company').value.trim() && !conditionsTouched)) void resolveConditionTargets(request);
   else targetResolveVersion += 1;
   const presetTitle = targetTitle({company: $('company').value.trim(), fiscal_year: $('fiscal-year').value.trim(), scope: selectedScope});
   if (presetTitle) $('topbar-title').textContent = presetTitle;
@@ -218,11 +225,13 @@ function openConditions() {
 // 늦게 도착한 이전 요청의 응답, 그리고 사람이 이미 고치기 시작한 조건은 덮어쓰지 않는다.
 let targetResolveVersion = 0;
 let conditionsTouched = false;
+// 지금 조건 칸이 어떤 요청 문장에서 나왔는지(예시 카드·자동 찾기·다시 시작). 요청이 바뀌면 다시 찾는다.
+let conditionsRequest = '';
 
 async function resolveConditionTargets(prompt) {
   const version = ++targetResolveVersion;
   conditionsTouched = false;
-  $('condition-feedback').textContent = '요청에서 분석 대상을 찾고 있어요.';
+  setConditionNotice('요청에서 분석 대상을 찾고 있어요.', 'info');
   let result;
   try {
     const response = await fetch('/api/office/targets/resolve', {
@@ -231,7 +240,7 @@ async function resolveConditionTargets(prompt) {
     result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(apiErrorMessage(result, '분석 대상을 찾지 못했어요.'));
   } catch {
-    if (version === targetResolveVersion && !conditionsTouched) $('condition-feedback').textContent = '분석 대상을 자동으로 찾지 못했어요. 직접 입력해 주세요.';
+    if (version === targetResolveVersion && !conditionsTouched) setConditionNotice('분석 대상을 자동으로 찾지 못했어요. 직접 입력해 주세요.');
     return null;
   }
   if (version !== targetResolveVersion || conditionsTouched || $('prompt-summary').value.trim() !== prompt) return null;
@@ -239,13 +248,32 @@ async function resolveConditionTargets(prompt) {
   if (result?.status === 'ready' && targets.length) {
     applyConditionPreset(targets[0]);
     $('conditions-title').textContent = '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.';
-    $('condition-feedback').textContent = targets.length > 1
+    setConditionNotice(targets.length > 1
       ? '요청에서 기업 ' + targets.length + '곳을 찾았어요. 이 화면은 한 번에 한 곳만 분석해서 첫 번째 기업을 채워 두었어요.'
-      : '등록된 공시 설정에서 찾은 값이에요. 확인한 뒤 시작해 주세요.';
+      : '등록된 공시 설정에서 찾은 값이에요. 확인한 뒤 시작해 주세요.', 'info');
+  } else if (result?.status === 'needs_input' && Array.isArray(result.suggestions) && result.suggestions.length) {
+    // 확정은 못 했지만 등록된 기업을 찾았다. 요청에 없던 연도·기준은 가정해서 채우고, 사람이 확인하게 알린다.
+    const suggestion = result.suggestions[0];
+    applyConditionPreset(suggestion);
+    const assumed = Array.isArray(result.assumed) ? result.assumed : [];
+    const scopeLabel = selectedScope === 'separate' ? '별도' : '연결';
+    const filled = assumed.includes('fiscal_year') && assumed.includes('scope') ? '요청에 연도와 기준이 없어 ' + suggestion.fiscal_year + '년 · ' + scopeLabel + ' 기준으로 채웠어요.'
+      : assumed.includes('fiscal_year') ? '요청에 연도가 없어 ' + suggestion.fiscal_year + '년으로 채웠어요.'
+      : assumed.includes('scope') ? '요청에 기준이 없어 ' + scopeLabel + ' 기준으로 채웠어요.' : result.message || '';
+    const others = result.suggestions.length > 1 ? ' 기업 ' + result.suggestions.length + '곳 중 첫 번째 기업을 채웠어요.' : '';
+    $('conditions-title').textContent = '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.';
+    setConditionNotice(filled + others + (suggestion.rcept_no ? ' 맞는지 확인해 주세요.' : ' 공시 접수번호는 직접 입력해 주세요.'), 'info');
   } else {
-    $('condition-feedback').textContent = result?.status === 'needs_input' && result.message ? result.message : '';
+    setConditionNotice(result?.status === 'needs_input' && result.message ? result.message : '');
   }
   return result;
+}
+
+// 조건 화면 안내. 'info'는 요청에서 찾아 채운 값 안내(파란색), 없으면 확인 요청(빨간색)으로 보인다.
+function setConditionNotice(text, tone = '') {
+  conditionFeedback.classList.remove('is-success', 'is-info');
+  if (tone === 'info' && text) conditionFeedback.classList.add('is-info');
+  conditionFeedback.textContent = text;
 }
 
 function selectYearOption(button, year = '') {
@@ -307,7 +335,7 @@ function apiErrorMessage(value, fallback) {
 async function createAnalysis(event) {
   event.preventDefault();
   if (creatingRun) return;
-  conditionFeedback.classList.remove('is-success');
+  conditionFeedback.classList.remove('is-success', 'is-info');
   const target = conditionValues();
   const invalid = validateConditions(target);
   clearConditionErrors();
@@ -362,6 +390,7 @@ function startNewChat() {
   activityFilter = 'all';
   if (pollTimer) clearTimeout(pollTimer);
   try { window.history?.replaceState({}, '', window.location.pathname || '/'); } catch {}
+  conditionsRequest = '';
   requestInput.value = '';
   $('prompt-summary').value = '';
   $('condition-form').reset();
@@ -371,7 +400,7 @@ function startNewChat() {
   selectedScope = appSettings.scope;
   document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.scope === selectedScope)));
   conditionFeedback.textContent = '';
-  conditionFeedback.classList.remove('is-success');
+  conditionFeedback.classList.remove('is-success', 'is-info');
   feedback.textContent = '';
   submittedPayload = '';
   createdRunId = '';
@@ -494,6 +523,7 @@ document.querySelectorAll('.quick-card').forEach(card => {
     const preset = quickRequestPresets[card.dataset.requestId] || null;
     requestInput.value = preset ? preset.request : card.dataset.request || '';
     applyConditionPreset(preset);
+    conditionsRequest = preset ? requestInput.value.trim() : '';
     requestInput.focus();
     showMessage('요청 문구를 입력창에 채웠습니다.');
   });
@@ -3243,6 +3273,7 @@ $('recovery-restart').addEventListener('click', () => {
   startNewChat();
   requestInput.value = run.request?.request || '';
   applyConditionPreset({company: target.company, corp_code: target.corp_code, fiscal_year: target.fiscal_year, scope: target.scope, rcept_no: target.rcept_no});
+  conditionsRequest = requestInput.value.trim();
   openConditions();
 });
 $('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));

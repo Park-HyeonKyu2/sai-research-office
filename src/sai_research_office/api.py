@@ -65,7 +65,10 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
         try:
             targets=resolve_prompt_targets(body.request)
         except ValueError as exc:
-            return {'status':'needs_input','targets':[],'message':str(exc)}
+            # 확정은 못 해도 조건 화면을 채울 후보는 준다(등록된 기업 + 요청에 없던 연도·기준은 가정). 사람이 확인한다.
+            from .target_prefill import suggest_prompt_targets
+            suggestions, assumed = suggest_prompt_targets(body.request)
+            return {'status':'needs_input','targets':[],'message':str(exc),'suggestions':suggestions,'assumed':assumed}
         return {'status':'ready','targets':[t.model_dump() for t in targets],
                 'message':'등록된 공시 설정으로 분석 대상을 찾았습니다. 계획 승인 시 대상을 확인하세요.'}
 

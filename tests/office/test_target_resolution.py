@@ -72,3 +72,23 @@ def test_multi_company_auto_selection_keeps_budget_and_human_plan_approval(tmp_p
 
 # 화면 쪽 검사(늦게 온 이전 응답 무시, 사람이 고친 조건 유지)는 새 화면 기준으로
 # tests/office/test_frontend_flow.js의 "conditions screen fills targets from the request" 테스트로 옮겼다.
+
+
+def test_needs_input_still_suggests_the_registered_company_the_person_typed(tmp_path):
+    # 연도나 연결·별도가 빠져 확정은 못 해도, 조건 화면은 다른 기업이 아니라 입력한 기업으로 채운다.
+    service=OfficeService(RunStore(tmp_path))
+    with TestClient(create_app(service=service)) as client:
+        result=client.post('/api/office/targets/resolve',json={'request':'주성엔지니어링'}).json()
+        assert result['status']=='needs_input' and result['targets']==[]
+        assert result['suggestions']==[{'company':'주성엔지니어링','corp_code':'00252135','fiscal_year':2025,'rcept_no':'20260318000323'}]
+        assert result['assumed']==['fiscal_year','scope']
+        result=client.post('/api/office/targets/resolve',json={'request':'주성엔지니어링 2025년 별도 말고 연결로'}).json()
+        assert result['status']=='needs_input' and result['suggestions'][0]['company']=='주성엔지니어링'
+        assert 'scope' not in result['suggestions'][0] and result['assumed']==['scope']
+        result=client.post('/api/office/targets/resolve',json={'request':'에코프로비엠 실적'}).json()
+        assert [s['company'] for s in result['suggestions']]==['에코프로비엠']
+        result=client.post('/api/office/targets/resolve',json={'request':'없는기업 실적'}).json()
+        assert result['suggestions']==[] and result['assumed']==[]
+        result=client.post('/api/office/targets/resolve',json={'request':'주성엔지니어링의 2025년 연결 기준 수익성 분석'}).json()
+        assert result['status']=='ready' and result['targets'][0]['company']=='주성엔지니어링'
+        assert service.store.list_runs()==[]
