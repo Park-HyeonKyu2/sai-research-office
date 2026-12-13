@@ -1,5 +1,7 @@
 // 첫 채팅 화면은 기존 실행을 조회하고 요청 입력만 처리한다.
 const $ = id => document.getElementById(id);
+// 채팅 열의 상태 안내 말풍선 이름. 모델 발화가 아니라 실행 상태로 만든 안내이며, 시안의 "AI 리더" 대신 팀이 정할 때까지 이 값 하나로 바꾼다.
+const AGENT_VOICE_NAME = 'JJAIYA';
 const requestInput = $('request-input');
 const feedback = $('feedback');
 const conditionFeedback = $('condition-feedback');
@@ -56,6 +58,7 @@ const lucideIcons = {
   more: [['circle', {cx: 12, cy: 12, r: 1}], ['circle', {cx: 19, cy: 12, r: 1}], ['circle', {cx: 5, cy: 12, r: 1}]],
   check: [['path', {d: 'M20 6 9 17l-5-5'}]],
   'chevron-right': [['path', {d: 'm9 18 6-6-6-6'}]],
+  'chevron-left': [['path', {d: 'm15 18-6-6 6-6'}]],
   'chevron-up': [['path', {d: 'm18 15-6-6-6 6'}]],
   'chevron-down': [['path', {d: 'm6 9 6 6 6-6'}]],
   'file-text': [['path', {d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'}], ['path', {d: 'M14 2v4a2 2 0 0 0 2 2h4'}], ['path', {d: 'M10 9H8'}], ['path', {d: 'M16 13H8'}], ['path', {d: 'M16 17H8'}]],
@@ -99,6 +102,28 @@ function setIcon(slot, name) {
 
 document.querySelectorAll('[data-icon]').forEach(slot => setIcon(slot, slot.dataset.icon));
 
+// 설정(00-C)은 서버 API가 없어 이 브라우저에만 저장한다. 실행 방식은 이번 작업에서 연결하지 않으며 실행은 항상 모의(mode: 'mock')로 만든다.
+const SETTINGS_STORAGE_KEY = 'jjaiya.settings';
+const defaultSettings = Object.freeze({scope: 'consolidated', notifyApproval: true, notifyEmail: false});
+
+function readSettings() {
+  try {
+    const raw = window.localStorage ? window.localStorage.getItem(SETTINGS_STORAGE_KEY) : null;
+    const saved = raw ? JSON.parse(raw) : {};
+    return {
+      scope: saved.scope === 'separate' ? 'separate' : 'consolidated',
+      notifyApproval: typeof saved.notifyApproval === 'boolean' ? saved.notifyApproval : defaultSettings.notifyApproval,
+      notifyEmail: typeof saved.notifyEmail === 'boolean' ? saved.notifyEmail : defaultSettings.notifyEmail
+    };
+  } catch { return {...defaultSettings}; }
+}
+
+function writeSettings(settings) {
+  try { if (window.localStorage) window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings)); } catch {}
+}
+
+let appSettings = readSettings();
+
 const statusLabels = {
   planning: '계획 준비 중',
   awaiting_plan_approval: '계획 승인 대기',
@@ -114,8 +139,41 @@ const statusLabels = {
   failed: '중단'
 };
 
-function showMessage(message) {
+function showMessage(message, tone = '') {
   feedback.textContent = message;
+  feedback.classList.toggle('is-error', tone === 'error');
+  $('composer').classList.toggle('is-error', tone === 'error');
+}
+
+// 한글 받침에 맞춰 주격 조사(이/가)를 붙인다. 라틴 문자로 끝나면 모음으로 끝나는지만 본다.
+function withSubjectParticle(name) {
+  const last = String(name).trim().slice(-1);
+  const code = last.charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) return name + ((code - 0xac00) % 28 ? '이' : '가');
+  return name + (/[aeiouy]$/i.test(last) ? '가' : '이');
+}
+
+function applyAgentVoiceName() {
+  const subject = withSubjectParticle(AGENT_VOICE_NAME);
+  const intro = $('welcome-intro');
+  intro.textContent = '';
+  intro.append('요청하면 ' + subject + ' 계획을 세우고 에이전트 팀이 실행해요.', document.createElement('br'), '계획과 결과는 사람이 승인해야 완료돼요.');
+  const planStep = $('how-step-plan');
+  planStep.textContent = '';
+  planStep.append(subject + ' 세운 계획을', document.createElement('br'), '보고 승인해요');
+  document.querySelectorAll('.agent-voice-name').forEach(node => { node.textContent = AGENT_VOICE_NAME; });
+}
+
+// "서진시스템 2025 연결 재무 분석"처럼 분석 대상으로 짧은 제목을 만든다. 회사가 없으면 빈 문자열.
+function targetTitle(target) {
+  if (!target?.company) return '';
+  const scope = target.scope === 'consolidated' ? '연결' : target.scope === 'separate' ? '별도' : '';
+  return [target.company, target.fiscal_year || '', scope, '재무 분석'].filter(Boolean).join(' ');
+}
+
+function formatClockTime(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('ko-KR', {hour: 'numeric', minute: '2-digit'});
 }
 
 function setScreen(screen) {
@@ -126,6 +184,7 @@ function setScreen(screen) {
   $('page-eyebrow').textContent = conditionsVisible ? '13  CHAT · ANALYSIS SCOPE' : '01  CHAT HOME';
   $('page-title').textContent = conditionsVisible ? '채팅방 · 분석 조건 확인' : '채팅 · 새 작업';
   $('topbar-title').textContent = conditionsVisible ? compactRequest(requestInput.value) : '새 채팅';
+  $('topbar-title').hidden = !conditionsVisible;
   window.scrollTo(0, 0);
 }
 
@@ -133,13 +192,20 @@ function openConditions() {
   const request = requestInput.value.trim();
   feedback.textContent = '';
   if (!request) {
-    showMessage('분석할 내용을 먼저 입력하세요.');
+    showMessage('분석할 내용을 먼저 입력해 주세요', 'error');
     requestInput.focus();
     return;
   }
   $('prompt-summary').value = request;
   $('condition-feedback').textContent = '';
+  clearConditionErrors();
+  $('conditions-time').textContent = formatClockTime();
+  $('conditions-title').textContent = $('company').value.trim()
+    ? '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.'
+    : '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n아래 항목을 채워 주세요.';
   setScreen('conditions');
+  const presetTitle = targetTitle({company: $('company').value.trim(), fiscal_year: $('fiscal-year').value.trim(), scope: selectedScope});
+  if (presetTitle) $('topbar-title').textContent = presetTitle;
   $('company').focus();
 }
 
@@ -162,14 +228,36 @@ function conditionValues() {
 }
 
 function validateConditions(target) {
-  if (!target.company) return ['회사명을 입력하세요.', $('company')];
-  if (!/^\d{8}$/.test(target.corp_code)) return ['기업 고유번호(corp_code)는 숫자 8자리로 입력하세요.', $('corp-code')];
+  if (!target.company) return ['회사명을 입력해 주세요.', $('company'), '회사명을 입력해 주세요'];
+  if (!/^\d{8}$/.test(target.corp_code)) return ['기업 고유번호(corp_code)는 숫자 8자리여야 해요. 지금은 ' + target.corp_code.length + '자리예요.', $('corp-code'), '숫자 8자리를 입력해 주세요'];
   if (!Number.isInteger(target.fiscal_year) || target.fiscal_year < 1900 || target.fiscal_year > 2100) {
-    return ['사업연도를 1900년부터 2100년 사이의 정수로 선택하거나 입력하세요.', $('fiscal-year')];
+    return ['사업연도를 골라 주세요. 직접 입력할 때는 1900년부터 2100년 사이의 정수예요.', $('fiscal-year'), '1900~2100년 사이 연도를 골라 주세요'];
   }
-  if (!/^\d{14}$/.test(target.rcept_no)) return ['공시 접수번호(rcept_no)는 숫자 14자리로 입력하세요.', $('rcept-no')];
+  if (!/^\d{14}$/.test(target.rcept_no)) return ['공시 접수번호(rcept_no)는 숫자 14자리여야 해요. 지금은 ' + target.rcept_no.length + '자리예요.', $('rcept-no'), '접수번호 14자리를 입력해 주세요'];
   return null;
 }
+
+const conditionFieldIds = ['company', 'corp-code', 'fiscal-year', 'rcept-no'];
+
+function setFieldError(id, message = '') {
+  const input = $(id);
+  const help = $(id + '-help');
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else if (input.removeAttribute) input.removeAttribute('aria-invalid');
+  else input.setAttribute('aria-invalid', 'false');
+  const defaultHelp = help.dataset?.defaultHelp || '';
+  help.textContent = message || defaultHelp;
+  help.hidden = !(message || defaultHelp);
+  help.classList.toggle('is-error', Boolean(message));
+  const field = help.closest ? help.closest('.field') : null;
+  if (field) field.classList.toggle('is-error', Boolean(message));
+}
+
+function clearConditionErrors() {
+  conditionFieldIds.forEach(id => setFieldError(id));
+}
+
+conditionFieldIds.forEach(id => $(id).addEventListener('input', () => setFieldError(id)));
 
 function apiErrorMessage(value, fallback) {
   if (Array.isArray(value?.detail)) return value.detail.map(item => item.msg).filter(Boolean).join(' · ') || fallback;
@@ -183,8 +271,10 @@ async function createAnalysis(event) {
   conditionFeedback.classList.remove('is-success');
   const target = conditionValues();
   const invalid = validateConditions(target);
+  clearConditionErrors();
   if (invalid) {
     conditionFeedback.textContent = invalid[0];
+    setFieldError(invalid[1].id, invalid[2]);
     invalid[1].focus();
     return;
   }
@@ -222,7 +312,7 @@ async function createAnalysis(event) {
   } finally {
     creatingRun = false;
     button.disabled = false;
-    button.innerHTML = '<span aria-hidden="true">✓</span> 조건 확정 및 분석 시작';
+    button.textContent = '조건 확정하고 분석 시작';
   }
 }
 
@@ -239,8 +329,8 @@ function startNewChat() {
   $('fiscal-year').value = '';
   $('year-input-wrap').classList.remove('is-visible');
   document.querySelectorAll('.year-option').forEach(option => option.setAttribute('aria-pressed', 'false'));
-  document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.scope === 'consolidated')));
-  selectedScope = 'consolidated';
+  selectedScope = appSettings.scope;
+  document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.scope === selectedScope)));
   conditionFeedback.textContent = '';
   conditionFeedback.classList.remove('is-success');
   feedback.textContent = '';
@@ -266,10 +356,7 @@ function renderRuns(runs) {
   const list = $('history-list');
   list.replaceChildren();
   if (!runs.length) {
-    const empty = document.createElement('p');
-    empty.className = 'history-empty';
-    empty.textContent = '아직 채팅 기록이 없습니다.';
-    list.append(empty);
+    list.append(historyNotice('아직 채팅 기록이 없어요', '첫 요청을 보내면 여기에 쌓여요'));
     return;
   }
 
@@ -309,6 +396,14 @@ function updateHistorySelection() {
   }
 }
 
+function historyNotice(title, detail, isError = false) {
+  const notice = document.createElement('div');
+  notice.className = 'history-empty' + (isError ? ' is-error' : '');
+  notice.setAttribute('role', isError ? 'alert' : 'status');
+  notice.append(createText('p', 'history-empty-title t-body-14-regular', title), createText('small', 't-caption-12-regular', detail));
+  return notice;
+}
+
 async function loadRecentRuns() {
   const list = $('history-list');
   try {
@@ -325,10 +420,7 @@ async function loadRecentRuns() {
       if (latestRun) showRun(latestRun.run_id);
     }
   } catch {
-    const error = document.createElement('p');
-    error.className = 'history-empty';
-    error.textContent = '최근 기록을 불러올 수 없습니다.';
-    list.replaceChildren(error);
+    list.replaceChildren(historyNotice('기록을 불러오지 못했어요', '잠시 후 다시 시도해 주세요', true));
   }
 }
 
@@ -345,6 +437,8 @@ document.querySelectorAll('.quick-card').forEach(card => {
     showMessage('요청 문구를 입력창에 채웠습니다.');
   });
 });
+
+requestInput.addEventListener('input', () => { if (feedback.textContent) showMessage(''); });
 
 $('composer').addEventListener('submit', event => {
   event.preventDefault();
@@ -380,7 +474,7 @@ function applyConditionPreset(preset) {
     $('year-input-wrap').classList.remove('is-visible');
     $('fiscal-year').value = '';
   }
-  selectedScope = preset?.scope || 'consolidated';
+  selectedScope = preset?.scope || appSettings.scope;
   document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.scope === selectedScope)));
 }
 
@@ -402,10 +496,9 @@ $('attach-pdf').addEventListener('click', () => {
   showMessage('PDF 추가는 다음 화면에서 연결할 수 있습니다.');
 });
 
-$('settings').addEventListener('click', () => {
-  showMessage('설정은 다음 화면에서 연결할 수 있습니다.');
-});
 
+
+applyAgentVoiceName();
 loadRecentRuns();
 
 const runStatusLabels = {
@@ -454,8 +547,7 @@ setScreen = function(screen) {
   $('screen-new-chat').hidden = true;
   $('screen-conditions').hidden = true;
   $('screen-progress').hidden = false;
-  $('back-to-chat').hidden = false;
-  $('back-to-chat').textContent = '← 새 채팅';
+  $('back-to-chat').hidden = true;
   $('page-eyebrow').textContent = 'SAI RESEARCH OFFICE / DEMO';
   $('page-title').textContent = '연구 워크스페이스';
   $('topbar-title').textContent = '실행 진행';
@@ -831,7 +923,7 @@ function statusFromEvents(id, events, run) {
 function stageTitle(group, run, currentEvent) {
   if (group === 1) {
     if (replayMode && currentEvent && ['meeting_started', 'meeting_completed', 'meeting'].includes(currentEvent.kind) && (currentEvent.phase === 'planning' || currentEvent.stage === 'planning')) return '전체 회의 시작';
-    return run.status === 'planning' ? '전체 회의 시작' : 'AI 리더 계획 수립';
+    return run.status === 'planning' ? '전체 회의 시작' : AGENT_VOICE_NAME + ' 계획 수립';
   }
   if (group === 2) return !replayMode && run.status === 'verifying' ? '수집 결과 검증' : '수집 결과 취합·보고';
   if (group === 3) return '중간 회의·보완 결정';
@@ -2676,10 +2768,7 @@ async function refreshRun(runId, generation = runLoadSequence) {
 
 // ===== 채팅 열 헤더 · 예시 데이터 배지 =====
 function runChatTitle(run) {
-  const target = run.request?.targets?.[0] || {};
-  const scope = target.scope === 'consolidated' ? '연결' : target.scope === 'separate' ? '별도' : '';
-  const title = [target.company, target.fiscal_year, scope, target.company ? '재무 분석' : ''].filter(Boolean).join(' ');
-  return title || compactRequest(run.request?.request) || '재무 분석';
+  return targetTitle(run.request?.targets?.[0] || {}) || compactRequest(run.request?.request) || '재무 분석';
 }
 
 function runStatusTone(status) {
@@ -2707,6 +2796,55 @@ function renderChatHeader(run) {
 // 시안 9장: 모의 실행이나 기록 재생 데이터일 때만 "예시 데이터" 배지를 보인다.
 function updateSampleBadge(run = currentRun) {
   $('sample-data-badge').hidden = !(replayMode || run?.request?.mode === 'mock');
+}
+
+// ===== 설정 창 (00-C) =====
+let settingsDraft = {...appSettings};
+let settingsReturnFocus = null;
+
+function renderSettingsDraft() {
+  for (const scope of ['consolidated', 'separate']) $('settings-scope-' + scope).setAttribute('aria-pressed', String(settingsDraft.scope === scope));
+  $('settings-mode-mock').setAttribute('aria-pressed', 'true');
+  $('settings-mode-live').setAttribute('aria-pressed', 'false');
+  $('settings-mode-live').disabled = true;
+  $('settings-notify-approval').checked = settingsDraft.notifyApproval;
+  $('settings-notify-email').checked = settingsDraft.notifyEmail;
+}
+
+function openSettings() {
+  settingsDraft = {...appSettings};
+  renderSettingsDraft();
+  settingsReturnFocus = $('settings');
+  $('settings-modal').hidden = false;
+  $('settings-close').focus();
+}
+
+function closeSettings() {
+  if ($('settings-modal').hidden) return;
+  $('settings-modal').hidden = true;
+  settingsReturnFocus?.focus?.();
+}
+
+function saveSettings() {
+  settingsDraft.notifyApproval = Boolean($('settings-notify-approval').checked);
+  settingsDraft.notifyEmail = Boolean($('settings-notify-email').checked);
+  appSettings = {...settingsDraft};
+  writeSettings(appSettings);
+  // 아직 아무 조건도 고르지 않은 새 요청 화면이면 기본 기준을 바로 반영한다.
+  if (!$('screen-new-chat').hidden && !requestInput.value.trim()) {
+    selectedScope = appSettings.scope;
+    document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option.dataset.scope === selectedScope)));
+  }
+  closeSettings();
+}
+
+$('settings').addEventListener('click', openSettings);
+$('settings-close').addEventListener('click', closeSettings);
+$('settings-cancel').addEventListener('click', closeSettings);
+$('settings-save').addEventListener('click', saveSettings);
+$('settings-modal').addEventListener('click', event => { if (event.target === $('settings-modal')) closeSettings(); });
+for (const scope of ['consolidated', 'separate']) {
+  $('settings-scope-' + scope).addEventListener('click', () => { settingsDraft.scope = scope; renderSettingsDraft(); });
 }
 
 // ===== 사이드바 접기 · 워크스페이스 토글 =====
@@ -2773,7 +2911,9 @@ $('new-chat-shortcut').textContent = isMacPlatform() ? '⌘K' : 'Ctrl K';
 
 function handleShellShortcut(event) {
   const modifier = event.ctrlKey || event.metaKey;
-  if (modifier && event.key === '\\') {
+  if (event.key === 'Escape' && !$('settings-modal').hidden) {
+    closeSettings();
+  } else if (modifier && event.key === '\\') {
     event.preventDefault?.();
     setSidebarCollapsed(!sidebarCollapsed);
   } else if (modifier && String(event.key).toLowerCase() === 'k') {

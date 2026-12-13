@@ -1354,3 +1354,91 @@ test('workspace toggle and close button switch the closed state', () => {
   assert.equal(shell.classes.has('is-workspace-closed'), true);
 });
 
+test('settings modal saves only browser preferences and keeps run creation in mock mode', async () => {
+  const storage = memoryStorage({'jjaiya.settings': JSON.stringify({scope: 'consolidated', runMode: 'live'})});
+  const {element, scopes, calls} = loadOfficeApp({localStorage: storage});
+  element('settings-modal').hidden = true;
+  element('settings').listeners.click();
+  assert.equal(element('settings-modal').hidden, false);
+  assert.equal(element('settings-mode-live').disabled, true, 'live mode stays unavailable');
+  assert.equal(element('settings-mode-mock').attributes['aria-pressed'], 'true');
+
+  element('settings-scope-separate').listeners.click();
+  element('settings-notify-email').checked = true;
+  element('settings-save').listeners.click();
+  assert.equal(element('settings-modal').hidden, true);
+  const saved = JSON.parse(storage.values.get('jjaiya.settings'));
+  assert.deepEqual(saved, {scope: 'separate', notifyApproval: true, notifyEmail: true});
+  assert.equal(scopes[1].attributes['aria-pressed'], 'true', 'the default scope applies to the empty new request');
+
+  element('request-input').value = '서진시스템 재무 분석';
+  await element('composer').listeners.submit({preventDefault() {}});
+  element('company').value = '서진시스템';
+  element('corp-code').value = '00838005';
+  element('fiscal-year').value = '2025';
+  element('rcept-no').value = '20260323001543';
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  const create = calls.find(call => call.options.method === 'POST' && call.url === '/api/office/runs');
+  const payload = JSON.parse(create.options.body);
+  assert.equal(payload.mode, 'mock');
+  assert.equal(payload.targets[0].scope, 'separate');
+});
+
+test('settings cancel and Escape discard the draft', () => {
+  const storage = memoryStorage();
+  const {element, documentListeners} = loadOfficeApp({localStorage: storage});
+  element('settings').listeners.click();
+  element('settings-scope-separate').listeners.click();
+  element('settings-cancel').listeners.click();
+  assert.equal(element('settings-modal').hidden, true);
+  assert.equal(storage.values.has('jjaiya.settings'), false);
+
+  element('settings').listeners.click();
+  element('settings-scope-separate').listeners.click();
+  documentListeners.keydown({key: 'Escape', preventDefault() {}});
+  assert.equal(element('settings-modal').hidden, true);
+  element('settings').listeners.click();
+  assert.equal(element('settings-scope-consolidated').attributes['aria-pressed'], 'true');
+});
+
+test('start screen uses the single voice-name constant and marks empty requests and invalid fields', async () => {
+  const {element} = loadOfficeApp();
+  assert.match(element('welcome-intro').children.join(''), /JJAIYA가 계획을 세우고/);
+  assert.doesNotMatch(element('welcome-intro').children.join(''), /AI 리더/);
+
+  await element('composer').listeners.submit({preventDefault() {}});
+  assert.match(element('feedback').textContent, /분석할 내용을 먼저 입력해 주세요/);
+  assert.equal(element('composer').classes.has('is-error'), true);
+  assert.equal(element('feedback').classes.has('is-error'), true);
+
+  element('request-input').value = '분석 요청';
+  element('request-input').listeners.input();
+  assert.equal(element('composer').classes.has('is-error'), false);
+  await element('composer').listeners.submit({preventDefault() {}});
+
+  element('company').value = '서진시스템';
+  element('corp-code').value = '00838005';
+  element('fiscal-year').value = '2025';
+  element('rcept-no').value = '2026032300154';
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  assert.match(element('condition-feedback').textContent, /rcept_no.*14자리.*지금은 13자리/);
+  assert.equal(element('rcept-no').attributes['aria-invalid'], 'true');
+  assert.equal(element('rcept-no-help').textContent, '접수번호 14자리를 입력해 주세요');
+  element('rcept-no').listeners.input();
+  assert.equal(element('rcept-no').attributes['aria-invalid'], 'false');
+});
+
+test('history list shows the first-use and load-failure notices', async () => {
+  const empty = loadOfficeApp({runs: []});
+  await new Promise(resolve => setImmediate(resolve));
+  const notice = empty.element('history-list').children[0];
+  assert.equal(notice.children[0].textContent, '아직 채팅 기록이 없어요');
+  assert.equal(notice.children[1].textContent, '첫 요청을 보내면 여기에 쌓여요');
+
+  const failed = loadOfficeApp({fetch: async url => url === '/api/office/runs' ? {ok: false, status: 500, json: async () => ({})} : {ok: true, status: 200, json: async () => []}});
+  await new Promise(resolve => setImmediate(resolve));
+  const error = failed.element('history-list').children[0];
+  assert.equal(error.className, 'history-empty is-error');
+  assert.equal(error.children[0].textContent, '기록을 불러오지 못했어요');
+});
+
