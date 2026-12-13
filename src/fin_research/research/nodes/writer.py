@@ -155,6 +155,24 @@ def insufficient_text(findings: list[Finding])->str:
     detail=f" ({'; '.join(notes)})" if notes else ""
     return f"확보한 공시 근거로 이 항목을 확인하지 못했습니다.{detail}"
 
+# 조사 도구 답변의 숫자 목록 줄('영업활동현금흐름: -39,756,707,314원 [S23]')과 계산 근거 줄
+_NUMBER_LINE = re.compile(r"^(계산 근거:|[^.!?:\n]{1,40}: (약 )?\(?-?[\d,.]+)")
+_PENDING_NOTES = ("위 설명은 확인된 범위만 담았으며 일부 항목은 확인하지 못했습니다.",
+                  "설명 부분은 필요한 근거를 확보하지 못해 확정하지 못했습니다.")
+
+def fallback_text(findings: list[Finding]) -> str:
+    """작성 AI 본문이 검사를 통과하지 못했을 때 쓰는 대체 문장.
+
+    조사 답변을 그대로 이으면 숫자 목록·계산 근거 줄과 질문마다 붙은 안내 문장이 보고서에 나온다.
+    숫자는 검증 표와 설명 문장에 이미 있으므로 설명 문장만 남기고, 안내 문장은 끝에 한 번만 둔다.
+    """
+    lines = [line.strip() for f in findings for line in f.summary.split("\n") if line.strip()]
+    pending = [line for line in lines if line in _PENDING_NOTES]
+    kept = [line for line in lines if line not in _PENDING_NOTES and not _NUMBER_LINE.match(line)]
+    if not kept:
+        return "\n".join(f.summary for f in findings)
+    return "\n\n".join(list(dict.fromkeys(kept)) + ([pending[0]] if pending else []))
+
 def distinct_notes(notes: list[str]) -> list[str]:
     """같은 한계를 문장형과 명사형으로 함께 남기면 긴 쪽 하나만 둔다.
 
@@ -175,7 +193,8 @@ def distinct_notes(notes: list[str]) -> list[str]:
 
 
 _GAP_SENTENCE = re.compile(r"확인하지 못했")
-_SENTENCE_END_MARK = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$)")
+# 마침표 뒤에 공백·끝이 오거나, 띄어쓰기 없이 출처 표시가 붙은 경우('입니다.[S23]')를 문장 끝으로 본다
+_SENTENCE_END_MARK = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$|\[S\d)")
 _LEADING_CITATIONS = re.compile(r"(?:\s*\[[^\[\]]*\bS\d+\b[^\[\]]*\])+")
 SAME_NOTE_SHARE = 0.7      # 한계 목록: 짧은 쪽 조각의 70% 이상이 겹치면 같은 한계
 SAME_SENTENCE_SHARE = 0.6  # 숫자 없는 보강 문장: 이미 쓴 문장과 60% 이상 겹치면 같은 문장
@@ -521,7 +540,7 @@ async def writer_node(state:ResearchState,config:RunnableConfig)->Command[Litera
         elsewhere = [name for name, topic in homes.items() if topic not in section.subtopic_ids]
         if elsewhere and chunks is not None:
             source += f"\n\n[다른 절에서 다루는 항목] {', '.join(elsewhere)}. 이 절에는 이 항목의 내용을 쓰지 않습니다."
-        fallback = "\n".join(f.summary for f in findings)
+        fallback = fallback_text(findings)
         if chunks is not None and llm is not None:
             lines = source_lines(source, [e for e in chunks if e['evidence_id'] in section.evidence_ids])
             text, warning = await cited(section.title, source, lines, section_facts, year_numbers,

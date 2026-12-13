@@ -180,6 +180,9 @@ def test_fact_ledger_checks_context_and_source_before_reuse():
     assert len(facts)==1 and not issues
     assert expand_fact_references('값 [[FACT:'+facts[0]['id']+']]',facts)=='값 800원 [S1]'
     assert '[[FACT:없는ID]]'==expand_fact_references('[[FACT:없는ID]]',facts)
+    # 서진시스템 실행 a34cc72a: 괄호 안 토큰의 닫는 괄호를 하나만 써서 절 전체가 대체 문장으로 바뀌었다
+    assert expand_fact_references('줄었습니다([[FACT:'+facts[0]['id']+']).',facts)=='줄었습니다(800원 [S1]).'
+    assert '([[FACT:없는ID])'==expand_fact_references('([[FACT:없는ID])',facts)
     number['value']='8000'
     assert build_fact_ledger(run,target,AccountStore(fetch=lambda *args:[account()]))[1][0].code=='fact_mismatch'
     number['source_ids']=['S999']

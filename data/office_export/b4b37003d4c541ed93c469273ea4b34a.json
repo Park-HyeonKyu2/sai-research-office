@@ -1,0 +1,394 @@
+{
+ "events": [
+  {
+   "created_at": "2026-12-13T05:24:02.298467+00:00",
+   "kind": "request_received",
+   "payload": {
+    "mode": "live",
+    "revision": 1,
+    "target_keys": [
+     "00872984_2025_consolidated_20260318001024"
+    ]
+   },
+   "seq": 1
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.302727+00:00",
+   "kind": "meeting",
+   "payload": {
+    "detail": "요청·기업·기간·기준과 부서별 업무를 확인합니다.",
+    "meeting_id": "b4b37003d4c541ed93c469273ea4b34a:r1:planning:0",
+    "participants": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E"
+    ],
+    "record_type": "system_agenda",
+    "revision": 1,
+    "stage": "planning"
+   },
+   "seq": 2
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.303926+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "B",
+    "assignees": [],
+    "department": "planning",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "b4b37003d4c541ed93c469273ea4b34a:r1:a1",
+    "work": "조사 범위·질문·업무 계획"
+   },
+   "seq": 3
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.305018+00:00",
+   "kind": "meeting_started",
+   "payload": {
+    "human_manager": "A",
+    "meeting_id": "b4b37003d4c541ed93c469273ea4b34a:r1:planning:1",
+    "participants": [
+     "B",
+     "D",
+     "C",
+     "E",
+     "F"
+    ],
+    "phase": "planning",
+    "revision": 1
+   },
+   "seq": 4
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.305539+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 5
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.316501+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "D",
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "phase": "meeting",
+    "projected_chars": 268,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 6
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.383702+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 7
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.385049+00:00",
+   "kind": "task_failed",
+   "payload": {
+    "error_message": "모델 호출의 출력 상한이 예약 정책보다 큽니다. 호출 전에 중단합니다.",
+    "error_type": "BudgetExceeded",
+    "revision": 1,
+    "task_id": "b4b37003d4c541ed93c469273ea4b34a:r1:a1"
+   },
+   "seq": 8
+  },
+  {
+   "created_at": "2026-12-13T05:24:02.385871+00:00",
+   "kind": "execution_stopped",
+   "payload": {
+    "error": {
+     "category": "budget",
+     "code": "BudgetExceeded",
+     "message": "설정된 실행 예산에 도달했습니다.",
+     "stage": "planning",
+     "task": {
+      "actor": "B",
+      "assignees": [],
+      "department": "planning",
+      "task_id": "b4b37003d4c541ed93c469273ea4b34a:r1:a1",
+      "work": "조사 범위·질문·업무 계획"
+     }
+    },
+    "revision": 1,
+    "status": "budget_exhausted"
+   },
+   "seq": 9
+  }
+ ],
+ "format_version": 1,
+ "run_id": "b4b37003d4c541ed93c469273ea4b34a",
+ "state": {
+  "agent_reviews": [],
+  "agent_states": {
+   "B": {
+    "completed_tasks": 0,
+    "memory": [],
+    "status": "standby"
+   },
+   "C": {
+    "completed_tasks": 0,
+    "memory": [],
+    "status": "standby"
+   },
+   "D": {
+    "completed_tasks": 0,
+    "memory": [],
+    "speaking": false,
+    "status": "standby"
+   },
+   "E": {
+    "completed_tasks": 0,
+    "memory": [],
+    "status": "standby"
+   },
+   "F": {
+    "completed_tasks": 0,
+    "memory": [],
+    "status": "standby"
+   }
+  },
+  "budget_offset": {},
+  "completed_tasks": [],
+  "correction_requests": [],
+  "created_at": "2026-12-13T05:24:02.297133+00:00",
+  "current_stage": "planning",
+  "current_task": {
+   "actor": "B",
+   "assignees": [],
+   "department": "planning",
+   "task_id": "b4b37003d4c541ed93c469273ea4b34a:r1:a1",
+   "work": "조사 범위·질문·업무 계획"
+  },
+  "decisions": {},
+  "department_reports": [],
+  "drafts": {},
+  "error": {
+   "category": "budget",
+   "code": "BudgetExceeded",
+   "message": "설정된 실행 예산에 도달했습니다.",
+   "stage": "planning",
+   "task": {
+    "actor": "B",
+    "assignees": [],
+    "department": "planning",
+    "task_id": "b4b37003d4c541ed93c469273ea4b34a:r1:a1",
+    "work": "조사 범위·질문·업무 계획"
+   }
+  },
+  "evidences": {},
+  "fact_ledger": {},
+  "feedback": [],
+  "feedback_records": [],
+  "findings": {},
+  "guard_history": [],
+  "guard_retries": {},
+  "human_messages": {},
+  "meetings": [],
+  "note_facts": {},
+  "organization": {
+   "agent_execution": "ai_world_hierarchy",
+   "ai_agent_count": 5,
+   "approval_authority": "human_only",
+   "departments": {
+    "planning": {
+     "leader": "B",
+     "members": [],
+     "name": "계획수립"
+    },
+    "research": {
+     "leader": "C",
+     "members": [
+      "D"
+     ],
+     "name": "재무·문서 조사"
+    },
+    "verification": {
+     "leader": "E",
+     "members": [],
+     "name": "독립 검증"
+    },
+    "writing": {
+     "leader": "F",
+     "members": [],
+     "name": "보고서 작성"
+    }
+   },
+   "engine": "ai_world.aiworld24.organization_engine.OrganizationEngine",
+   "execution": "event_driven",
+   "human_manager": "A",
+   "name": "SAI Research Office",
+   "version": "five_ai_v5"
+  },
+  "plans": {},
+  "report": "",
+  "report_format_repairs": [],
+  "report_verification_notes": {},
+  "request": {
+   "agent_guard_enabled": true,
+   "agent_models": {
+    "B": "gpt6",
+    "C": "gpt6",
+    "D": "gpt6",
+    "E": "gpt6",
+    "F": "gpt6"
+   },
+   "final_round_questions_per_topic": null,
+   "loop_rounds": 3,
+   "max_department_actions": 80,
+   "max_execution_seconds": 1800,
+   "max_llm_calls": 200,
+   "max_research_rounds": 2,
+   "max_total_tokens": 800000,
+   "meeting_followups": 4,
+   "mode": "live",
+   "questions_per_topic": 2,
+   "request": "이마트의 2025년 연결 기준 재무 분석 보고서를 작성해줘.",
+   "required_research_topics": [],
+   "required_verification_items": [],
+   "targets": [
+    {
+     "company": "이마트",
+     "corp_code": "00872984",
+     "fiscal_year": 2025,
+     "rcept_no": "20260318001024",
+     "scope": "consolidated"
+    }
+   ]
+  },
+  "research_deferrals": [],
+  "research_round": 0,
+  "resume_status": "planning",
+  "retry_counts": {},
+  "revision": 1,
+  "run_id": "b4b37003d4c541ed93c469273ea4b34a",
+  "status": "budget_exhausted",
+  "token_budget": {
+   "allocations": {
+    "B": {
+     "reason": "계획 수립·조정과 동료 검토",
+     "tokens": 70000
+    },
+    "C": {
+     "reason": "구조화 조회·계산 업무 0개",
+     "tokens": 60000
+    },
+    "D": {
+     "reason": "원문 설명 질문 0개",
+     "tokens": 90000
+    },
+    "E": {
+     "reason": "기존 170,000토큰에 사용자 지정 증액 300,000토큰을 추가한 독립 검증 예산",
+     "tokens": 470000
+    },
+    "F": {
+     "reason": "보고서 주제 0개 작성·편집",
+     "tokens": 80000
+    }
+   },
+   "contingency_tokens": 30000,
+   "final_review_tokens": 80000,
+   "final_verification_tokens": 160000,
+   "proposed_by": "bootstrap",
+   "rationale": "계획 생성 전 임시 배분",
+   "total_tokens": 800000
+  },
+  "token_budget_history": [],
+  "updated_at": "2026-12-13T05:24:02.386513+00:00",
+  "usage": {
+   "budget_state": {
+    "final_review_used": 0,
+    "final_verification_used": 0,
+    "inflight": {},
+    "input_observations": {},
+    "pool_history": [],
+    "topups_by_agent": {
+     "B": 0,
+     "C": 0,
+     "D": 0,
+     "E": 0,
+     "F": 0
+    },
+    "unconfirmed_by_agent": {
+     "B": 0,
+     "C": 0,
+     "D": 0,
+     "E": 0,
+     "F": 0
+    }
+   },
+   "by_agent": {
+    "B": {
+     "base_limit": 70000,
+     "from_contingency": 0,
+     "limit": 70000,
+     "remaining": 70000,
+     "reserved": 0,
+     "used": 0
+    },
+    "C": {
+     "base_limit": 60000,
+     "from_contingency": 0,
+     "limit": 60000,
+     "remaining": 60000,
+     "reserved": 0,
+     "used": 0
+    },
+    "D": {
+     "base_limit": 90000,
+     "from_contingency": 0,
+     "limit": 90000,
+     "remaining": 90000,
+     "reserved": 0,
+     "used": 0
+    },
+    "E": {
+     "base_limit": 470000,
+     "from_contingency": 0,
+     "limit": 470000,
+     "remaining": 470000,
+     "reserved": 0,
+     "used": 0
+    },
+    "F": {
+     "base_limit": 80000,
+     "from_contingency": 0,
+     "limit": 80000,
+     "remaining": 80000,
+     "reserved": 0,
+     "used": 0
+    }
+   },
+   "by_role": {},
+   "calls": 0,
+   "contingency_allocated_tokens": 0,
+   "contingency_initial_tokens": 30000,
+   "contingency_tokens": 30000,
+   "department_actions": 1,
+   "execution_seconds": 0.085,
+   "final_review_reserved_remaining": 80000,
+   "final_verification_reserved_remaining": 160000,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "total_tokens": 0
+  },
+  "verification": null,
+  "verification_cache": {},
+  "verification_history": []
+ }
+}
