@@ -85,7 +85,9 @@ function loadOfficeApp(options = {}) {
     subtopics: [{id: 'profitability', title: '수익성 분석', questions: ['영업이익 변동 원인은 무엇인가?'], metrics: ['영업이익'], db_items: [], db_ratios: [], account_items: []}],
     focus: ['연결 재무제표 기준'], notes: ['원문 주석을 함께 확인']
   });
+  const documentListeners = {};
   const document = {
+    addEventListener(type, listener) { documentListeners[type] = listener; },
     getElementById: element,
     createElement: tag => { const node = new Element(tag); node.tagName = tag.toUpperCase(); return node; },
     createElementNS: (namespace, tag) => { const node = new Element(tag); node.tagName = tag.toUpperCase(); return node; },
@@ -152,11 +154,14 @@ function loadOfficeApp(options = {}) {
     if (createdRun && url === '/api/office/runs/' + createdRun.run_id) return {ok: true, status: 200, json: async () => createdRun};
     return {ok: true, status: 200, json: async () => []};
   };
-  const context = {document, fetch, URLSearchParams, window: {scrollTo() {}, location: {search: options.search || '', pathname: '/'}, history: {replaceState() {}}}, console,
+  const windowObject = {scrollTo() {}, location: {search: options.search || '', pathname: '/'}, history: {replaceState() {}}};
+  if (options.localStorage) windowObject.localStorage = options.localStorage;
+  if (options.innerWidth) windowObject.innerWidth = options.innerWidth;
+  const context = {document, fetch, URLSearchParams, window: windowObject, console,
     setTimeout(fn, delay) { const timer = {id: ++nextTimerId, fn, delay, cleared: false}; timers.push(timer); return timer.id; },
     clearTimeout(id) { const timer = timers.find(item => item.id === id); if (timer) timer.cleared = true; }};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../frontend/office/app.js'), 'utf8'), context);
-  return {element, years, scopes, quickCards, detailTabs, detailSections, eventFilters, calls, timers, getRun: () => createdRun};
+  return {element, years, scopes, quickCards, detailTabs, detailSections, eventFilters, calls, timers, documentListeners, getRun: () => createdRun};
 }
 
 function deferred() {
@@ -1276,3 +1281,76 @@ test('error and recovery events in the detail tab follow the replay cursor and l
   text = treeText(element('error-records'));
   assert.ok(text.indexOf('#676') > text.indexOf('#675'));
 });
+
+function memoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {values, getItem: key => (values.has(key) ? values.get(key) : null), setItem: (key, value) => values.set(key, String(value))};
+}
+
+test('sidebar collapse toggles the shell state, updates the button, and persists the choice', () => {
+  const storage = memoryStorage();
+  const {element} = loadOfficeApp({localStorage: storage});
+  const shell = element('app-shell');
+  const toggle = element('sidebar-toggle');
+  assert.equal(shell.classes.has('is-sidebar-collapsed'), false);
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
+
+  toggle.listeners.click();
+  assert.equal(shell.classes.has('is-sidebar-collapsed'), true);
+  assert.equal(toggle.attributes['aria-expanded'], 'false');
+  assert.equal(toggle.attributes['aria-label'], '사이드바 펼치기');
+  assert.equal(storage.values.get('jjaiya.sidebarCollapsed'), '1');
+
+  element('sidebar-toggle').listeners.click();
+  assert.equal(shell.classes.has('is-sidebar-collapsed'), false);
+  assert.equal(storage.values.get('jjaiya.sidebarCollapsed'), '0');
+
+  toggle.listeners.click();
+  element('sidebar-history').listeners.click();
+  assert.equal(shell.classes.has('is-sidebar-collapsed'), false, 'the collapsed history button expands the sidebar');
+});
+
+test('sidebar restores the saved state, auto-collapses below 1280px, and survives storage errors', () => {
+  const saved = loadOfficeApp({localStorage: memoryStorage({'jjaiya.sidebarCollapsed': '1'})});
+  assert.equal(saved.element('app-shell').classes.has('is-sidebar-collapsed'), true);
+
+  const narrow = loadOfficeApp({localStorage: memoryStorage(), innerWidth: 1200});
+  assert.equal(narrow.element('app-shell').classes.has('is-sidebar-collapsed'), true);
+
+  const wideWithSavedOpen = loadOfficeApp({localStorage: memoryStorage({'jjaiya.sidebarCollapsed': '0'}), innerWidth: 1200});
+  assert.equal(wideWithSavedOpen.element('app-shell').classes.has('is-sidebar-collapsed'), false, 'an explicit saved choice wins');
+
+  const broken = {getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }};
+  const blocked = loadOfficeApp({localStorage: broken});
+  assert.equal(blocked.element('app-shell').classes.has('is-sidebar-collapsed'), false);
+  assert.doesNotThrow(() => blocked.element('sidebar-toggle').listeners.click());
+  assert.equal(blocked.element('app-shell').classes.has('is-sidebar-collapsed'), true);
+});
+
+test('Ctrl or Cmd + backslash toggles the sidebar and other keys are ignored', () => {
+  const {element, documentListeners} = loadOfficeApp({localStorage: memoryStorage()});
+  let prevented = 0;
+  const key = (init) => documentListeners.keydown({preventDefault() { prevented += 1; }, ...init});
+  key({key: '\\', ctrlKey: true});
+  assert.equal(element('app-shell').classes.has('is-sidebar-collapsed'), true);
+  key({key: '\\', metaKey: true});
+  assert.equal(element('app-shell').classes.has('is-sidebar-collapsed'), false);
+  key({key: '\\'});
+  key({key: 'a', ctrlKey: true});
+  assert.equal(element('app-shell').classes.has('is-sidebar-collapsed'), false);
+  assert.equal(prevented, 2);
+});
+
+test('workspace toggle and close button switch the closed state', () => {
+  const {element} = loadOfficeApp();
+  const shell = element('app-shell');
+  assert.equal(shell.classes.has('is-workspace-closed'), false);
+  element('workspace-toggle').listeners.click();
+  assert.equal(shell.classes.has('is-workspace-closed'), true);
+  assert.equal(element('workspace-toggle').attributes['aria-pressed'], 'false');
+  element('workspace-toggle').listeners.click();
+  assert.equal(shell.classes.has('is-workspace-closed'), false);
+  element('workspace-close').listeners.click();
+  assert.equal(shell.classes.has('is-workspace-closed'), true);
+});
+

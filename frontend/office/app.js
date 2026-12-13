@@ -38,20 +38,66 @@ let finalReportRenderedFor = '';
 const planDecisionIds = new Map();
 const finalDecisionIds = new Map();
 
-// Office 화면은 서버에서 단일 HTML·JS 경로로 제공되므로 Figma 원본 SVG를 데이터 URL로 연결한다.
-const icons = {
-  'arrow-up': 'PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiB2aWV3Qm94PSIwIDAgMjAgMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJhcnJvdyB1cCI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0xMCAxNS44MzMzVjQuMTY2NjdNMTUuODMzMyAxMEwxMCA0LjE2NjY3TDQuMTY2NjcgMTAiIHN0cm9rZS13aWR0aD0iMS40MTY2NyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2U9IndoaXRlIi8+CjwvZz4KPC9zdmc+Cg==',
-  chat: 'PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJKSkVZQSAvIENoYXQgaWNvbiI+CjxwYXRoIGlkPSJWZWN0b3IiIGQ9Ik0xNS43NSA4LjYyNUMxNS43NSA5LjQ2MjE4IDE1LjU4NTEgMTAuMjkxMiAxNS4yNjQ3IDExLjA2NDZDMTQuOTQ0NCAxMS44MzgxIDE0LjQ3NDggMTIuNTQwOCAxMy44ODI4IDEzLjEzMjhDMTMuMjkwOCAxMy43MjQ4IDEyLjU4ODEgMTQuMTk0NCAxMS44MTQ2IDE0LjUxNDdDMTEuMDQxMiAxNC44MzUxIDEwLjIxMjIgMTUgOS4zNzUgMTVIM0w0LjUgMTJDMy44Mjk0IDExLjE4OTMgMy4zNjk4OSAxMC4yMjUyIDMuMTYyNDMgOS4xOTM3NUMyLjk1NDk3IDguMTYyMjkgMy4wMDYwMiA3LjA5NTUyIDMuMzExMDMgNi4wODg1OUMzLjYxNjA0IDUuMDgxNjYgNC4xNjU1MyA0LjE2NTg3IDQuOTEwNDggMy40MjI5QzUuNjU1NDMgMi42Nzk5NCA2LjU3MjY4IDIuMTMyOSA3LjU4MDQyIDEuODMwNTdDOC41ODgxNyAxLjUyODI1IDkuNjU1MDcgMS40ODAwNCAxMC42ODYgMS42OTAyNUMxMS43MTY5IDEuOTAwNDYgMTIuNjc5NyAyLjM2MjU1IDEzLjQ4ODYgMy4wMzUzMUMxNC4yOTc2IDMuNzA4MDYgMTQuOTI3NCA0LjU3MDU3IDE1LjMyMiA1LjU0NTg5QzE1LjcxNjUgNi41MjEyMSAxNS44NjM2IDcuNTc5MDMgMTUuNzUgOC42MjVaIiBzdHJva2Utd2lkdGg9IjEuMjc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iI0FFQjhDOCIvPgo8L2c+Cjwvc3ZnPgo=',
-  paperclip: 'PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE5IiBoZWlnaHQ9IjE5IiB2aWV3Qm94PSIwIDAgMTkgMTkiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJwYXBlcmNsaXAiPgo8cGF0aCBpZD0iVmVjdG9yIiBkPSJNMTYuNjI1IDguNzA4MzNMOS4xMDQxNyAxNi4yMjkyQzguMzQxOSAxNi44MDA5IDcuMzk5IDE3LjA3ODQgNi40NDg1NiAxNy4wMTA5QzUuNDk4MTMgMTYuOTQzMyA0LjYwMzk2IDE2LjUzNTIgMy45MzAyIDE1Ljg2MTVDMy4yNTY0NSAxNS4xODc3IDIuODQ4MzQgMTQuMjkzNSAyLjc4MDc5IDEzLjM0MzFDMi43MTMyNSAxMi4zOTI3IDIuOTkwOCAxMS40NDk4IDMuNTYyNSAxMC42ODc1TDExLjA4MzMgMy4xNjY2N0MxMS42MDgyIDIuNjQxNzYgMTIuMzIwMiAyLjM0Njg3IDEzLjA2MjUgMi4zNDY4N0MxMy44MDQ4IDIuMzQ2ODcgMTQuNTE2OCAyLjY0MTc2IDE1LjA0MTcgMy4xNjY2N0MxNS41NjY2IDMuNjkxNTcgMTUuODYxNSA0LjQwMzUgMTUuODYxNSA1LjE0NTgzQzE1Ljg2MTUgNS44ODgxNiAxNS41NjY2IDYuNjAwMDkgMTUuMDQxNyA3LjEyNUw3LjUyMDgzIDE0LjY0NThDNy4yMDU4OSAxNC45NjA4IDYuNzc4NzMgMTUuMTM3NyA2LjMzMzMzIDE1LjEzNzdDNS44ODc5MyAxNS4xMzc3IDUuNDYwNzggMTQuOTYwOCA1LjE0NTgzIDE0LjY0NThDNC44MzA4OSAxNC4zMzA5IDQuNjUzOTUgMTMuOTAzNyA0LjY1Mzk1IDEzLjQ1ODNDNC42NTM5NSAxMy4wMTI5IDQuODMwODkgMTIuNTg1OCA1LjE0NTgzIDEyLjI3MDhMMTEuODc1IDUuNTQxNjciIHN0cm9rZS13aWR0aD0iMS4zNDU4MyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2U9IiM3Nzc5ODIiLz4KPC9nPgo8L3N2Zz4K',
-  plus: 'PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJwbHVzIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTkgMy43NVYxNC4yNU0zLjc1IDlIMTQuMjUiIHN0cm9rZS13aWR0aD0iMS4yNzUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlPSJ3aGl0ZSIvPgo8L2c+Cjwvc3ZnPgo=',
-  settings: 'PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJzZXR0aW5ncyIgY2xpcC1wYXRoPSJ1cmwoI2NsaXAwXzBfMzgpIj4KPHBhdGggaWQ9IlZlY3RvciIgZD0iTTExLjI1IDlDMTEuMjUgMTAuMjQyNiAxMC4yNDI2IDExLjI1IDkgMTEuMjVDNy43NTczNiAxMS4yNSA2Ljc1IDEwLjI0MjYgNi43NSA5QzYuNzUgNy43NTczNiA3Ljc1NzM2IDYuNzUgOSA2Ljc1QzEwLjI0MjYgNi43NSAxMS4yNSA3Ljc1NzM2IDExLjI1IDlaIiBzdHJva2Utd2lkdGg9IjEuMjc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZT0iI0FFQjhDOCIvPgo8cGF0aCBpZD0iVmVjdG9yXzIiIGQ9Ik05IDEuNVYzLjc1TTkgMTQuMjVWMTYuNU0xLjUgOUgzLjc1TTE0LjI1IDlIMTYuNU0zLjc1IDMuNzVMNS4yNSA1LjI1TTEyLjc1IDEyLjc1TDE0LjI1IDE0LjI1TTE0LjI1IDMuNzVMMTIuNzUgNS4yNU01LjI1IDEyLjc1TDMuNzUgMTQuMjUiIHN0cm9rZS13aWR0aD0iMS4yNzUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlPSIjQUVCOEM4Ii8+CjwvZz4KPGRlZnM+CjxjbGlwUGF0aCBpZD0iY2xpcDBfMF8zOCI+CjxyZWN0IHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K',
-  shield: 'PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiB2aWV3Qm94PSIwIDAgMjAgMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGlkPSJzaGllbGQiPgo8cGF0aCBpZD0iVmVjdG9yIiBkPSJNMTAgMTguMzMzM0MxMCAxOC4zMzMzIDE2LjY2NjcgMTUgMTYuNjY2NyA5LjE2NjY3VjQuMTY2NjdMMTAgMS42NjY2N0wzLjMzMzMzIDQuMTY2NjdWOS4xNjY2N0MzLjMzMzMzIDE1IDEwIDE4LjMzMzMgMTAgMTguMzMzM1oiIHN0cm9rZS13aWR0aD0iMS40MTY2NyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2U9IiMxNDI2NEEiLz4KPHBhdGggaWQ9IlZlY3Rvcl8yIiBkPSJNNy41IDEwTDkuMTY2NjcgMTEuNjY2N0wxMi41IDguMzMzMzMiIHN0cm9rZS13aWR0aD0iMS40MTY2NyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2U9IiMxNDI2NEEiLz4KPC9nPgo8L3N2Zz4K'
+// 아이콘: Lucide 선 아이콘(ISC 라이선스)의 도형을 그대로 옮겼다. 외부 CDN 없이 createElementNS로 그리고 색은 currentColor를 따른다.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const lucideIcons = {
+  'panel-left-close': [['rect', {width: 18, height: 18, x: 3, y: 3, rx: 2}], ['path', {d: 'M9 3v18'}], ['path', {d: 'm16 15-3-3 3-3'}]],
+  'panel-left-open': [['rect', {width: 18, height: 18, x: 3, y: 3, rx: 2}], ['path', {d: 'M9 3v18'}], ['path', {d: 'm14 9 3 3-3 3'}]],
+  'panel-right': [['rect', {width: 18, height: 18, x: 3, y: 3, rx: 2}], ['path', {d: 'M15 3v18'}]],
+  plus: [['path', {d: 'M5 12h14'}], ['path', {d: 'M12 5v14'}]],
+  search: [['circle', {cx: 11, cy: 11, r: 8}], ['path', {d: 'm21 21-4.3-4.3'}]],
+  folder: [['path', {d: 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'}]],
+  settings: [['path', {d: 'M20 7h-9'}], ['path', {d: 'M14 17H5'}], ['circle', {cx: 17, cy: 17, r: 3}], ['circle', {cx: 7, cy: 7, r: 3}]],
+  message: [['path', {d: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'}]],
+  'arrow-up': [['path', {d: 'm5 12 7-7 7 7'}], ['path', {d: 'M12 19V5'}]],
+  'arrow-right': [['path', {d: 'M5 12h14'}], ['path', {d: 'm12 5 7 7-7 7'}]],
+  paperclip: [['path', {d: 'm21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48'}]],
+  'shield-check': [['path', {d: 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'}], ['path', {d: 'm9 12 2 2 4-4'}]],
+  more: [['circle', {cx: 12, cy: 12, r: 1}], ['circle', {cx: 19, cy: 12, r: 1}], ['circle', {cx: 5, cy: 12, r: 1}]],
+  check: [['path', {d: 'M20 6 9 17l-5-5'}]],
+  'chevron-right': [['path', {d: 'm9 18 6-6-6-6'}]],
+  'chevron-up': [['path', {d: 'm18 15-6-6-6 6'}]],
+  'chevron-down': [['path', {d: 'm6 9 6 6 6-6'}]],
+  'file-text': [['path', {d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'}], ['path', {d: 'M14 2v4a2 2 0 0 0 2 2h4'}], ['path', {d: 'M10 9H8'}], ['path', {d: 'M16 13H8'}], ['path', {d: 'M16 17H8'}]],
+  'rotate-ccw': [['path', {d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'}], ['path', {d: 'M3 3v5h5'}]],
+  x: [['path', {d: 'M18 6 6 18'}], ['path', {d: 'm6 6 12 12'}]],
+  sparkles: [['path', {d: 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'}], ['path', {d: 'M20 3v4'}], ['path', {d: 'M22 5h-4'}], ['path', {d: 'M4 17v2'}], ['path', {d: 'M5 18H3'}]],
+  alert: [['path', {d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'}], ['path', {d: 'M12 9v4'}], ['path', {d: 'M12 17h.01'}]],
+  'circle-check': [['circle', {cx: 12, cy: 12, r: 10}], ['path', {d: 'm9 12 2 2 4-4'}]],
+  clock: [['circle', {cx: 12, cy: 12, r: 10}], ['path', {d: 'M12 6v6l4 2'}]],
+  download: [['path', {d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'}], ['path', {d: 'm7 10 5 5 5-5'}], ['path', {d: 'M12 15V3'}]],
+  users: [['path', {d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'}], ['circle', {cx: 9, cy: 7, r: 4}], ['path', {d: 'M22 21v-2a4 4 0 0 0-3-3.87'}], ['path', {d: 'M16 3.13a4 4 0 0 1 0 7.75'}]],
+  play: [['path', {d: 'M6 3 20 12 6 21Z'}]],
+  list: [['path', {d: 'M3 12h.01'}], ['path', {d: 'M3 18h.01'}], ['path', {d: 'M3 6h.01'}], ['path', {d: 'M8 12h13'}], ['path', {d: 'M8 18h13'}], ['path', {d: 'M8 6h13'}]]
 };
 
-document.querySelectorAll('img[data-icon]').forEach(image => {
-  const source = icons[image.dataset.icon];
-  if (source) image.src = 'data:image/svg+xml;base64,' + source;
-});
+function iconNode(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const attrs = {viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false'};
+  for (const [key, value] of Object.entries(attrs)) svg.setAttribute(key, value);
+  for (const [tag, shapeAttrs] of lucideIcons[name] || []) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(shapeAttrs)) shape.setAttribute(key, String(value));
+    svg.append(shape);
+  }
+  return svg;
+}
+
+function iconSlot(name, className = '') {
+  const slot = document.createElement('span');
+  slot.className = ('icon ' + className).trim();
+  slot.dataset.icon = name;
+  slot.append(iconNode(name));
+  return slot;
+}
+
+function setIcon(slot, name) {
+  if (!slot) return;
+  slot.dataset.icon = name;
+  slot.replaceChildren(iconNode(name));
+}
+
+document.querySelectorAll('[data-icon]').forEach(slot => setIcon(slot, slot.dataset.icon));
 
 const statusLabels = {
   planning: '계획 준비 중',
@@ -182,6 +228,7 @@ async function createAnalysis(event) {
 
 function startNewChat() {
   activeRunId = '';
+  updateHistorySelection();
   selectedAgentId = '';
   activityFilter = 'all';
   if (pollTimer) clearTimeout(pollTimer);
@@ -228,8 +275,9 @@ function renderRuns(runs) {
 
   for (const run of runs.slice(0, 8)) {
     const item = document.createElement('article');
-    item.className = 'history-item';
+    item.className = 'history-item t-body-14-regular';
     item.tabIndex = 0;
+    item.dataset.runId = run.run_id || '';
     item.setAttribute('role', 'button');
     item.addEventListener('click', () => showRun(run.run_id));
     item.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') showRun(run.run_id); });
@@ -239,15 +287,25 @@ function renderRuns(runs) {
     const meta = document.createElement('p');
     meta.className = 'history-meta';
     meta.textContent = (statusLabels[run.status] || '저장된 실행') + ' · ' + formatUpdatedAt(run.updated_at);
-    const icon = document.createElement('img');
-    icon.className = 'history-icon';
-    icon.alt = '';
-    icon.src = 'data:image/svg+xml;base64,' + icons.chat;
-    const copy = document.createElement('div');
-    copy.className = 'history-copy';
-    copy.append(title, meta);
-    item.append(icon, copy);
+    item.title = meta.textContent;
+    item.append(title, meta);
+    if (historyInProgressStatuses.has(run.status)) {
+      const dot = document.createElement('span');
+      dot.className = 'history-dot';
+      dot.setAttribute('aria-label', '진행 중');
+      item.append(dot);
+    }
     list.append(item);
+  }
+  updateHistorySelection();
+}
+
+// 사이드바 최근 채팅에서 진행 중으로 표시할 상태(사람 승인 대기 포함, 종료 상태 제외)
+const historyInProgressStatuses = new Set(['planning', 'awaiting_plan_approval', 'ready', 'researching', 'verifying', 'writing', 'awaiting_final_approval', 'needs_revision']);
+
+function updateHistorySelection() {
+  for (const item of $('history-list').children || []) {
+    if (item.classList) item.classList.toggle('is-selected', Boolean(activeRunId) && item.dataset?.runId === activeRunId);
   }
 }
 
@@ -2163,6 +2221,8 @@ function renderRun(run) {
   const mock = run.request?.mode === 'mock';
   $('run-mode-note').hidden = !mock;
   $('run-mode-note').textContent = mock ? 'Mock 실행 · 저장된 에이전트 발화와 보고는 모의 데이터이며 실제 외부 자료 조사나 모델 응답이 아닙니다.' : '';
+  renderChatHeader(run);
+  updateSampleBadge(run);
   renderAgentStructure(run);
   renderEvents();
   renderReports(run);
@@ -2574,6 +2634,7 @@ async function showRun(runId) {
   resetRunScopedState(reportWasOpen);
   try { window.history?.replaceState({}, '', '?run_id=' + encodeURIComponent(runId)); } catch {}
   setScreen('progress');
+  updateHistorySelection();
   $('run-id').textContent = '실행 ID · ' + runId;
   await refreshRun(runId, generation);
 }
@@ -2612,6 +2673,125 @@ async function refreshRun(runId, generation = runLoadSequence) {
     scheduleRunPoll(runId, generation, 5000);
   }
 }
+
+// ===== 채팅 열 헤더 · 예시 데이터 배지 =====
+function runChatTitle(run) {
+  const target = run.request?.targets?.[0] || {};
+  const scope = target.scope === 'consolidated' ? '연결' : target.scope === 'separate' ? '별도' : '';
+  const title = [target.company, target.fiscal_year, scope, target.company ? '재무 분석' : ''].filter(Boolean).join(' ');
+  return title || compactRequest(run.request?.request) || '재무 분석';
+}
+
+function runStatusTone(status) {
+  if (status === 'completed') return 'is-success';
+  if (status === 'failed' || status === 'guard_failed') return 'is-danger';
+  if (['awaiting_plan_approval', 'awaiting_final_approval', 'budget_exhausted', 'needs_revision'].includes(status)) return 'is-warning';
+  return '';
+}
+
+function runAgentCount(run) {
+  const ids = new Set(['A']);
+  for (const department of Object.values(run.organization?.departments || {})) {
+    if (department?.leader) ids.add(department.leader);
+    for (const member of department?.members || []) ids.add(member);
+  }
+  return ids.size;
+}
+
+function renderChatHeader(run) {
+  $('chat-title').textContent = runChatTitle(run);
+  $('chat-status-text').textContent = [runStatusLabels[run.status] || run.status || '상태 확인 중', '에이전트 ' + runAgentCount(run) + '명'].join(' · ');
+  $('chat-status-dot').className = ('status-dot ' + runStatusTone(run.status)).trim();
+}
+
+// 시안 9장: 모의 실행이나 기록 재생 데이터일 때만 "예시 데이터" 배지를 보인다.
+function updateSampleBadge(run = currentRun) {
+  $('sample-data-badge').hidden = !(replayMode || run?.request?.mode === 'mock');
+}
+
+// ===== 사이드바 접기 · 워크스페이스 토글 =====
+const SIDEBAR_STORAGE_KEY = 'jjaiya.sidebarCollapsed';
+const SIDEBAR_AUTO_COLLAPSE_WIDTH = 1280;
+const WORKSPACE_OVERLAY_WIDTH = 1024;
+
+function readStoredFlag(key) {
+  try {
+    const value = window.localStorage ? window.localStorage.getItem(key) : null;
+    return value === '1' ? true : value === '0' ? false : null;
+  } catch { return null; }
+}
+
+function writeStoredFlag(key, value) {
+  try { if (window.localStorage) window.localStorage.setItem(key, value ? '1' : '0'); } catch {}
+}
+
+function viewportWidth() {
+  const width = Number(window.innerWidth);
+  return Number.isFinite(width) && width > 0 ? width : 1440;
+}
+
+let sidebarCollapsed = readStoredFlag(SIDEBAR_STORAGE_KEY) ?? viewportWidth() < SIDEBAR_AUTO_COLLAPSE_WIDTH;
+let workspaceClosed = viewportWidth() < WORKSPACE_OVERLAY_WIDTH;
+let lastViewportWidth = viewportWidth();
+
+function applySidebarState() {
+  $('app-shell').classList.toggle('is-sidebar-collapsed', sidebarCollapsed);
+  const toggle = $('sidebar-toggle');
+  toggle.setAttribute('aria-expanded', String(!sidebarCollapsed));
+  toggle.setAttribute('aria-label', sidebarCollapsed ? '사이드바 펼치기' : '사이드바 접기');
+  toggle.title = sidebarCollapsed ? '사이드바 펼치기 (Ctrl+\\)' : '사이드바 접기 (Ctrl+\\)';
+  setIcon(toggle.querySelector('.icon'), sidebarCollapsed ? 'panel-left-open' : 'panel-left-close');
+}
+
+function setSidebarCollapsed(collapsed, persist = true) {
+  sidebarCollapsed = Boolean(collapsed);
+  if (persist) writeStoredFlag(SIDEBAR_STORAGE_KEY, sidebarCollapsed);
+  applySidebarState();
+}
+
+function applyWorkspaceState() {
+  $('app-shell').classList.toggle('is-workspace-closed', workspaceClosed);
+  const toggle = $('workspace-toggle');
+  toggle.setAttribute('aria-pressed', String(!workspaceClosed));
+  toggle.setAttribute('aria-label', workspaceClosed ? '워크스페이스 열기' : '워크스페이스 닫기');
+}
+
+function setWorkspaceClosed(closed) {
+  workspaceClosed = Boolean(closed);
+  applyWorkspaceState();
+}
+
+function isMacPlatform() {
+  return /Mac|iPhone|iPad/.test(String(window.navigator?.platform || window.navigator?.userAgent || ''));
+}
+
+$('sidebar-toggle').addEventListener('click', () => setSidebarCollapsed(!sidebarCollapsed));
+$('sidebar-history').addEventListener('click', () => setSidebarCollapsed(false));
+$('workspace-toggle').addEventListener('click', () => setWorkspaceClosed(!workspaceClosed));
+$('workspace-close').addEventListener('click', () => setWorkspaceClosed(true));
+$('new-chat-shortcut').textContent = isMacPlatform() ? '⌘K' : 'Ctrl K';
+
+function handleShellShortcut(event) {
+  const modifier = event.ctrlKey || event.metaKey;
+  if (modifier && event.key === '\\') {
+    event.preventDefault?.();
+    setSidebarCollapsed(!sidebarCollapsed);
+  } else if (modifier && String(event.key).toLowerCase() === 'k') {
+    event.preventDefault?.();
+    startNewChat();
+  }
+}
+
+if (typeof document.addEventListener === 'function') document.addEventListener('keydown', handleShellShortcut);
+if (typeof window.addEventListener === 'function') window.addEventListener('resize', () => {
+  const width = viewportWidth();
+  // 넓은 화면에서 좁은 화면으로 넘어갈 때만 자동으로 접는다(저장하지 않음).
+  if (width < SIDEBAR_AUTO_COLLAPSE_WIDTH && lastViewportWidth >= SIDEBAR_AUTO_COLLAPSE_WIDTH) setSidebarCollapsed(true, false);
+  if (width < WORKSPACE_OVERLAY_WIDTH && lastViewportWidth >= WORKSPACE_OVERLAY_WIDTH) setWorkspaceClosed(true);
+  lastViewportWidth = width;
+});
+applySidebarState();
+applyWorkspaceState();
 
 const initialRunId = new URLSearchParams(window.location.search || '').get('run_id');
 if (initialRunId) showRun(initialRunId);
