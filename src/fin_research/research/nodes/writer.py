@@ -19,12 +19,11 @@ from fin_research.companies import load_companies
 from fin_research.research.nodes.common import get_budget, load_prompt
 from fin_research.research.nodes.outline import CONCLUSION_TITLE, SUMMARY_TITLE
 from fin_research.research.nodes.supervisor import latest_by_subtopic
-from fin_research.research.note_coverage import uncovered_notes
 from fin_research.research.state import Brief, Finding, OutlineSection, ResearchNumber, ResearchState
 from fin_research.tools.financial_catalog import CATALOG
 from fin_research.research.text_checks import citations_in, numbers_in
 from fin_research.research.cited_writing import TRAILING_FACTS, source_lines, write_cited
-from fin_research.research.note_coverage import uncovered_notes
+from fin_research.research.note_coverage import _shingles, uncovered_notes
 from fin_research.research.request_coverage import (drop_denials, home_topics, missing_requests, missing_statements,
                                                     summary_additions, add_prior_year)
 
@@ -162,17 +161,51 @@ def distinct_notes(notes: list[str]) -> list[str]:
     예: '상환 일정은 확인되지 않습니다.'가 있으면 '상환 일정'은 뺀다.
     """
     compact = [re.sub(r"\s+", "", note).rstrip(".") for note in notes]
+    pieces = [_shingles(note) for note in notes]
+
+    def same(i, j):
+        # 통째로 들어 있거나, 바꿔 쓴 표현이라도 글자 조각의 70% 이상이 겹치면 같은 한계로 본다
+        if compact[i] in compact[j]:
+            return True
+        return bool(pieces[i]) and len(pieces[i] & pieces[j]) >= SAME_NOTE_SHARE * len(pieces[i])
+
     return [note for i, note in enumerate(notes)
-            if not any(j != i and compact[i] in other and (len(other) > len(compact[i]) or j < i)
-                       for j, other in enumerate(compact))]
+            if not any(j != i and same(i, j) and (len(compact[j]) > len(compact[i]) or j < i)
+                       for j in range(len(notes)))]
 
 
 _GAP_SENTENCE = re.compile(r"확인하지 못했")
+_SENTENCE_END_MARK = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$)")
+_LEADING_CITATIONS = re.compile(r"(?:\s*\[[^\[\]]*\bS\d+\b[^\[\]]*\])+")
+SAME_NOTE_SHARE = 0.7      # 한계 목록: 짧은 쪽 조각의 70% 이상이 겹치면 같은 한계
+SAME_SENTENCE_SHARE = 0.6  # 숫자 없는 보강 문장: 이미 쓴 문장과 60% 이상 겹치면 같은 문장
+
+
+def sentences_of(text: str) -> list[str]:
+    """마침표 바로 뒤의 출처 표시('…입니다. [S5, S6]')는 앞 문장에 붙여 나눈다."""
+    found, start = [], 0
+    for mark in _SENTENCE_END_MARK.finditer(text):
+        if mark.end() <= start:
+            continue
+        end = mark.end()
+        trailing = _LEADING_CITATIONS.match(text, end)
+        if trailing:
+            end = trailing.end()
+        found.append(text[start:end].strip())
+        start = end
+    if text[start:].strip():
+        found.append(text[start:].strip())
+    return [sentence for sentence in found if sentence]
 
 
 def insert_before_gaps(text: str, added: str) -> str:
     """보강 문장을 절 끝의 '…확인하지 못했습니다' 문장들 앞에 넣는다. 확인한 내용이 먼저 오게."""
-    ends = [m.end() for m in re.finditer(r"(?<=[가-힣\]])[.!?](?=\s|$)", text)]
+    ends = []
+    for mark in _SENTENCE_END_MARK.finditer(text):
+        if ends and mark.end() <= ends[-1]:
+            continue
+        trailing = _LEADING_CITATIONS.match(text, mark.end())
+        ends.append(trailing.end() if trailing else mark.end())
     if not ends or text[ends[-1]:].strip():
         return f"{text} {added}"
     starts = [0, *ends[:-1]]
@@ -191,6 +224,17 @@ def insert_before_gaps(text: str, added: str) -> str:
     return f"{before}{added} {text[cut:]}"
 
 
+def _overlaps(pieces: set[str], written: list[set[str]]) -> bool:
+    """두 문장 중 어느 쪽에서 재도 글자 조각의 60% 이상이 겹치면 같은 내용으로 본다."""
+    for other in written:
+        shared = len(pieces & other)
+        shorter = min(len(pieces), len(other))
+        # 아주 짧은 문장('리스크는 확인하지 못했습니다.')은 어느 문장에나 들어 있어 비교하지 않는다
+        if shorter >= 15 and shared >= SAME_SENTENCE_SHARE * shorter:
+            return True
+    return False
+
+
 def new_sentences(added: str, existing: str) -> str:
     """보강 답에서 이미 쓴 글과 겹치는 문장을 뺀다.
 
@@ -198,16 +242,15 @@ def new_sentences(added: str, existing: str) -> str:
     같은 문장은 버리고 새 숫자·새 내용이 있는 문장만 남긴다.
     """
     have_numbers, have_text = numbers_in(existing), re.sub(r"\[[^\]]*\]|\s+", "", existing)
+    written = [_shingles(sentence) for sentence in sentences_of(existing)]
     kept = []
-    # 문장 끝: 한글이나 출처 표시('[S66]') 바로 뒤의 마침표
-    ends = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$)")
-    for sentence in (part.strip() for part in ends.sub(lambda m: m.group() + "\n", added).split("\n")):
-        if not sentence:
-            continue
+    for sentence in sentences_of(added):
         numbers = numbers_in(re.sub(r"\[S\d+(?:,\s*S\d+)*\]|\bS\d+\b", "", sentence))
         if numbers and numbers <= have_numbers:
             continue
         if not numbers and re.sub(r"\[[^\]]*\]|\s+", "", sentence) in have_text:
+            continue
+        if not numbers and _overlaps(_shingles(sentence), written):
             continue
         kept.append(sentence)
     return " ".join(kept)

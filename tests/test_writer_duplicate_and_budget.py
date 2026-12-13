@@ -107,3 +107,38 @@ def test_added_sentences_go_before_gap_sentences_inside_a_paragraph():
 def test_without_a_closing_gap_sentence_it_appends_at_the_end():
     text = "현금및현금성자산은 32,068,809,373원 [S27]입니다."
     assert insert_before_gaps(text, FX) == f"{text} {FX}"
+
+
+# 서진시스템 실행 cb0952a5: 바꿔 쓴 한계의 반복, 숫자 없는 비슷한 문장, 마침표 뒤 출처에서 떨어진 삽입
+from fin_research.research.nodes.writer import sentences_of
+
+
+def test_a_reworded_limit_is_listed_once():
+    tax = ["2025년 연결 법인세비용(수익)의 금액과 당기·이연법인세 구성 또는 세율조정 내역을 확인할 근거가 없습니다.",
+           "대여금의 금액·상대방·기한을 확인할 근거가 없습니다.",
+           "2025년 연결 법인세비용(수익)의 금액 및 당기·이연법인세 구성 또는 세율조정 내역"]
+    assert distinct_notes(tax) == tax[:2]
+
+
+CASH_WRITTEN = ("재무활동현금흐름은 333,834,778,084원 [S29]으로 감소했습니다. 현금흐름표에는 차입·상환과 사채 발행·상환, "
+                "자기주식 취득 및 리스부채 지급 등이 기재돼 있습니다 [S124, S214, S215].")
+CASH_AGAIN = ("제공된 현금흐름표 발췌에는 차입·상환, 사채 발행·상환, 자기주식 취득 및 리스부채 지급 등이 기재되어 있으나 "
+              "[S124, S214, S215], 발췌 자료만으로 재무활동 전체의 세부 내역과 현금의 주요 사용처를 확인하지 못했습니다.")
+
+
+def test_a_reworded_sentence_without_numbers_is_not_added_again():
+    assert new_sentences(CASH_AGAIN, CASH_WRITTEN) == ""
+    other = "회사는 미래 매출채권 유동화 방식의 차입약정에 대해 대표이사가 연대보증을 제공했다고 공시했습니다 [S147]."
+    assert new_sentences(other, CASH_WRITTEN) == other
+    # 짧은 미확인 문장이 들어 있다는 이유로 새 문장을 버리지 않는다
+    assert new_sentences(other, "리스크는 확인하지 못했습니다.") == other
+
+
+ROE = ("당기순이익은 -102,420,702,080원 [S5]으로 적자로 전환했습니다. ROE는 -12.70% [S5]입니다. [S5, S7, S8, S10] "
+       "사업부문별 실적 변동 이유는 확인하지 못했습니다.")
+
+
+def test_a_citation_after_the_period_stays_with_its_sentence():
+    assert sentences_of(ROE)[1] == "ROE는 -12.70% [S5]입니다. [S5, S7, S8, S10]"
+    result = insert_before_gaps(ROE, FX)
+    assert "입니다. [S5, S7, S8, S10] " + FX + " 사업부문별" in result
