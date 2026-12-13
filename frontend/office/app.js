@@ -136,7 +136,9 @@ const statusLabels = {
   completed: '완료',
   guard_failed: '검증 중단',
   budget_exhausted: '한도 도달',
-  failed: '중단'
+  failed: '중단',
+  interrupted: '이어하기 가능',
+  action_required: '조치 필요'
 };
 
 function showMessage(message, tone = '') {
@@ -204,9 +206,46 @@ function openConditions() {
     ? '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.'
     : '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n아래 항목을 채워 주세요.';
   setScreen('conditions');
+  // 미리 채운 조건이 없을 때만 요청 문장에서 분석 대상을 찾는다. 이미 채운 값이 있으면 진행 중인 조회 응답도 버린다.
+  if (!$('company').value.trim()) void resolveConditionTargets(request);
+  else targetResolveVersion += 1;
   const presetTitle = targetTitle({company: $('company').value.trim(), fiscal_year: $('fiscal-year').value.trim(), scope: selectedScope});
   if (presetTitle) $('topbar-title').textContent = presetTitle;
   $('company').focus();
+}
+
+// 조사 목적을 서버의 등록된 공시 설정과 대조해 조건을 미리 채운다(POST /targets/resolve: 실행이나 외부 API 호출 없음).
+// 늦게 도착한 이전 요청의 응답, 그리고 사람이 이미 고치기 시작한 조건은 덮어쓰지 않는다.
+let targetResolveVersion = 0;
+let conditionsTouched = false;
+
+async function resolveConditionTargets(prompt) {
+  const version = ++targetResolveVersion;
+  conditionsTouched = false;
+  $('condition-feedback').textContent = '요청에서 분석 대상을 찾고 있어요.';
+  let result;
+  try {
+    const response = await fetch('/api/office/targets/resolve', {
+      method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify({request: prompt})
+    });
+    result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(apiErrorMessage(result, '분석 대상을 찾지 못했어요.'));
+  } catch {
+    if (version === targetResolveVersion && !conditionsTouched) $('condition-feedback').textContent = '분석 대상을 자동으로 찾지 못했어요. 직접 입력해 주세요.';
+    return null;
+  }
+  if (version !== targetResolveVersion || conditionsTouched || $('prompt-summary').value.trim() !== prompt) return null;
+  const targets = Array.isArray(result?.targets) ? result.targets : [];
+  if (result?.status === 'ready' && targets.length) {
+    applyConditionPreset(targets[0]);
+    $('conditions-title').textContent = '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.';
+    $('condition-feedback').textContent = targets.length > 1
+      ? '요청에서 기업 ' + targets.length + '곳을 찾았어요. 이 화면은 한 번에 한 곳만 분석해서 첫 번째 기업을 채워 두었어요.'
+      : '등록된 공시 설정에서 찾은 값이에요. 확인한 뒤 시작해 주세요.';
+  } else {
+    $('condition-feedback').textContent = result?.status === 'needs_input' && result.message ? result.message : '';
+  }
+  return result;
 }
 
 function selectYearOption(button, year = '') {
@@ -257,7 +296,7 @@ function clearConditionErrors() {
   conditionFieldIds.forEach(id => setFieldError(id));
 }
 
-conditionFieldIds.forEach(id => $(id).addEventListener('input', () => setFieldError(id)));
+conditionFieldIds.forEach(id => $(id).addEventListener('input', () => { conditionsTouched = true; setFieldError(id); }));
 
 function apiErrorMessage(value, fallback) {
   if (Array.isArray(value?.detail)) return value.detail.map(item => item.msg).filter(Boolean).join(' · ') || fallback;
@@ -386,10 +425,11 @@ function renderRuns(runs) {
 // 사이드바 점: 진행 중이면 노랑, 실행이 멈췄으면 빨강, 완료면 없음
 function historyDot(status) {
   const stopped = ['failed', 'guard_failed', 'budget_exhausted'].includes(status);
-  if (!historyInProgressStatuses.has(status) && !stopped) return null;
+  const resumable = ['interrupted', 'action_required'].includes(status);
+  if (!historyInProgressStatuses.has(status) && !stopped && !resumable) return null;
   const dot = document.createElement('span');
-  dot.className = 'history-dot' + (stopped ? ' is-danger' : '');
-  dot.setAttribute('aria-label', stopped ? '중단됨' : '진행 중');
+  dot.className = 'history-dot' + (stopped ? ' is-danger' : resumable ? ' is-warning' : '');
+  dot.setAttribute('aria-label', stopped ? '중단됨' : resumable ? '이어하기 대기' : '진행 중');
   return dot;
 }
 
@@ -501,12 +541,13 @@ function applyConditionPreset(preset) {
 }
 
 document.querySelectorAll('.year-option[data-year]').forEach(button => {
-  button.addEventListener('click', () => selectYearOption(button, button.dataset.year));
+  button.addEventListener('click', () => { conditionsTouched = true; selectYearOption(button, button.dataset.year); });
 });
-$('custom-year').addEventListener('click', () => selectYearOption($('custom-year')));
+$('custom-year').addEventListener('click', () => { conditionsTouched = true; selectYearOption($('custom-year')); });
 
 document.querySelectorAll('.scope-option').forEach(button => {
   button.addEventListener('click', () => {
+    conditionsTouched = true;
     selectedScope = button.dataset.scope;
     document.querySelectorAll('.scope-option').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
   });
@@ -527,11 +568,14 @@ const runStatusLabels = {
   planning: '계획 수립 중', awaiting_plan_approval: '계획 승인 대기', ready: '조사 시작 대기',
   researching: '자료 조사 중', verifying: '검증 중', writing: '보고서 작성 중',
   awaiting_final_approval: '최종 승인 대기', needs_revision: '보완 대기', completed: '완료',
-  budget_exhausted: '실행 한도 도달', guard_failed: '검증 실패로 중단', failed: '실행 실패'
+  budget_exhausted: '실행 한도 도달', guard_failed: '검증 실패로 중단', failed: '실행 실패',
+  interrupted: '실행 멈춤 · 이어하기 가능', action_required: '조치 필요 · 이어하기 대기'
 };
 const terminalStatuses = new Set(['completed', 'budget_exhausted', 'guard_failed', 'failed']);
 // E1·E2: 실행이 멈춘 상태(검증 실패·실행 실패·실행 한도)
-const stoppedStatuses = new Set(['failed', 'guard_failed', 'budget_exhausted']);
+// 이어하기: 같은 실행에서 마지막 저장 지점부터 다시 진행할 수 있는 멈춤 상태(서버 POST /resume 대상)
+const resumableStatuses = new Set(['interrupted', 'action_required']);
+const stoppedStatuses = new Set(['failed', 'guard_failed', 'budget_exhausted', ...resumableStatuses]);
 const agentNames = {A: '사람 총괄', B: 'B · 계획 반장', C: 'C · 재무 조사 반장', D: 'D · 문서 조사 일꾼', E: 'E · 독립 검증 반장', F: 'F · 보고서 작성 반장'};
 const agentRoles = {
   A: '계획 및 최종 결과의 승인 주체', B: '요청을 조사 계획과 업무 범위로 정리',
@@ -549,7 +593,14 @@ const eventLabels = {
   guard_rollback: '수정 요청', guard_exhausted: '검증 재시도 한도', research_requested: '추가 조사 요청',
   execution_recovered: '실행 복구·재개',
   verification_result: '검증 결과 취합', execution_stopped: '실행 중단', agent_response_rejected: '응답 검증 및 재시도',
-  human_question: '사람에게 질문', question_deferred: '질문 후속 처리 보류'
+  human_question: '사람에게 질문', question_deferred: '질문 후속 처리 보류',
+  token_budget_proposed: '토큰 배분안 제안', token_budget_approved: '토큰 배분안 승인', token_budget_updated: '토큰 사용량 갱신',
+  contingency_allocated: '공통 예비분 보충', contingency_returned: '공통 예비분 반환', verification_reused: '독립 검토 재사용',
+  additional_research_deferred: '추가 조사 보류', agent_budget_limited: '담당자 예산 부족', agent_budget_notice: '담당자 예산 알림',
+  agent_context_prepared: '업무 자료 전달', retry_scheduled: '자동 재시도 예약', retry_started: '자동 재시도 시작',
+  retry_succeeded: '자동 재시도 성공', retry_exhausted: '자동 재시도 한도', resume_requested: '이어하기 요청',
+  resume_started: '이어하기 시작', resume_completed: '이어하기 완료', completed_task_skipped: '완료된 작업 건너뜀',
+  checkpoint_saved: '실행 체크포인트 저장'
 };
 
 function createText(tag, className, value) {
@@ -590,6 +641,12 @@ function eventDescription(event) {
   if (event.kind === 'execution_stopped') return event.error?.message || event.status || '';
   if (event.kind === 'human_decision') return event.approve ? '승인' : '보완 요청';
   if (event.kind === 'verification_result') return '검증 이슈 ' + (event.result?.issues?.length ?? 0) + '건';
+  if (event.kind === 'token_budget_proposed') return '총 ' + formatTokens(event.plan?.total_tokens) + ' 배분안';
+  if (event.kind === 'token_budget_approved') return '조사 계획과 함께 승인';
+  if (event.kind === 'contingency_allocated' || event.kind === 'contingency_returned') return [agentNames[event.agent_id] || event.agent_id, formatTokens(event.amount), '예비분 잔여 ' + formatTokens(event.pool_remaining)].filter(Boolean).join(' · ');
+  if (event.kind === 'additional_research_deferred') return event.reason || '후속 검토 예산 부족';
+  if (event.kind === 'agent_budget_limited' || event.kind === 'agent_budget_notice' || event.kind === 'agent_context_prepared') return agentNames[event.agent_id] || event.agent_id || '';
+  if (event.kind === 'retry_scheduled') return '재시도 ' + (event.attempt || 1) + '회차';
   return [event.department, event.phase, event.stage, event.subtopic_id, event.error_type].filter(Boolean).join(' · ');
 }
 
@@ -1124,7 +1181,8 @@ function renderOrgSummary(run, structure, canvas) {
   const active = tiles.filter(tile => tile.dataset?.tile === 'active').map(tile => tile.dataset.agentId);
   const badge = $('org-active-badge');
   if (!replayMode && stoppedStatuses.has(run.status)) {
-    setBadge(badge, run.status === 'budget_exhausted' ? '한도 도달' : '중단됨', run.status === 'budget_exhausted' ? 'warning' : 'danger');
+    if (resumableStatuses.has(run.status)) setBadge(badge, '멈춤', 'warning');
+    else setBadge(badge, run.status === 'budget_exhausted' ? '한도 도달' : '중단됨', run.status === 'budget_exhausted' ? 'warning' : 'danger');
     badge.hidden = false;
     return;
   }
@@ -1597,7 +1655,7 @@ function renderActivity(run) {
   $('activity-caption').textContent = replayMode ? '저장된 이벤트를 순서대로 재생하고 있어요. 실제 실행은 다시 호출하지 않아요.'
     : currentGroup ? runStageGroups.length + '단계 중 ' + currentGroup + '단계 · ' + runStageGroups[currentGroup - 1].name + ' · 서버에 저장된 이벤트 기준' : '서버에 저장된 이벤트를 기준으로 보여 줘요';
   if (!replayMode && stoppedStatuses.has(run.status)) {
-    $('current-stage-title').textContent = run.status === 'budget_exhausted' ? '실행 한도에 도달했어요' : '실행이 중단됐어요';
+    $('current-stage-title').textContent = run.status === 'budget_exhausted' ? '실행 한도에 도달했어요' : run.status === 'interrupted' ? '실행이 멈췄어요' : run.status === 'action_required' ? '조치가 필요해요' : '실행이 중단됐어요';
     const elapsed = elapsedLabel(runEvents[0]?.created_at, runEvents.at(-1)?.created_at);
     $('activity-caption').textContent = (currentGroup ? String(currentGroup).padStart(2, '0') + ' ' + runStageGroups[currentGroup - 1].name + ' 단계에서 멈췄어요' : '실행이 멈췄어요') + (elapsed ? ' · ' + elapsed : '');
   }
@@ -2660,7 +2718,7 @@ function renderRun(run) {
   renderChatHeader(run);
   renderChat(run);
   renderRewriteCard(run);
-  $('chat-recovery-card').hidden = !stoppedStatuses.has(run.status);
+  renderRecoveryCard(run);
   syncHistoryItem(run);
   updateSampleBadge(run);
   renderAgentStructure(run);
@@ -2696,7 +2754,7 @@ function renderRun(run) {
 function formatRunDuration(run) {
   const start = Date.parse(run.started_at || run.created_at || '');
   if (!Number.isFinite(start)) return '정보 없음';
-  const terminal = terminalStatuses.has(run.status) || run.status === 'awaiting_final_approval';
+  const terminal = terminalStatuses.has(run.status) || stoppedStatuses.has(run.status) || run.status === 'awaiting_final_approval';
   const storedEnd = Date.parse(run.updated_at || '');
   const end = terminal && Number.isFinite(storedEnd) ? storedEnd : Date.now();
   const totalSeconds = Math.max(0, Math.floor((end - start) / 1000));
@@ -2778,6 +2836,8 @@ function renderPlanReview(run, target) {
   }
   if (!departments.children.length) departments.append(createText('p', 'empty-state', '저장된 조직 배정 정보가 없어요'));
 
+  renderPlanBudget(run);
+
   const notes = [...(plan?.notes || [])];
   $('plan-notes-section').hidden = notes.length === 0;
   appendPlanList($('plan-notes'), notes);
@@ -2786,6 +2846,36 @@ function renderPlanReview(run, target) {
   $('reject-plan').disabled = !isAwaiting || planActionBusy || planDecisionUncertain;
   $('plan-reject-open').disabled = !isAwaiting || planActionBusy || planDecisionUncertain;
   $('plan-feedback').classList.remove('is-success');
+}
+
+function formatTokens(value) {
+  return Number(value || 0).toLocaleString('ko-KR') + '토큰';
+}
+
+// B의 토큰 배분안. 계획을 승인하면 이 배분안도 함께 승인되므로, 승인 전에 계획 검토 화면에서 보여 준다.
+function renderPlanBudget(run) {
+  const budget = run.token_budget;
+  $('plan-budget-section').hidden = !budget;
+  if (!budget) return;
+  const usage = run.usage || {};
+  $('plan-budget-source').textContent = budget.proposed_by === 'B' ? 'B · 계획 반장 제안' : '임시 배분 · B의 제안 준비 중';
+  const contingencyLeft = usage.contingency_tokens ?? budget.contingency_tokens;
+  $('plan-budget-summary').textContent = '총 ' + formatTokens(budget.total_tokens) + ' · 공통 예비분 ' + formatTokens(budget.contingency_tokens) +
+    (Number(contingencyLeft) !== Number(budget.contingency_tokens) ? ' (현재 잔여 ' + formatTokens(contingencyLeft) + ')' : '');
+  const list = $('plan-budget-list');
+  list.replaceChildren();
+  for (const [id, allocation] of Object.entries(budget.allocations || {})) {
+    const row = createText('div', 'budget-row', '');
+    const who = createText('div', 'budget-who', '');
+    who.append(createText('span', 'budget-agent', agentNames[id] || id));
+    if (allocation?.reason) who.append(createText('span', 'budget-reason', allocation.reason));
+    row.append(who, createText('span', 'budget-amount', formatTokens(allocation?.tokens)));
+    list.append(row);
+  }
+  $('plan-budget-reserve').textContent = 'E 최종 검증 보호분 ' + formatTokens(budget.final_verification_tokens) + ' (E 배정액에 포함)' +
+    (budget.final_review_tokens ? ' · 그중 마지막 의미 검토 Guard 보호분 ' + formatTokens(budget.final_review_tokens) : '');
+  $('plan-budget-rationale').textContent = budget.rationale || '';
+  $('plan-budget-rationale').hidden = !budget.rationale;
 }
 
 // 채팅 승인 카드(02 · 02-B · 02-C · 02-D)의 배지·제목·본문. 상태와 사람의 반려 입력 여부로만 정한다.
@@ -2800,7 +2890,8 @@ function renderPlanCard(run) {
   const isApprovedReady = run.status === 'ready';
   let badge = ['승인 필요', ''];
   let title = '이 계획으로 진행할까요?';
-  let body = '승인하기 전에는 어떤 에이전트도 실행하지 않아요.';
+  let body = run.token_budget ? '승인하면 이 계획과 토큰 배분안(총 ' + formatTokens(run.token_budget.total_tokens) + ')을 함께 승인해요.\n승인하기 전에는 어떤 에이전트도 실행하지 않아요.'
+    : '승인하기 전에는 어떤 에이전트도 실행하지 않아요.';
   if (planDecisionUncertain) {
     badge = ['확인 필요', 'warning'];
     title = '승인 결과를 확인하지 못했어요';
@@ -2952,6 +3043,57 @@ async function requestRewrite(runId = currentRun?.run_id, generation = runLoadSe
   }
 }
 
+// E1·E2와 이어하기 카드. 이어하기 상태에서는 "다시 시작" 대신 같은 실행의 "이어하기"를 둔다.
+let resumeBusy = false;
+let resumeAcceptedKey = '';
+
+function resumeKey(run) {
+  return run.run_id + ':' + (run.updated_at || '');
+}
+
+function renderRecoveryCard(run) {
+  const show = stoppedStatuses.has(run.status);
+  $('chat-recovery-card').hidden = !show;
+  if (!show) return;
+  const resumable = resumableStatuses.has(run.status);
+  $('recovery-resume').hidden = !resumable;
+  // 이어하기가 접수된 뒤 서버 상태가 바뀌기 전까지는 같은 요청을 다시 보내지 않는다.
+  $('recovery-resume').disabled = resumeBusy || resumeAcceptedKey === resumeKey(run);
+  $('recovery-restart').hidden = resumable;
+  $('recovery-card-body').textContent = !resumable ? '실행 기록에서 멈춘 원인을 보거나,\n조건을 바꿔 새로 시작할 수 있어요.'
+    : run.status === 'action_required' ? '원인을 해결한 뒤 같은 실행에서 이어할 수 있어요.\n이미 끝난 작업은 다시 하지 않아요.'
+    : '마지막 저장 지점부터 이어할 수 있어요.\n이미 끝난 작업은 다시 하지 않아요.';
+  if (!resumable) $('recovery-feedback').textContent = '';
+}
+
+async function resumeInterruptedRun() {
+  const run = currentRun;
+  if (!run || !resumableStatuses.has(run.status) || resumeBusy || resumeAcceptedKey === resumeKey(run)) return;
+  const runId = run.run_id;
+  const generation = runLoadSequence;
+  resumeBusy = true;
+  $('recovery-feedback').textContent = '이어하기를 요청하고 있어요.';
+  renderRecoveryCard(run);
+  try {
+    const response = await fetch('/api/office/runs/' + encodeURIComponent(runId) + '/resume', {method: 'POST', headers: {Accept: 'application/json'}});
+    const result = await response.json().catch(() => ({}));
+    if (!isCurrentRunLoad(runId, generation)) return;
+    if (!response.ok || result.accepted !== true) throw new Error(apiErrorMessage(result, '이어하기를 요청하지 못했어요.'));
+    resumeAcceptedKey = resumeKey(run);
+    $('recovery-feedback').textContent = '이어하기가 접수됐어요. 저장된 지점부터 다시 진행해요.';
+    resumeBusy = false;
+    await refreshRun(runId, generation);
+  } catch (error) {
+    if (!isCurrentRunLoad(runId, generation)) return;
+    $('recovery-feedback').textContent = (error.message || '이어하기를 요청하지 못했어요.') + ' 다시 누를 수 있어요.';
+  } finally {
+    if (isCurrentRunLoad(runId, generation)) {
+      resumeBusy = false;
+      if (currentRun) renderRecoveryCard(currentRun);
+    }
+  }
+}
+
 async function resumeApprovedPlan() {
   if (!currentRun || currentRun.status !== 'ready' || planActionBusy) return;
   const runId = currentRun.run_id;
@@ -3064,6 +3206,7 @@ $('reject-plan').addEventListener('click', () => submitPlanDecision(false));
 $('resume-run').addEventListener('click', resumeApprovedPlan);
 $('rewrite-run').addEventListener('click', () => requestRewrite());
 $('recovery-open-logs').addEventListener('click', () => showRunDetails('events', 'log'));
+$('recovery-resume').addEventListener('click', () => resumeInterruptedRun());
 $('recovery-restart').addEventListener('click', () => {
   // 같은 요청과 조건을 채운 01 화면을 연다. 새 실행은 사람이 "조건 확정하고 분석 시작"을 눌러야 만들어진다.
   const run = currentRun;
@@ -3220,6 +3363,9 @@ function resetRunScopedState(reportWasOpen) {
   rewriteFailedFor = '';
   $('chat-rewrite-card').hidden = true;
   $('chat-recovery-card').hidden = true;
+  resumeBusy = false;
+  resumeAcceptedKey = '';
+  $('recovery-feedback').textContent = '';
   $('rewrite-feedback').textContent = '';
   $('chat-final-card').hidden = true;
   $('chat-done-card').hidden = true;
@@ -3306,7 +3452,7 @@ function runChatTitle(run) {
 function runStatusTone(status) {
   if (status === 'completed') return 'is-success';
   if (status === 'failed' || status === 'guard_failed') return 'is-danger';
-  if (['awaiting_plan_approval', 'awaiting_final_approval', 'budget_exhausted', 'needs_revision'].includes(status)) return 'is-warning';
+  if (['awaiting_plan_approval', 'awaiting_final_approval', 'budget_exhausted', 'needs_revision', 'interrupted', 'action_required'].includes(status)) return 'is-warning';
   return '';
 }
 
@@ -3493,6 +3639,8 @@ function chatEvidencePanel(run) {
 }
 
 function chatStoppedText(run) {
+  if (run.status === 'interrupted') return '실행이 중간에 멈췄어요.\n마지막 저장 지점부터 이어할 수 있어요.';
+  if (run.status === 'action_required') return '실행을 이어가려면 조치가 필요해요.\n원인을 해결한 뒤 이어하기를 눌러 주세요.';
   if (run.status === 'budget_exhausted') return '정해 둔 실행 한도에 도달해 실행을 멈췄어요.\n여기까지의 결과는 저장돼 있어요.';
   if (run.status === 'guard_failed') {
     const retries = runEvents.filter(event => event.kind === 'guard_rollback').length;
@@ -3501,10 +3649,24 @@ function chatStoppedText(run) {
   return '부서 업무를 실행하다 멈췄어요.\n여기까지의 기록은 저장돼 있어요.';
 }
 
+// 이어하기 배너에 붙이는 저장 지점 정보. 서버가 저장한 단계·작업·재시도 기록만 쓴다.
+function resumeDetails(run) {
+  const task = run.error?.task || run.current_task || {};
+  const retries = Object.values(run.retry_counts || {}).reduce((sum, count) => sum + Number(count || 0), 0);
+  const lastDone = (run.completed_tasks || []).at(-1);
+  return [
+    (run.error?.stage || run.current_stage) && '멈춘 단계 ' + (run.error?.stage || run.current_stage),
+    (task.actor || task.department) && '담당 ' + (agentNames[task.actor] || task.actor || task.department),
+    lastDone && '마지막 완료 작업 ' + lastDone,
+    retries ? '자동 재시도 ' + retries + '회' : ''
+  ].filter(Boolean);
+}
+
 // 중단 배너: 서버가 저장한 오류 메시지와 남은 차단 이슈만 보여 준다.
 function chatStoppedBanner(run) {
   const budget = run.status === 'budget_exhausted';
-  const banner = createText('div', 'banner ' + (budget ? 'banner-warning' : 'banner-danger'), '');
+  const resumable = resumableStatuses.has(run.status);
+  const banner = createText('div', 'banner ' + (budget || resumable ? 'banner-warning' : 'banner-danger'), '');
   banner.setAttribute('role', 'alert');
   const copy = createText('div', 'banner-copy', '');
   const byCode = new Map();
@@ -3516,8 +3678,8 @@ function chatStoppedBanner(run) {
     byCode.set(code, entry);
   }
   const codes = [...byCode.entries()].map(([code, {count, records}]) => code + ' ' + count + '건' + (records > count ? ' (' + records + '회 기록)' : '')).join(' · ');
-  const title = budget ? '실행 한도에 도달했어요' : run.status === 'guard_failed' ? '검증 실패로 중단됐어요' : '실행이 중단됐어요';
-  copy.append(createText('p', 'banner-title', title), createText('p', 'banner-body', [codes, run.error?.message].filter(Boolean).join(' · ') || '자세한 원인은 실행 기록에서 확인할 수 있어요.'));
+  const title = budget ? '실행 한도에 도달했어요' : run.status === 'guard_failed' ? '검증 실패로 중단됐어요' : run.status === 'interrupted' ? '실행이 멈췄어요' : run.status === 'action_required' ? '조치가 필요해요' : '실행이 중단됐어요';
+  copy.append(createText('p', 'banner-title', title), createText('p', 'banner-body', [codes, run.error?.message, ...(resumable ? resumeDetails(run) : [])].filter(Boolean).join(' · ') || '자세한 원인은 실행 기록에서 확인할 수 있어요.'));
   banner.append(iconSlot('alert'), copy);
   return banner;
 }

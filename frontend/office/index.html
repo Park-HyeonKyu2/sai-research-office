@@ -157,6 +157,7 @@
     .history-meta { display: none; }
     .history-dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent-yellow); }
     .history-dot.is-danger { background: var(--color-status-danger); }
+    .history-dot.is-warning { background: var(--color-status-warning); }
     .history-empty { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 4px 0 0 12px; color: var(--color-text-secondary); }
     .history-empty small { color: var(--color-text-muted); }
     .history-empty-title { margin: 0; }
@@ -685,6 +686,15 @@
     .topic-question { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); overflow-wrap: anywhere; }
     .metric-list { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-4); max-width: 45%; }
     .metric-chip { padding: 2px 8px; border-radius: var(--radius-6); color: var(--color-accent-yellow); background: var(--color-accent-yellow-tint); font: 500 11px/16px var(--font-sans); white-space: nowrap; }
+    .budget-summary { margin: 0; color: var(--color-text-secondary); }
+    .budget-list { display: flex; flex-direction: column; }
+    .budget-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); padding: 10px 0; }
+    .budget-row + .budget-row { border-top: 1px solid var(--color-border-faint); }
+    .budget-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .budget-agent { color: var(--color-text-primary); font: 500 14px/22px var(--font-sans); }
+    .budget-reason { color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); overflow-wrap: anywhere; }
+    .budget-amount { flex: none; color: var(--color-text-primary); font: 500 13px/22px var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .budget-note { margin: 0; color: var(--color-text-muted); }
     .dept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-12); }
     .dept-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--radius-14); background: var(--color-bg-elevated); }
     .dept-card strong { color: var(--color-text-primary); font: 700 14px/22px var(--font-sans); }
@@ -1110,8 +1120,10 @@
             <p class="action-feedback t-caption-12-regular" id="plan-feedback" role="status" aria-live="polite"></p>
           </article>
           <article class="action-card" id="chat-recovery-card" aria-labelledby="recovery-card-title" hidden>
-            <div class="action-card-text"><h3 class="t-title-18-bold" id="recovery-card-title">어떻게 할까요?</h3><p class="t-body-14-regular">실행 기록에서 멈춘 원인을 보거나,<br>조건을 바꿔 새로 시작할 수 있어요.</p></div>
-            <div class="action-row"><button class="btn btn-secondary" id="recovery-open-logs" type="button">실행 기록 보기</button><button class="btn btn-primary" id="recovery-restart" type="button">다시 시작</button></div>
+            <div class="action-card-text"><h3 class="t-title-18-bold" id="recovery-card-title">어떻게 할까요?</h3><p class="t-body-14-regular" id="recovery-card-body">실행 기록에서 멈춘 원인을 보거나,
+조건을 바꿔 새로 시작할 수 있어요.</p></div>
+            <div class="action-row"><button class="btn btn-secondary" id="recovery-open-logs" type="button">실행 기록 보기</button><button class="btn btn-primary" id="recovery-restart" type="button">다시 시작</button><button class="btn btn-primary" id="recovery-resume" type="button" hidden>이어하기</button></div>
+            <p class="action-feedback t-caption-12-regular" id="recovery-feedback" role="status" aria-live="polite"></p>
           </article>
           <article class="action-card" id="chat-rewrite-card" aria-labelledby="rewrite-card-title" hidden>
             <div class="action-card-top"><span class="badge badge-warning">다시 작성 필요</span></div>
@@ -1280,6 +1292,13 @@
           <section class="ws-card" aria-labelledby="plan-departments-heading">
             <h4 class="t-headline-16-bold" id="plan-departments-heading">조직 및 담당 배정</h4>
             <div class="dept-grid" id="plan-departments"></div>
+          </section>
+          <section class="ws-card ws-card-list" aria-labelledby="plan-budget-heading" id="plan-budget-section" hidden>
+            <div class="ws-card-header"><h4 class="t-headline-16-bold" id="plan-budget-heading">토큰 배분</h4><span class="t-caption-12-regular" id="plan-budget-source"></span></div>
+            <p class="budget-summary t-body-14-regular" id="plan-budget-summary"></p>
+            <div class="budget-list" id="plan-budget-list"></div>
+            <p class="budget-note t-caption-12-regular" id="plan-budget-reserve"></p>
+            <p class="budget-note t-caption-12-regular" id="plan-budget-rationale"></p>
           </section>
           <section class="ws-card" aria-labelledby="plan-notes-heading" id="plan-notes-section" hidden>
             <h4 class="ws-card-label t-caption-12-medium" id="plan-notes-heading">검토 및 범위 참고</h4>

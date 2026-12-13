@@ -1,8 +1,4 @@
 """프롬프트 대상 자동 선택과 이전 입력 응답의 덮어쓰기 방지를 외부 연결 없이 검사한다."""
-import json
-import shutil
-import subprocess
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -74,31 +70,5 @@ def test_multi_company_auto_selection_keeps_budget_and_human_plan_approval(tmp_p
     assert not run.decisions and not run.findings
 
 
-def test_browser_ignores_out_of_order_response_and_manual_takeover():
-    """빠른 입력 변경·직접 입력 전환 후에도 이전 기업의 응답이 돌아오지 않는다."""
-    node=shutil.which('node')
-    if not node:pytest.skip('Node.js가 없어 브라우저 함수 검사를 생략합니다.')
-    path=Path('frontend/office/app.js')
-    code=path.read_text(encoding='utf8').split('// 화면의 공급자 이름',1)[0]
-    script='''
-const vm=require('vm'), assert=require('assert');
-const fields={request:{value:'첫 입력'}, targets:{value:'[]'}, 'auto-targets':{checked:true}, 'target-status':{textContent:''}};
-const waiting={};
-const ctx={document:{getElementById:id=>fields[id]},setTimeout:()=>1,clearTimeout:()=>{},api:(_,body)=>new Promise(resolve=>waiting[body.request]=resolve)};
-vm.createContext(ctx);
-vm.runInContext(CODE+';globalThis.testFns={resolveTargets};',ctx);
-(async()=>{
- const first=ctx.testFns.resolveTargets('첫 입력'); fields.request.value='둘째 입력';
- const second=ctx.testFns.resolveTargets('둘째 입력');
- waiting['둘째 입력']({status:'ready',targets:[{company:'고영',fiscal_year:2025,scope:'consolidated',rcept_no:'new'}]});
- await second;
- waiting['첫 입력']({status:'ready',targets:[{company:'서진시스템'}]});
- assert.strictEqual(await first,null);assert.strictEqual(JSON.parse(fields.targets.value)[0].company,'고영');
- fields.request.value='셋째 입력';const third=ctx.testFns.resolveTargets('셋째 입력');
- fields['auto-targets'].checked=false;fields.targets.value='직접 입력';
- waiting['셋째 입력']({status:'ready',targets:[{company:'이전 대상'}]});
- assert.strictEqual(await third,null);assert.strictEqual(fields.targets.value,'직접 입력');
-})().catch(error=>{console.error(error);process.exitCode=1;});
-'''.replace('CODE',json.dumps(code))
-    result=subprocess.run([node,'-e',script],capture_output=True,text=True,encoding='utf8')
-    assert result.returncode==0,result.stderr
+# 화면 쪽 검사(늦게 온 이전 응답 무시, 사람이 고친 조건 유지)는 새 화면 기준으로
+# tests/office/test_frontend_flow.js의 "conditions screen fills targets from the request" 테스트로 옮겼다.

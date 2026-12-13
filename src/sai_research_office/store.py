@@ -200,7 +200,8 @@ class RunStore:
             for run_id, raw, owner in conn.execute("SELECT id,state,owner FROM runs").fetchall():
                 if owner and self._owner_is_alive(owner):
                     continue
-                run = OfficeRun.model_validate_json(raw)
+                # 기존 저장 JSON의 미지 필드는 _deserialize_run/_serialize_run으로 분리·보존한다.
+                run = self._deserialize_run(raw)
                 stale_owned_ready = bool(owner) and run.status in {'ready', 'needs_revision'}
                 if run.status not in active and not stale_owned_ready:
                     if owner:
@@ -212,7 +213,7 @@ class RunStore:
                 run.error = {'code': 'ServerRestart', 'category': 'interrupted',
                              'message': '서버가 작업 중 종료되어 마지막 저장 지점에서 이어하기를 기다립니다.'}
                 run.updated_at = now()
-                conn.execute("UPDATE runs SET state=?,owner=NULL WHERE id=?", (run.model_dump_json(), run_id))
+                conn.execute("UPDATE runs SET state=?,owner=NULL WHERE id=?", (self._serialize_run(run), run_id))
                 conn.execute("INSERT INTO events(run_id,created_at,kind,payload) VALUES (?,?,?,?)",
                              (run_id, run.updated_at, 'execution_recovered',
                               json.dumps({'stage': run.current_stage, 'task': run.current_task}, ensure_ascii=False)))

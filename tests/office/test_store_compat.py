@@ -106,7 +106,10 @@ def test_legacy_rows_list_detail_resume_and_round_trip_without_losing_data(tmp_p
 
     resumed_response = client.get("/api/office/runs/legacy-resumable")
     assert resumed_response.status_code == 200
-    assert resumed_response.json()["resume_status"] == "verifying"
+    # 서버가 다시 뜨면 작업 중이던 실행은 이어하기 대기(interrupted)로 바뀌고, 멈춘 단계가 재개 지점이 된다
+    # (merge/office-error-fixes의 recover_stale_runs). 저장된 작업·재시도 기록은 그대로 남아야 한다.
+    assert resumed_response.json()["status"] == "interrupted"
+    assert resumed_response.json()["resume_status"] == "researching"
     assert resumed_response.json()["current_task"]["task_id"] == "task-resume-1"
     assert resumed_response.json()["retry_counts"] == {"r1:research": 2}
 
@@ -141,7 +144,8 @@ def test_older_rows_without_resume_fields_use_safe_defaults(tmp_path):
     store = insert_stored_state(tmp_path / "office", payload)
 
     run = store.get("old-format")
-    assert run.current_stage is None
+    # 이어하기 모델(merge/office-error-fixes)의 기본 단계는 planning이다.
+    assert run.current_stage == "planning"
     assert run.current_task is None
     assert run.resume_status is None
     assert run.completed_tasks == []

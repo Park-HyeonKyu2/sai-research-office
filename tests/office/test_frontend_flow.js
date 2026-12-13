@@ -139,6 +139,17 @@ function loadOfficeApp(options = {}) {
       events.push({seq: 4, created_at: '2026-01-02T03:04:08Z', kind: 'task_started', work: '자료 조사'});
       return {ok: true, status: 202, json: async () => ({run_id: createdRun.run_id, accepted: true})};
     }
+    if (options.method === 'POST' && url === '/api/office/targets/resolve' && config.resolveTargets) {
+      return config.resolveTargets(JSON.parse(options.body).request);
+    }
+    if (options.method === 'POST' && url.endsWith('/resume')) {
+      if (config.resumeFailure) return {ok: false, status: 409, json: async () => ({detail: 'resume failed'})};
+      // 실제 서버처럼 같은 실행 ID에서 마지막 저장 지점부터 다시 진행한다.
+      createdRun.status = 'researching';
+      createdRun.updated_at = '2026-01-02T03:05:00Z';
+      events.push({seq: 90, created_at: '2026-01-02T03:05:00Z', kind: 'resume_started'});
+      return {ok: true, status: 202, json: async () => ({run_id: createdRun.run_id, accepted: true, resume: true})};
+    }
     if (url.includes('/report?final=')) {
       if (config.reportFailure || createdRun?.status === 'needs_revision') return {ok: false, status: 409, text: async () => 'report unavailable'};
       return {ok: true, status: 200, text: async () => config.reportText || '# Stored report draft'};
@@ -219,6 +230,7 @@ async function settleUi() {
 }
 
 test('chat request is preserved, invalid conditions do not POST, and valid mock payload follows the API contract', async () => {
+  // 대상 자동 조회(POST /targets/resolve)는 실행을 만들지 않는 읽기 전용 조회라 실행 생성 POST에서 뺀다.
   const {element, years, scopes, calls} = loadOfficeApp();
   await new Promise(resolve => setImmediate(resolve));
 
@@ -230,7 +242,7 @@ test('chat request is preserved, invalid conditions do not POST, and valid mock 
   assert.equal(element('prompt-summary').value, request);
 
   await element('condition-form').listeners.submit({preventDefault() {}});
-  assert.equal(calls.filter(call => call.options.method === 'POST').length, 0);
+  assert.equal(calls.filter(call => call.options.method === 'POST' && !call.url.endsWith('/targets/resolve')).length, 0);
   assert.match(element('condition-feedback').textContent, /회사명을 입력/);
 
   element('company').value = '삼성전자';
@@ -239,19 +251,19 @@ test('chat request is preserved, invalid conditions do not POST, and valid mock 
   element('rcept-no').value = '20260312000711';
   await element('condition-form').listeners.submit({preventDefault() {}});
   assert.match(element('condition-feedback').textContent, /corp_code.*8자리/);
-  assert.equal(calls.filter(call => call.options.method === 'POST').length, 0);
+  assert.equal(calls.filter(call => call.options.method === 'POST' && !call.url.endsWith('/targets/resolve')).length, 0);
 
   element('corp-code').value = '00126380';
   element('rcept-no').value = '20260312';
   await element('condition-form').listeners.submit({preventDefault() {}});
   assert.match(element('condition-feedback').textContent, /rcept_no.*14자리/);
-  assert.equal(calls.filter(call => call.options.method === 'POST').length, 0);
+  assert.equal(calls.filter(call => call.options.method === 'POST' && !call.url.endsWith('/targets/resolve')).length, 0);
 
   element('rcept-no').value = '20260312000711';
   scopes[1].listeners.click();
   await element('condition-form').listeners.submit({preventDefault() {}});
 
-  const postCalls = calls.filter(call => call.options.method === 'POST');
+  const postCalls = calls.filter(call => call.options.method === 'POST' && !call.url.endsWith('/targets/resolve'));
   assert.equal(element('screen-progress').hidden, false);
   assert.equal(element('screen-conditions').hidden, true);
   assert.equal(element('run-company').textContent, element('company').value);
@@ -278,7 +290,7 @@ test('chat request is preserved, invalid conditions do not POST, and valid mock 
   assert.match(element('condition-feedback').textContent, /요청이 등록되었습니다/);
 
   await element('condition-form').listeners.submit({preventDefault() {}});
-  assert.equal(calls.filter(call => call.options.method === 'POST').length, 1);
+  assert.equal(calls.filter(call => call.options.method === 'POST' && !call.url.endsWith('/targets/resolve')).length, 1);
   await element('back-to-chat').listeners.click();
   assert.equal(element('screen-progress').hidden, true);
   assert.equal(element('screen-new-chat').hidden, false);
@@ -2046,3 +2058,110 @@ test('E1 banner and activity KPI count the same blocking issues once and note re
   assert.equal(element('kpi-agents').textContent, String(bannerTotal));
   assert.equal(bannerTotal, 3);
 });
+
+function tokenBudget(proposedBy = 'B') {
+  return {
+    total_tokens: 800000, units: 1, contingency_tokens: 80000, final_verification_tokens: 160000, final_review_tokens: 80000,
+    proposed_by: proposedBy, rationale: '조사 범위에 맞춰 C·D에 더 배분했습니다.',
+    allocations: {B: {tokens: 80000, reason: '계획 수립'}, C: {tokens: 200000, reason: '재무 수치 조사'}, D: {tokens: 120000, reason: '주석 조사'},
+      E: {tokens: 240000, reason: '독립 검증'}, F: {tokens: 80000, reason: '보고서 작성'}}
+  };
+}
+
+test('plan review shows the token budget that plan approval also approves', async () => {
+  const {element} = loadOfficeApp({run: {...approvalRun(), token_budget: tokenBudget(), usage: {contingency_tokens: 60000}}, search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('plan-budget-section').hidden, false);
+  assert.equal(element('plan-budget-source').textContent, 'B · 계획 반장 제안');
+  assert.equal(element('plan-budget-summary').textContent, '총 800,000토큰 · 공통 예비분 80,000토큰 (현재 잔여 60,000토큰)');
+  const rows = element('plan-budget-list').children;
+  assert.equal(rows.length, 5);
+  assert.equal(rows[1].children[0].children[0].textContent, 'C · 재무 조사 반장');
+  assert.equal(rows[1].children[0].children[1].textContent, '재무 수치 조사');
+  assert.equal(rows[1].children[1].textContent, '200,000토큰');
+  assert.match(element('plan-budget-reserve').textContent, /E 최종 검증 보호분 160,000토큰 \(E 배정액에 포함\) · 그중 마지막 의미 검토 Guard 보호분 80,000토큰/);
+  assert.equal(element('plan-budget-rationale').textContent, '조사 범위에 맞춰 C·D에 더 배분했습니다.');
+  assert.match(element('plan-card-body').textContent, /^승인하면 이 계획과 토큰 배분안\(총 800,000토큰\)을 함께 승인해요/);
+});
+
+test('plan review hides the token budget section when the run has no budget', async () => {
+  const {element} = loadOfficeApp({run: approvalRun(), search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('plan-budget-section').hidden, true);
+  assert.equal(element('plan-card-body').textContent, '승인하기 전에는 어떤 에이전트도 실행하지 않아요.');
+});
+
+test('interrupted run offers resume on the same run, retries after a failure, and never creates a new run', async () => {
+  const run = stoppedRun('interrupted', {verification: null, error: {message: '모델 공급자 연결이 끊겼습니다.', stage: 'research', task: {actor: 'C'}},
+    current_stage: 'research', completed_tasks: ['plan:B'], retry_counts: {'research:C': 2}});
+  const config = {run, events: stoppedEvents.slice(0, 3), search: '?run_id=stopped-run', resumeFailure: true};
+  const {element, calls, getRun} = loadOfficeApp(config);
+  await new Promise(resolve => setImmediate(resolve));
+  const banner = element('chat-messages').children.at(-1);
+  assert.equal(banner.className, 'banner banner-warning');
+  assert.equal(banner.children[1].children[0].textContent, '실행이 멈췄어요');
+  assert.match(banner.children[1].children[1].textContent, /모델 공급자 연결이 끊겼습니다\. · 멈춘 단계 research · 담당 C · 재무 조사 반장 · 마지막 완료 작업 plan:B · 자동 재시도 2회/);
+  assert.equal(element('current-stage-title').textContent, '실행이 멈췄어요');
+  assert.equal(element('org-active-badge').textContent, '멈춤');
+  assert.equal(element('chat-recovery-card').hidden, false);
+  assert.equal(element('recovery-resume').hidden, false);
+  assert.equal(element('recovery-restart').hidden, true, 'resume replaces restart for a resumable run');
+  assert.match(element('recovery-card-body').textContent, /마지막 저장 지점부터 이어할 수 있어요/);
+
+  await element('recovery-resume').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/resume')).length, 1);
+  assert.match(element('recovery-feedback').textContent, /resume failed.*다시 누를 수 있어요/);
+  assert.equal(element('recovery-resume').disabled, false);
+
+  config.resumeFailure = false;
+  await element('recovery-resume').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/resume')).length, 2);
+  assert.equal(calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs').length, 0, 'resume never creates a new run');
+  assert.equal(getRun().status, 'researching');
+  assert.equal(element('chat-recovery-card').hidden, true);
+});
+
+test('action_required run explains the needed fix and uses the warning dot in history', async () => {
+  const run = stoppedRun('action_required', {verification: null, error: {message: 'API 키를 확인하세요.'}});
+  const {element} = loadOfficeApp({run, runs: [run], events: stoppedEvents.slice(0, 3), search: '?run_id=stopped-run'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('chat-messages').children.at(-1).children[1].children[0].textContent, '조치가 필요해요');
+  assert.match(element('chat-messages').children.at(-2).children[1].textContent, /원인을 해결한 뒤 이어하기를 눌러 주세요/);
+  assert.equal(element('current-stage-title').textContent, '조치가 필요해요');
+  assert.match(element('recovery-card-body').textContent, /원인을 해결한 뒤 같은 실행에서 이어할 수 있어요/);
+  assert.equal(element('run-status').textContent, '조치 필요 · 이어하기 대기');
+});
+
+test('conditions screen fills targets from the request, ignores late answers, and keeps manual edits', async () => {
+  const waiting = {};
+  const resolveTargets = request => new Promise(resolve => { waiting[request] = resolve; });
+  const answer = (request, targets) => waiting[request]({ok: true, status: 200, json: async () => ({status: 'ready', targets, message: ''})});
+  const {element, calls} = loadOfficeApp({resolveTargets});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  await settle();
+
+  element('request-input').value = '첫 요청';
+  element('composer').listeners.submit({preventDefault() {}});
+  element('back-to-chat').listeners.click();
+  element('request-input').value = '둘째 요청';
+  element('composer').listeners.submit({preventDefault() {}});
+  answer('둘째 요청', [{company: '고영', corp_code: '00000001', fiscal_year: 2025, scope: 'consolidated', rcept_no: '20260101000002'}]);
+  await settle();
+  assert.equal(element('company').value, '고영');
+  assert.match(element('condition-feedback').textContent, /등록된 공시 설정에서 찾은 값/);
+  answer('첫 요청', [{company: '서진시스템', corp_code: '00838005', fiscal_year: 2025, scope: 'consolidated', rcept_no: '20260323001543'}]);
+  await settle();
+  assert.equal(element('company').value, '고영', 'a late answer for an older request is ignored');
+
+  element('company').value = '';
+  element('back-to-chat').listeners.click();
+  element('request-input').value = '셋째 요청';
+  element('composer').listeners.submit({preventDefault() {}});
+  element('company').value = '직접 입력';
+  element('company').listeners.input();
+  answer('셋째 요청', [{company: '이전 대상'}]);
+  await settle();
+  assert.equal(element('company').value, '직접 입력', 'a manual edit is not overwritten');
+  assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0, 'filling conditions never creates a run');
+});
+
