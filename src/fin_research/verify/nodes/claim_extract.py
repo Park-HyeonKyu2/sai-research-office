@@ -308,7 +308,7 @@ def dedupe(drafts: list[ClaimDraft]) -> list[ClaimDraft]:
     for draft in drafts:
         won = to_won(draft.value, draft.unit)
         key = (_compact(draft.item),draft.base_item,draft.operation, draft.value_kind, round(won, 2) if won is not None else draft.text,
-               draft.year, draft.scope, draft.period)
+               draft.year, draft.scope, draft.period, draft.subject_scope, draft.subject_name, draft.amount_purpose)
         if key not in seen:
             seen.add(key)
             kept.append(draft)

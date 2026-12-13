@@ -62,6 +62,11 @@ class ClaimDraft(BaseModel):
     base_item: str | None = Field(default=None, description='계산 대상 기본 계정명. 매출액 증감률의 기본 계정은 매출액')
     statement_type: Literal['unknown','BS','IS','CIS','CF','NOTE'] = Field(default='unknown',description='주장 원문의 표 종류. 주석 NOTE와 현금흐름 조정 CF를 혼동하지 않는다')
     value_role: Literal['unknown','amount','result','expense_amount','signed_effect','cashflow_adjustment'] = Field(default='unknown',description='금액 자체, 실적 결과, 비용 금액, 손익 기여, 현금흐름 조정을 구분한다')
+    subject_scope: Literal['unknown','total','segment','subsidiary','associate','counterparty','subset'] = Field(default='unknown',
+        description='숫자의 대상 범위. 전체, 사업부문, 종속기업, 관계기업, 거래상대방, 전체 중 일부를 구분한다.')
+    subject_name: str | None = Field(default=None, description='수치가 가리키는 부문·회사·거래상대방 이름. 불명이면 null')
+    amount_purpose: Literal['unknown','actual','annual_change','contribution','restatement','sensitivity'] = Field(default='unknown',
+        description='실제 값·연간 증감·특정 변동 요인·오류 수정액·가정에 따른 민감도 구분')
     page: int | None = Field(default=None, description="주장이 있는 PDF 쪽 번호 (1부터)")
 
 

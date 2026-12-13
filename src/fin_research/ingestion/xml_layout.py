@@ -50,6 +50,7 @@ def table_metadata(element,locations):
 
 _UNIT_LINE=re.compile(r'[^\n]*단위\s*[:：][^\n]*')
 _UNIT_CELL=re.compile(r'단위\s*[:：]')
+_PERIOD_CELL=re.compile(r'^\s*[（(]?\s*(당기말|전기말|당기|전기)\s*[）)]?\s*$')
 _COLUMN_WORDS=('구분','과목','항목','계정과목','연도','사업연도')
 # 현금흐름표의 활동 구분. 이 이름이 나오면 앞 구간의 하위 구간(비현금항목의 조정 등)을 끝낸다.
 _ACTIVITY=re.compile(r'(?:영업|투자|재무)\s*활동\s*(?:으로\s*인한\s*)?현금\s*흐름')
@@ -108,10 +109,11 @@ def split_layout_chunks(text,context,chunk_size,chunk_overlap,splitter):
     table_sections(조각에 걸친 구간들)·table_caption. 원문에 없는 값은 넣지 않는다.
     원문 행과 열은 바꾸지 않고, 구간·설명 표시는 [표 구간]·[표 설명] 머리 줄로만 덧붙인다.
     """
-    result=[];unit='';caption='';table_index=0;pending_unit=None
+    result=[];unit='';caption='';table_index=0;pending_unit=None;pending_period=''
     for block in re.split(r'(\[표 시작\].*?\[표 끝\])',text,flags=re.S):
         if not block.strip():continue
         if not block.startswith(TABLE_START):
+            pending_period=''  # 중간에 다른 문단이 있으면 앞 표제는 더 이상 연결하지 않는다.
             if pending_unit:result.append(pending_unit);pending_unit=None  # 표가 이어지지 않은 단위 표는 제자리에 남긴다
             units=_UNIT_LINE.findall(block)
             if units:unit=units[-1]
@@ -120,6 +122,13 @@ def split_layout_chunks(text,context,chunk_size,chunk_overlap,splitter):
         lines=block.splitlines()[1:-1]
         table_index+=1
         found=_table_units(lines)
+        cells=[cell.strip() for line in lines for cell in line.removeprefix('[표 헤더] ').split('|') if cell.strip()]
+        periods=[cell for cell in cells if _PERIOD_CELL.fullmatch(cell)]
+        if len(periods)==1 and all(_PERIOD_CELL.fullmatch(cell) or _UNIT_CELL.search(cell) for cell in cells):
+            pending_period=periods[0]
+            if found:unit=found[-1]
+            result.append({'text':context+'\n'+block.strip(),'table_index':table_index})
+            continue
         if _unit_only(lines):
             # 단위만 있는 표는 따로 조각을 만들지 않고 다음 표 본문에 붙인다. 뒤에 표가 없으면 원래대로 남긴다.
             unit=found[-1]
@@ -139,7 +148,9 @@ def split_layout_chunks(text,context,chunk_size,chunk_overlap,splitter):
         caption_line=[CAPTION_MARK+caption] if caption else []
         caption='';pending_unit=None
         # 여러 줄 헤더와 표 앞의 단위를 매 청크에 유지한다. 긴 한 행은 중간에서 자르지 않는다.
-        prefix='\n'.join([context,unit,*caption_line,TABLE_START,*headers]).strip()
+        period_line=[CAPTION_MARK+pending_period] if pending_period else []
+        pending_period=''
+        prefix='\n'.join([context,unit,*caption_line,*period_line,TABLE_START,*headers]).strip()
         if not data:
             if len(prefix)+len(TABLE_END)>chunk_size:
                 # 숫자 표가 아닌 장문 안내용 TABLE은 전체를 거대한 헤더로 만들지 않는다.

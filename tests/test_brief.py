@@ -46,6 +46,21 @@ TEMPLATE_IDS = [t["id"] for t in TEMPLATE]
 COMPANY = "에코프로비엠"
 
 
+def test_explicit_financial_risk_question_is_not_queued_behind_litigation():
+    from fin_research.research.nodes.brief import load_template
+    clarify = ClarifyResult(need_clarification=False, company='키네마스터', corp_code='00535375', years=[2025],
+                            scope='consolidated', subtopic_ids=['risk'],
+                            focus=['이자율·환율·기타 가격 위험과 세전이익 영향을 조사해줘'])
+    topic = build_brief(None, clarify, load_template()).subtopics[0]
+    assert '재무위험관리' in topic.questions[0]
+    assert any('소송' in q for q in topic.questions)
+
+
+def test_unrelated_request_does_not_change_fixed_risk_order():
+    questions = ['소송을 조사', '지급보증을 조사', '재무위험관리의 환율 조사']
+    assert brief.prioritize_requested_risk(questions, ['일반 재무 보고서']) == questions
+
+
 def clarify_result(years=(2025,), focus=(), notes=()):
     return ClarifyResult(
         need_clarification=False, company=COMPANY, corp_code="01160363",
