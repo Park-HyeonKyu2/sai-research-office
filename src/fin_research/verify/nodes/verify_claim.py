@@ -288,7 +288,9 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
                             reason_code='unclear_basis', **common)
     elif isinstance(value, float) and value.is_integer():
         compare_value = int(value)
-    result = compare(compare_value, unit, db_value)
+    # 버림 표기 허용은 공시 원값 그대로인 금액에만. 증감·비율처럼 계산한 값은 표시 자릿수로 오류를 덮지 않는다.
+    result = compare(compare_value, unit, db_value,
+                     allow_truncation=expression.operation=='level' and not target.is_ratio)
     if normalize_unit(unit) in UNIT_SCALE and result is not None:
         # C의 DB 입력과 D의 문서 입력은 분리하고 같은 의미로 정렬한 후 비교한다.
         basis = AmountBasis(corp_code=corp_code, year=fiscal_year-(period=='prior'),

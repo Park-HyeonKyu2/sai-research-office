@@ -12,6 +12,7 @@ from pathlib import Path
 from .models import Issue, OfficeRun, Target, Verification
 from . import departments
 from .retry_policy import numeric_recheck, pending_question
+from .report_checks import cited_detail, cited_issues, research_checks
 
 
 def narrative_only(report: str) -> str:
@@ -331,6 +332,10 @@ class LiveBackend(MockBackend):
         from fin_research.companies import use_run_companies
         from fin_research.research.nodes.researcher import make_loop_researcher
         from fin_research.research.state import Brief, Finding
+        from contextlib import nullcontext
+        from fin_research.research.cited_writing import cited_findings
+        # 새 실행은 조사 답변을 문장마다 근거 줄로 확인한다. 이미 다른 방식으로 조사한 실행은 섞지 않는다.
+        run.cited_research = run.cited_research or not any(run.findings.values())
         for target in run.request.targets:
             wanted = selected.get(target.key, [])
             if not wanted:
@@ -372,11 +377,12 @@ class LiveBackend(MockBackend):
                         self.emit('checkpoint_saved', unit='research_question', target_key=target.key,
                                   subtopic_id=topic.id,
                                   completed_questions=[q.question for q in finding.question_results if q.status == 'draft'])
-                    out = await researcher({'subtopic': topic, 'brief': brief, 'round': run.research_round,
-                                            'previous_finding': previous, 'task_kind': {'C': 'numeric', 'D': 'document'}.get(actor),
-                                            'checkpoint': save_question_checkpoint,
-                                            'document_corrections':[{'text':i['location'],'detail':i['detail']} for i in corrections if actor=='D' and i['location']],
-                                            'force_numeric': numeric_recheck(run, target.key, topic.id)}, config)
+                    with cited_findings() if run.cited_research else nullcontext():
+                        out = await researcher({'subtopic': topic, 'brief': brief, 'round': run.research_round,
+                                                'previous_finding': previous, 'task_kind': {'C': 'numeric', 'D': 'document'}.get(actor),
+                                                'checkpoint': save_question_checkpoint,
+                                                'document_corrections':[{'text':i['location'],'detail':i['detail']} for i in corrections if actor=='D' and i['location']],
+                                                'force_numeric': numeric_recheck(run, target.key, topic.id)}, config)
                     for finding in out['findings']:
                         old[finding.subtopic_id] = finding
                     run.findings[target.key] = [f.model_dump(mode='json') for f in old.values()]
@@ -395,14 +401,19 @@ class LiveBackend(MockBackend):
             data = await self.prepare(target)
             from .fact_ledger import build_fact_ledger
             from fin_research.verify.note_facts import extract_note_facts
-            from fin_research.tools.financial_models import FinancialContext
-            account_store=data.account_store.for_receipt(target.rcept_no) if hasattr(data.account_store,'for_receipt') else data.account_store
+            account_store, context = filing_access(data, target)
             ledger,ledger_issues=await asyncio.to_thread(build_fact_ledger,run,target,account_store)
             run.fact_ledger[target.key]=ledger
             result.issues.extend(ledger_issues)
-            context=FinancialContext(company=target.company,corp_code=target.corp_code,year=target.fiscal_year,
-                                      scope=target.scope,rcept_no=target.rcept_no)
             run.note_facts[target.key]=[f.model_dump(mode='json') for f in extract_note_facts(run.evidences.get(target.key,[]),context)]
+            if (target.key in run.report_checks) if final else run.cited_research:
+                # 쓸 때 문장마다 확인했으므로 완성된 글에서 주장을 다시 뽑아 맞히지 않는다. 숫자는 위의 장부가 검사한다.
+                detail = cited_detail(run.report_checks[target.key] if final
+                                      else research_checks(run.findings.get(target.key, [])))
+                result.details[target.key] = {**detail, 'fact_ledger': ledger, 'note_facts': run.note_facts[target.key]}
+                result.issues.extend(cited_issues(detail, ledger, run.request.required_verification_items,
+                                                  target.key, final=final))
+                continue
             from .verification_efficiency import collection_narrative
             text = run.drafts.get(target.key, '') if final else collection_narrative(run,target)
             checked_sections = []
@@ -507,6 +518,10 @@ class LiveBackend(MockBackend):
                 f'{i.subject or i.code}: {i.detail}' for i in issues))
             run.report_verification_notes[target.key] = review_notes
             state = {'request': run.request.request, 'brief': Brief.model_validate(run.plans[target.key]), 'findings': findings}
+            if run.cited_research:
+                # 사람이 읽는 보고서로 쓰고, 숫자가 든 문장마다 조사 원문의 근거 줄을 확인한다.
+                state.update({'reader_report': True, 'revision_comments': revision_comments(run),
+                              'source_chunks': run.evidences.get(target.key, [])})
             state['fact_ledger']=run.fact_ledger.get(target.key,[])
             state['outline'] = build_outline(state)
             writer_config = self.config(run,target)
@@ -529,6 +544,9 @@ class LiveBackend(MockBackend):
             from fin_research.companies import use_run_companies
             with use_run_companies([resolved(target).company_config]):
                 result = await writer_node(state, writer_config)
+            run.report_checks.pop(target.key, None)
+            if 'sentence_checks' in result.update:
+                run.report_checks[target.key] = result.update['sentence_checks']
             from .verification_notes import render_notes
             reports[target.key] = result.update['report'] + '\n' + render_notes(review_notes)
         return reports
@@ -538,6 +556,12 @@ def researcher_options(run: OfficeRun) -> dict:
     """Office 요청의 조사 설정을 조사기 설정으로 옮긴다. 라운드 한도는 config()의 max_rounds로 따로 전달한다."""
     return {'questions_per_subtopic': run.request.questions_per_topic, 'loop_rounds': run.request.loop_rounds,
             'final_round_limit': run.request.final_round_limit}
+
+
+def revision_comments(run: OfficeRun) -> list[str]:
+    """사람이 최종 보고서를 반려하며 적은 의견. 작성자에게 반영할 지시로 전달한다."""
+    return [d['comment'] for d in run.decisions.values()
+            if d['stage'] == 'final' and not d['approve']][-3:]
 
 
 def make_backend(mode: str):
