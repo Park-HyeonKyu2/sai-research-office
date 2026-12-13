@@ -34,7 +34,7 @@ def test_actual_client_and_callback_use_same_model_floor(monkeypatch, key, phase
     actual=model.base_model
     callback=actual.callbacks[0]
     assert actual.max_tokens==callback.output_limit==model.generation_policy['request_max_tokens']==16000
-    assert model.generation_policy['configured_max_call_tokens']==8192
+    assert model.generation_policy['configured_max_call_tokens']==client.load_model_config()['generation']['max_call_tokens']
     assert model.generation_policy['max_call_tokens']==16000
     identifier=uuid4()
     callback.on_chat_model_start({},[[HumanMessage('검사')]],run_id=identifier,
@@ -52,7 +52,7 @@ def test_larger_unreserved_request_is_still_rejected():
     assert budget.calls==0 and not budget.inflight
 
 
-@pytest.mark.parametrize('count,unit', [(1,800000),(2,800000),(3,600000),(2,400000)])
+@pytest.mark.parametrize('count,unit', [(1,800000),(2,800000),(3,600000),(2,400000),(2,7000000)])
 def test_registration_planning_and_live_session_agree(tmp_path,count,unit):
     """등록·B 배분·실제 세션을 같은 총액으로 연결한다. 네트워크 호출은 하지 않는다."""
     service=OfficeService(RunStore(tmp_path),allow_live=True)
@@ -120,8 +120,25 @@ def test_legacy_mismatched_plan_is_extended_once():
     assert not reconcile_plan(state)
 
 
+def test_large_multi_company_rejection_keeps_per_share_split(tmp_path):
+    """원격의 700만 선택 기능에도 기업 수·추가 회차·기존 사용량을 같은 기준으로 적용한다."""
+    service=OfficeService(RunStore(tmp_path),allow_live=True)
+    state=service.register_request(request(2,mode='live',max_total_tokens=7000000))
+    state.token_budget=execution_plan(state)
+    state.status='awaiting_final_approval'
+    state.verification=Verification()
+    state.usage['total_tokens']=12345
+    service.store.save(state)
+    revised=service.decide(state.run_id,'final',Decision(actor='사람',approve=False,comment='보완 요청'))
+    assert revised.token_budget.total_tokens==21000000 and revised.token_budget.units==3
+    assert revised.token_budget.allocations['D'].tokens==3080000*3
+    assert revised.token_budget.allocations['E'].tokens==1820000*3
+    assert revised.token_budget.final_verification_tokens==4200000
+    assert revised.usage['total_tokens']==12345
+
+
 def test_single_share_cap_and_legacy_plan_reading_are_unchanged(tmp_path):
-    with pytest.raises(Conflict):OfficeService(RunStore(tmp_path)).register_request(request(max_total_tokens=800001))
+    with pytest.raises(Conflict):OfficeService(RunStore(tmp_path)).register_request(request(max_total_tokens=7000001))
     raw=workload_plan(600000).model_dump()
     raw.pop('unit_tokens');raw.pop('units')
     restored=TokenBudgetPlan.model_validate(raw)

@@ -152,7 +152,7 @@ class AgentTokenAllocation(Contract):
 class TokenBudgetPlan(Contract):
     """공통 예비분과 E 최종 검증분을 포함한 총예산 배분 계약."""
     total_tokens: int = Field(ge=1)
-    unit_tokens: int | None = Field(default=None, ge=1, le=800000,
+    unit_tokens: int | None = Field(default=None, ge=1, le=7_000_000,
         description='기업 또는 추가 회차 한 몫의 토큰 한도. 기존 단일 실행은 total_tokens로 해석한다.')
     units: int = Field(default=1, ge=1, description='기업 수와 승인된 추가 회차를 합한 배분 몫 수')
     allocations: dict[str, AgentTokenAllocation]
@@ -170,11 +170,11 @@ class TokenBudgetPlan(Contract):
         if sum(a.tokens for a in self.allocations.values()) + self.contingency_tokens != self.total_tokens:
             raise ValueError('에이전트 배분액과 예비분의 합계가 총예산과 달라졌습니다.')
         unit = self.unit_tokens if self.unit_tokens is not None else self.total_tokens
-        if unit > 800000 or unit * self.units != self.total_tokens:
-            raise ValueError('한 몫은 최대 80만이며 한 몫의 한도 × 몫 수가 총예산과 같아야 합니다.')
-        if unit>500000 and self.allocations['E'].tokens<(170000+unit-500000)*self.units:
+        if unit > 7_000_000 or unit * self.units != self.total_tokens:
+            raise ValueError('한 몫은 최대 700만이며 한 몫의 한도 × 몫 수가 총예산과 같아야 합니다.')
+        if 500000<unit<=800000 and self.allocations['E'].tokens<(170000+unit-500000)*self.units:
             raise ValueError('기업·추가 회차별 증액분을 E에게 배정해야 합니다.')
-        if unit>500000 and self.contingency_tokens!=30000*self.units:
+        if 500000<unit<=800000 and self.contingency_tokens!=30000*self.units:
             raise ValueError('기업·추가 회차별 공통 예비분 30,000토큰을 유지해야 합니다.')
         # 사용자 지정 80만 배분은 다른 담당자의 몫을 유지하고 추가 20만을 E에 배정한다.
         if unit == 800000 and any(self.allocations[a].tokens != n*self.units for a, n in

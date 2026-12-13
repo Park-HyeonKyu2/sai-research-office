@@ -80,6 +80,16 @@ def format_won(won: float | None) -> str:
     return f"{won:,.0f}원"
 
 
+def in_claim_unit(won, unit, sample) -> str:
+    """원 단위 값을 주장의 단위·소수 자릿수로 적는다. 1490024000000, 백만원 → '1,490,024백만원'."""
+    from fin_research.verify.numbers import decimal_places
+    canonical = normalize_unit(unit)
+    if won is None or canonical not in UNIT_SCALE:
+        return format_won(won)
+    places = 0 if isinstance(sample, float) and sample.is_integer() else decimal_places(str(sample))
+    return f"{float(won) / UNIT_SCALE[canonical]:,.{places}f}{canonical}"
+
+
 def format_value(value: float | None, is_ratio: bool) -> str:
     if value is None:
         return "-"
@@ -288,7 +298,9 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
                             reason_code='unclear_basis', **common)
     elif isinstance(value, float) and value.is_integer():
         compare_value = int(value)
-    result = compare(compare_value, unit, db_value)
+    # 버림 표기 허용은 공시 원값 그대로인 금액에만. 증감·비율처럼 계산한 값은 표시 자릿수로 오류를 덮지 않는다.
+    result = compare(compare_value, unit, db_value,
+                     allow_truncation=expression.operation=='level' and not target.is_ratio)
     if normalize_unit(unit) in UNIT_SCALE and result is not None:
         # C의 DB 입력과 D의 문서 입력은 분리하고 같은 의미로 정렬한 후 비교한다.
         basis = AmountBasis(corp_code=corp_code, year=fiscal_year-(period=='prior'),
@@ -306,6 +318,42 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
         unit_text = f"단위 '{claim.unit}'을(를) 해석할 수 없습니다" if claim.unit else "주장에 단위가 없습니다"
         return _verdict(claim, "unverifiable", unit_text, notes,
                         claim_value_won=to_won(value, unit), reason_code='unclear_basis', **common)
+    if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'level':
+        from fin_research.verify.measurement_basis import owner_profit
+        owned = owner_profit(store, claim, account_id, corp_code, fiscal_year, scope, period, db_rcept)
+        if owned is None:
+            return _verdict(claim, 'unverifiable', '지배기업 소유주 귀속 당기순이익 DB 값이 없어 전체 당기순이익과 비교하지 않습니다.',
+                            notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+        if owned:
+            # 원문이 '지배지분 당기순이익'이면 전체 당기순이익이 아니라 지배기업 소유주 몫과 비교한다.
+            db_value, account_id, account_nm = owned.amount, owned.account_id, owned.account_nm
+            notes.append('원문이 지배기업 소유주 귀속분이라 해당 DB 계정과 비교')
+            common = {"db_value_won": db_value, "account_id": account_id, "account_nm": account_nm, "rcept_no": db_rcept}
+            result = compare(compare_value, unit, db_value, allow_truncation=True)
+    if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'level':
+        from fin_research.verify.measurement_basis import equity_statement_dividend
+        dividend = equity_statement_dividend(store, claim, account_id, value, unit, corp_code, fiscal_year,
+                                             scope, period, db_rcept)
+        if dividend is not None:
+            return _verdict(claim, 'unverifiable',
+                f"자본변동표의 배당({format_won(dividend)})과 일치합니다. 현금흐름표 배당금지급({format_won(db_value)})과는 "
+                "기준(비지배지분 몫 포함 등)이 달라 확인이 필요합니다.",
+                notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+    if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'level':
+        from fin_research.verify.measurement_basis import note_table_value
+        note_id = note_table_value(claim, value, source_evidences, rcept_no or db_rcept)
+        if note_id:
+            return _verdict(claim, 'unverifiable',
+                f"원문 주석 표({note_id})에 같은 항목·숫자가 있습니다. 재무제표 본문 값({in_claim_unit(db_value, unit, compare_value)})과 "
+                "기준(보유현금 제외·금융상품 범주 등)이 다를 수 있어 기준 확인이 필요합니다.",
+                notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+    if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'difference':
+        from fin_research.verify.measurement_basis import stated_change_matches
+        if stated_change_matches(claim, value, db_value):
+            return _verdict(claim, 'unverifiable',
+                f"원문 문장에 DB 증감({format_won(db_value)})과 같은 증감 금액이 있습니다. "
+                "추출한 숫자가 잔액일 수 있어 기준 확인이 필요합니다.",
+                notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
     if result.label=='mismatch' and expression.operation=='difference':
         from fin_research.verify.measurement_basis import rounded_operand_difference
         from fin_research.verify.source_basis import display_difference
@@ -348,9 +396,13 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
         if target.is_ratio:
             diff = f"{result.claim_won - float(db_value):+.1f}%p"
         elif result.diff_ratio is not None:
-            diff = f"{result.diff_ratio:+.1%}"
+            # 0.1% 미만 차이는 '-0.0%'로 보이지 않게 자릿수를 늘린다
+            diff = f"{result.diff_ratio:+.1%}" if abs(result.diff_ratio) >= 0.001 else f"{result.diff_ratio:+.3%}"
         else:
             diff = "DB 값 0"
+        if not target.is_ratio and db_text == claim_text:
+            # 반올림 표시가 같으면 어디가 다른지 보이지 않는다. 주장 단위 그대로 정밀하게 적는다.
+            db_text, claim_text = in_claim_unit(db_value, unit, compare_value), in_claim_unit(result.claim_won, unit, compare_value)
         explanation = f"DB {db_text}과 다름 (주장 {claim_text}, {diff})"
     return _verdict(claim, result.label, explanation, notes, claim_value_won=result.claim_won,
                     diff_ratio=result.diff_ratio, **common)

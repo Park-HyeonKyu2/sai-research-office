@@ -1,0 +1,20 @@
+{
+ "request": "케이바이오랩스 연결실체의 사업 부문은 무엇이며, 각 부문은 어느 회사가 맡아 무엇을 판매하고 2025년 매출 비중은 얼마인가? 이 질문에 답하는 데 필요한 수익성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "케이바이오랩스",
+   "corp_code": "00255105",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260323000803"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "request": "키네마스터는 2025 사업보고서에서 2025년 말 연결 기준 이자율·환율·기타 가격 위험에 각각 얼마나 노출돼 있다고 밝혔고, 이 중 세전이익에 가장 큰 영향을 줄 수 있는 위험은 무엇인가? 이 질문에 답하는 데 필요한 리스크만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "키네마스터",
+   "corp_code": "00535375",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260320000887"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

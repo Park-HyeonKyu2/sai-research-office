@@ -27,7 +27,9 @@ def resolve_expression(item, operation='level', base_item=None, value_kind='leve
         # 비율 이름은 지표 자체다. 모델이 넣은 분자 계정으로 요구 항목·계산 대상을 바꾸지 않는다.
         base_item = None
     # 현금흐름표의 '재고자산의 증가'는 계정 이름이다. 명시적인 기간 비교만 별도 계산한다.
-    if statement_type == 'CF' and operation == 'level' and value_kind == 'level':
+    if (statement_type == 'CF' and operation == 'level' and value_kind == 'level'
+            and not re.search(r'(?:증감액|증감률|증감)$', text)):
+        # '증감액·증감률'처럼 기간 비교를 밝힌 이름만 계산한다 (e19a118의 현금유출 증감 부호 테스트)
         return FinancialExpression(base_item or text)
     suffix=re.fullmatch(r'(.+?)\s*(증감률|증가율|감소율|성장률|증감액|증가액|감소액|증감|증가|감소)',text)
     direction=1

@@ -1,0 +1,20 @@
+{
+ "request": "키네마스터의 2025년 연결 기준 재무 보고서를 작성해줘. 수익성, 재무 안정성, 현금흐름, 리스크를 다뤄줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "키네마스터",
+   "corp_code": "00535375",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260320000887"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

@@ -94,6 +94,9 @@ def get_llm_for_role(
             options,generation = configure(cfg,options,output_limit,agent.phase if agent else '',
                 recovery=bool(generation_attempt),settings=load_model_config().get('generation'))
             output_limit = generation['request_max_tokens']
+            # 생각 여부와 상한은 위 정책이 정한다. 모델 설정의 최소치(min_max_tokens)가 다시 올리면
+            # 예약 상한 검사에 걸려 클로드·gpt6 호출이 한 번도 나가지 못한다.
+            options['min_max_tokens'] = None
         options['callbacks'] = [BudgetCallbackHandler(budget, usage_role, output_limit,
                                                     agent.phase if agent else '')]
 

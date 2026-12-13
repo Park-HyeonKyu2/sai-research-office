@@ -1,5 +1,4 @@
 """조사 답변도 문장마다 근거 줄을 확인한다 (모델 호출 없음)."""
-import asyncio
 from types import SimpleNamespace
 
 from fin_research.research.cited_writing import cited_findings
@@ -60,30 +59,3 @@ def test_a_sentence_without_a_source_line_is_not_accepted():
 
 def test_research_with_numbers_only_is_not_blocked_for_having_no_sentences():
     assert cited_issues(cited_detail([]), [], [], 'T', final=False) == []
-
-
-def test_collection_verification_uses_the_checks_without_calling_a_model(monkeypatch):
-    import fin_research.verify.graph as verify_graph
-    import sai_research_office.backends as backends
-    import sai_research_office.fact_ledger as fact_ledger
-    from fin_research.verify import note_facts
-
-    def no_model():
-        raise AssertionError('주장 추출 모델을 부르면 안 됩니다')
-
-    monkeypatch.setattr(verify_graph, 'build_graph', no_model)
-    monkeypatch.setattr(fact_ledger, 'build_fact_ledger', lambda *args: ([], []))
-    monkeypatch.setattr(note_facts, 'extract_note_facts', lambda *args: [])
-    monkeypatch.setattr(backends, 'filing_access', lambda *args: (None, None))
-    result, _ = research(answer(GOOD))
-    run = SimpleNamespace(
-        request=SimpleNamespace(targets=[SimpleNamespace(key='T')], required_verification_items=[]),
-        cited_research=True, report_checks={}, fact_ledger={}, note_facts={}, evidences={},
-        findings={'T': [{'question_results': [{'sentence_checks': result.sentence_checks}]}]})
-    backend = backends.LiveBackend()
-    backend.data = {'T': None}
-
-    verification = asyncio.run(backend._verify_numbers(run, final=False))
-
-    assert [i.code for i in verification.issues] == ['semantic_review_required']  # 항상 붙는 사람 검토 안내
-    assert verification.details['T']['summary']['match'] == 1

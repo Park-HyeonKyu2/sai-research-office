@@ -8,7 +8,10 @@ from collections import defaultdict
 from fin_research.llm.budget import Budget, BudgetExceeded, ProviderLimitViolation
 from .models import AgentTokenAllocation, TokenBudgetPlan
 
-NEW_RUN_TOKEN_LIMIT = 800000
+NEW_RUN_TOKEN_LIMIT = 7_000_000
+LARGE_RUN_THRESHOLD = 800000
+# 80만을 넘는 실행은 증액분을 E에만 몰지 않고 조사(D)까지 비율로 나눈다. E에는 최종 검증 20% 예약분이 들어간다.
+LARGE_RUN_PERCENT = {'B': 12, 'C': 6, 'D': 44, 'E': 26, 'F': 10}
 
 
 class BudgetPlanError(ValueError):
@@ -54,20 +57,24 @@ def workload_plan(total_tokens, plans=None, *, bootstrap=False, units=1):
         difference = minimum_b - amounts['B']
         amounts['D'] -= difference
         amounts['B'] = minimum_b
-    if total_tokens>500000:
+    if total_tokens>LARGE_RUN_THRESHOLD:
+        amounts = {a: total_tokens * share // 100 for a, share in LARGE_RUN_PERCENT.items()}
+        pool = total_tokens - sum(amounts.values())
+    elif total_tokens>500000:
         # 최근 50만 배분(B7·C6·D9·E17·F8·예비3만)을 기준으로 증액분은 E에만 더한다.
         amounts = {'B':70000,'C':60000,'D':90000,'E':170000+total_tokens-500000,'F':80000}
         pool = 30000
     reasons = {'B': '계획 수립·조정과 동료 검토', 'C': f'구조화 조회·계산 업무 {numeric}개',
                'D': f'원문 설명 질문 {questions}개', 'E': '계획·수집 검사 및 보호된 최종 검증',
                'F': f'보고서 주제 {len(topics)}개 작성·편집'}
-    if total_tokens>500000:
+    if 500000<total_tokens<=LARGE_RUN_THRESHOLD:
         reasons['E'] = f'기존 170,000토큰에 사용자 지정 증액 {total_tokens-500000:,}토큰을 추가한 독립 검증 예산'
     return TokenBudgetPlan(total_tokens=total_tokens,
         allocations={a: AgentTokenAllocation(tokens=n, reason=reasons[a]) for a, n in amounts.items()},
         final_verification_tokens=final, contingency_tokens=pool,
         proposed_by='bootstrap' if bootstrap else 'B',
         rationale=('계획 생성 전 임시 배분' if bootstrap else
+            '80만을 넘는 총액을 담당자 비율로 나눈 배분' if total_tokens>LARGE_RUN_THRESHOLD else
             '사용자 지정 E 증액과 공통 예비분 30,000토큰을 반영한 기본 배분' if total_tokens>500000 else
             '승인할 조사 계획의 조회·문서 질문·검증 업무량에 따른 배분'))
 

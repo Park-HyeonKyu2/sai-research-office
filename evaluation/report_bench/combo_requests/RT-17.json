@@ -1,0 +1,20 @@
+{
+ "request": "화일약품의 2025년 별도 기준 재무 보고서를 작성해줘. 수익성, 재무 안정성, 현금흐름, 리스크를 다뤄줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "화일약품",
+   "corp_code": "00188973",
+   "fiscal_year": 2025,
+   "scope": "separate",
+   "rcept_no": "20260316000806"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

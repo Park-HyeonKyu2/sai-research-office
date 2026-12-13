@@ -289,6 +289,7 @@ def evidence_candidate(evidence, context):
             'table_layout_version':evidence.get('table_layout_version') or metadata.get('table_layout_version'),
             'table_structure_hash':evidence.get('table_structure_hash') or metadata.get('table_structure_hash'),
             "title": evidence.get("title") or metadata.get("title"),
+            'account_id': evidence.get('account_id') or metadata.get('account_id') or None,
             "source_format": source_format, "context_key": context.model_dump_json()}
 
 

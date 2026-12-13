@@ -33,7 +33,7 @@ def test_new_requests_default_to_800k_and_older_records_remain_readable(tmp_path
     assert request().max_total_tokens == 800000
     assert OfficeRun(request=request(max_total_tokens=8000000)).request.max_total_tokens == 8000000
     with pytest.raises(Conflict):
-        OfficeService(RunStore(tmp_path)).register_request(request(max_total_tokens=800001))
+        OfficeService(RunStore(tmp_path)).register_request(request(max_total_tokens=7_000_001))
 
 
 def test_workload_changes_allocation_without_changing_total_or_final_protection():

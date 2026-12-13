@@ -7,7 +7,7 @@
 # - API 키는 여기 쓰지 않는다. api_key_env에 적힌 환경변수(.env)에서 읽는다.
 
 generation:
-  max_call_tokens: 8192          # 단일 호출의 추론+답변 상한. 전체 80만 예산과 별개다.
+  max_call_tokens: 16000         # 단일 호출의 추론+답변 상한. 전체 80만 예산과 별개다.
   reasoning_reserve_tokens: 2048 # 추론이 필요한 모델에만 답변 공간과 별도로 예약한다.
 
 models:

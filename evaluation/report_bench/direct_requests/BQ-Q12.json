@@ -1,0 +1,20 @@
+{
+ "request": "데이원컴퍼니는 2025년 연결 영업이익과 당기순이익이 흑자로 돌아선 원인을 무엇이라고 설명하나? 이 질문에 답하는 데 필요한 수익성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "데이원컴퍼니",
+   "corp_code": "01455492",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260312000318"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}
