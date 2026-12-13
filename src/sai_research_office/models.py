@@ -40,6 +40,7 @@ class OfficeRequest(Contract):
     """자연어 목적과 명시적인 조사 범위를 받는다. 모의 실행이 기본이다."""
     request: str = Field(min_length=1, max_length=8000)
     targets: list[Target] = Field(min_length=1, max_length=5)
+    target_source: Literal['manual','prompt'] = 'manual'
     mode: Literal["mock", "live"] = "mock"
     max_research_rounds: int = Field(default=2, ge=1, le=5)
     loop_rounds: int = Field(default=3, ge=1, le=5)

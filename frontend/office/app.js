@@ -1,6 +1,34 @@
 // 로컬 승인 화면은 서버의 상태를 표시하며 승인 여부를 자체적으로 추측하지 않는다.
 const $ = id => document.getElementById(id);
 let active = '', state = null, polling = false, canRunLive = false, lastEventSeq = 0, eventCache = [];
+let targetTimer = null, targetVersion = 0;
+
+async function resolveTargets(prompt) {
+  // 늦게 도착한 이전 입력의 응답이 새 요청의 대상을 덮어쓰지 않게 한다.
+  const version = ++targetVersion;
+  $('targets').value = '[]';
+  $('target-status').textContent = '분석 대상을 확인하고 있습니다.';
+  try {
+    const result = await api('/targets/resolve', {request:prompt});
+    if (version !== targetVersion || !$('auto-targets').checked || $('request').value !== prompt) return null;
+    $('targets').value = JSON.stringify(result.targets, null, 2);
+    $('target-status').textContent = result.status === 'ready' ? result.targets.map(t =>
+      `${t.company} · ${t.fiscal_year}년 · ${t.scope === 'consolidated' ? '연결' : '별도'} · 공시 ${t.rcept_no}`).join(' / ') : result.message;
+    return result;
+  } catch (error) {
+    if (version === targetVersion && $('auto-targets').checked) $('target-status').textContent = '대상 확인 실패: ' + error.message;
+    throw error;
+  }
+}
+
+function scheduleTargets() {
+  clearTimeout(targetTimer);
+  ++targetVersion;
+  if (!$('auto-targets').checked) return;
+  $('targets').value = '[]';
+  $('target-status').textContent = '입력한 조사 목적을 확인합니다.';
+  targetTimer = setTimeout(() => resolveTargets($('request').value).catch(() => {}), 400);
+}
 
 // 화면의 공급자 이름을 기존 서버 모델 키로 변환한다. 모델 ID와 API 키는 서버 설정에 남긴다.
 const agentRoles = {B:'계획',C:'재무 조사',D:'문서 조사',E:'독립 검증',F:'보고서 작성'};
@@ -366,8 +394,18 @@ $('create').onclick = async () => {
     $('error').textContent = '';
     if ($('mode').value === 'live' && !canRunLive) throw Error('이 서버는 모의 실행 전용입니다.');
     $('create').disabled = true;
-    const result = await api('/runs', {request: $('request').value,
-      targets: JSON.parse($('targets').value), mode: $('mode').value,
+    clearTimeout(targetTimer);
+    const prompt = $('request').value, automatic = $('auto-targets').checked;
+    let targets;
+    if (automatic) {
+      const resolution = await resolveTargets(prompt);
+      if (!resolution) throw Error('입력이 변경됐습니다. 분석 대상을 확인하고 계획 생성을 다시 눌러주세요.');
+      if (resolution.status !== 'ready') throw Error(resolution.message);
+      targets = resolution.targets;
+    } else targets = JSON.parse($('targets').value);
+    if ($('request').value !== prompt || $('auto-targets').checked !== automatic) throw Error('입력 방식이 변경됐습니다. 계획 생성을 다시 눌러주세요.');
+    const result = await api('/runs', {request:prompt,
+      targets, target_source:automatic ? 'prompt' : 'manual', mode: $('mode').value,
       agent_models: selectedModels(), agent_guard_enabled: $('guard-enabled').checked});
     active = result.run_id;
     state = null;
@@ -418,6 +456,15 @@ $('send-message').onclick = async () => {
   finally { await load(); }
 };
 
+$('request').addEventListener('input', scheduleTargets);
+$('auto-targets').addEventListener('change', () => {
+  ++targetVersion;
+  clearTimeout(targetTimer);
+  $('targets').readOnly = $('auto-targets').checked;
+  if ($('auto-targets').checked) scheduleTargets();
+  else $('target-status').textContent = '직접 입력 모드입니다. 기업·연도·기준·접수번호를 확인해 JSON으로 입력하세요.';
+});
+scheduleTargets();
 buildModelSelectors();
 disableActions();
 api('/health').then(health => {

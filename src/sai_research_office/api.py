@@ -6,10 +6,16 @@ from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, Response
 
-from .models import Decision, HumanContribution, OfficeRequest
+from .models import Contract, Decision, HumanContribution, OfficeRequest
+from pydantic import Field
 from .organization import ROOT
 from .service import OfficeService
 from .store import Conflict, RunStore
+
+
+class TargetPrompt(Contract):
+    """미리보기에는 목적만 받고, 모델 호출 없이 대상 정보를 확인한다."""
+    request: str = Field(max_length=8000)
 
 
 def create_app(root: str | Path | None = None, *, allow_live: bool = False, service=None) -> FastAPI:
@@ -51,6 +57,17 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
     def list_runs():
         """서버 재시작 후 저장된 실행 목록을 다시 조회한다."""
         return service.store.list_runs()
+
+    @app.post('/api/office/targets/resolve')
+    def resolve_targets(body: TargetPrompt):
+        """조사 목적을 등록된 기업·공시 설정과 대조한다. 실행이나 외부 API 호출은 하지 않는다."""
+        from .target_resolution import resolve_prompt_targets
+        try:
+            targets=resolve_prompt_targets(body.request)
+        except ValueError as exc:
+            return {'status':'needs_input','targets':[],'message':str(exc)}
+        return {'status':'ready','targets':[t.model_dump() for t in targets],
+                'message':'등록된 공시 설정으로 분석 대상을 찾았습니다. 계획 승인 시 대상을 확인하세요.'}
 
     @app.post('/api/office/runs', status_code=201)
     async def create(body: OfficeRequest, background: BackgroundTasks):

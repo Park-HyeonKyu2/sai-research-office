@@ -231,6 +231,12 @@ class OfficeService:
 
     def register_request(self, request: OfficeRequest) -> OfficeRun:
         """먼저 실행 ID를 발급해 첫 회의가 진행되는 동안에도 화면이 기록을 읽게 한다."""
+        if request.target_source == 'prompt':
+            from .target_resolution import resolve_prompt_targets
+            try:
+                request=request.model_copy(update={'targets':resolve_prompt_targets(request.request)})
+            except ValueError as exc:
+                raise Conflict(str(exc)) from None
         from .token_budget import NEW_RUN_TOKEN_LIMIT, execution_plan
         if request.max_total_tokens > NEW_RUN_TOKEN_LIMIT:
             raise Conflict(f'새 실행의 총 토큰 한도는 최대 {NEW_RUN_TOKEN_LIMIT:,}입니다.')
