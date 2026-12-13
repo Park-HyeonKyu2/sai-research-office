@@ -223,8 +223,6 @@ class OfficeRun(Contract):
     research_deferrals: list[dict] = Field(default_factory=list)
     report_format_repairs: list[dict] = Field(default_factory=list)
     report_verification_notes: dict[str, list[str]] = Field(default_factory=dict)  # 본문과 분리한 검사 의견
-    report_checks: dict[str, list[dict]] = Field(default_factory=dict)  # 보고서 문장별 근거 확인 결과
-    cited_research: bool = False  # 조사 답변을 문장별 근거 확인 방식으로 만들었는지
     drafts: dict[str, str] = Field(default_factory=dict)
     report: str = ""
     decisions: dict[str, dict] = Field(default_factory=dict)
