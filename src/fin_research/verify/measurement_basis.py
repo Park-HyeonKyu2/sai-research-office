@@ -4,6 +4,33 @@ from decimal import Decimal,ROUND_HALF_UP
 from fin_research.tools.financial_expression import resolve_expression
 from fin_research.verify.accounts import find_alias
 
+
+def comparison_scope(claim):
+    """전체 재무제표 계정과 직접 비교할 수 없는 범위·수치 역할을 식별한다.
+
+    모델의 분류는 차단을 완화하는 데만 사용한다. 문장에 명확한 근거가 있어도 같은 방식으로 처리하며,
+    이 판정은 원문과 값이 맞다는 의미가 아니다.
+    """
+    if claim.subject_scope in ('segment', 'subsidiary', 'associate', 'counterparty', 'subset'):
+        return f'대상 범위({claim.subject_scope})'
+    if claim.amount_purpose in ('contribution', 'restatement', 'sensitivity'):
+        return f'수치 역할({claim.amount_purpose})'
+    text = claim.text or ''
+    target = r'(?:매출|영업이익|순이익|자산|부채|채권|계약자산|자본|지분|금융자산)'
+    partial = (r'(?:사업\s*부문별|부문별|사업부문|사업부|ICT\s*사업|종속\s*(?:회사|기업)|'
+               r'자회사|관계기업|특수관계자|(?:㈜|\(주\))\s*[가-힣A-Za-z0-9]+)')
+    if re.search(partial + r'[^.!?\n]{0,45}?' + target, text):
+        return '부문·회사·거래처별 수치'
+    if re.search(r'(?:담보로\s*(?:제공|설정)|사용이\s*제한)', text) and re.search(target, text):
+        return '담보 또는 사용 제한 수치'
+    if re.search(r'(?:이자율|환율|가격).*?(?:상승|하락|변동).*?(?:이익|손익|손실)', text):
+        return '위험 민감도'
+    if re.search(r'(?:수정금액|수정액|오류\s*수정|수정\s*전후)', text):
+        return '오류 수정액'
+    if re.search(r'(?:취득|처분|배당).*?(?:지분|자본).*?(?:감소|증가|▲|△)', text):
+        return '특정 변동 요인'
+    return None
+
 # 현금이 나가기만 하는 계정.
 _OUTFLOW_ID = re.compile(r'^(?:ifrs-full|dart)_(?:Purchase|AcquisitionOf|Repayments?Of|PaymentsOf|PaymentsFor|PaymentFor|PaymentsTo|'
                          r'CashPayments|CashOutflow|CashFlowsUsedInObtainingControl|DividendsPaid|InterestPaid|IncomeTaxesPaid)')
@@ -268,6 +295,66 @@ def note_table_value(claim, value, source_evidences, rcept_no=None):
 _UNIT_AFTER = {'%': r'\s*%(?!p)', '원': r'\s*원', '천원': r'\s*천\s*원', '만원': r'\s*만\s*원', '백만원': r'\s*백만(?:\s*원)?',
                '억원': r'\s*억(?:\s*원)?', '조원': r'\s*조(?:\s*원)?'}  # 회사는 '3,325억'처럼 '원'을 생략한다
 _MINUS_BEFORE = re.compile(r'[△▲−(-]\s*$')
+
+
+def cited_table_year_mismatch(claim, source_evidences, corp_code, fiscal_year, rcept_no):
+    """인용한 단일 기간 표에서 대상·항목·단위·수치가 명확할 때만 연도 오류를 찾는다."""
+    import json
+    from fin_research.verify.numbers import normalize_unit
+
+    if claim.year is None or not rcept_no or claim.value is None or claim.operation != 'level':
+        return None
+    cited = set(re.findall(r'(?<![A-Za-z0-9_])S\d+(?![A-Za-z0-9_])', claim.text or ''))
+    entity = re.search(r'(?:㈜|\(주\))\s*([가-힣A-Za-z0-9]+?)(?=의\s|은\s|는\s|\s|[,(]|$)', claim.text or '')
+    if not entity or not cited:
+        return None
+    item = re.sub(r'\s|액$', '', claim.item or '')
+    if item != '매출':
+        return None
+    value = Decimal(str(claim.value))
+    years = set()
+    for evidence in source_evidences or ():
+        if evidence.get('evidence_id') not in cited:
+            continue
+        try:
+            context = json.loads(evidence.get('context_key') or '{}')
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(context, dict) or (context.get('corp_code'), context.get('year'), context.get('rcept_no')) != (corp_code, fiscal_year, rcept_no):
+            continue
+        if claim.scope in ('consolidated', 'separate') and context.get('scope') != claim.scope:
+            continue
+        text = str(evidence.get('text') or '')
+        labels = re.findall(r'\[표 설명\]\s*[（(]\s*(당기말|전기말|당기|전기)\s*[）)]', text)
+        if len(set(labels)) != 1:
+            continue
+        label = labels[0]
+        units = re.findall(r'단위\s*[:：]\s*(백만원|천원|만원|억원|조원|원)', text)
+        if not units or len(set(units)) != 1 or normalize_unit(claim.unit) != normalize_unit(units[0]):
+            continue
+        headers = re.findall(r'^\[표 헤더\]\s*(.+)$', text, re.M)
+        if len(headers) != 1:
+            continue
+        cells = [cell.strip() for cell in headers[0].split('|')]
+        columns = [i for i, cell in enumerate(cells) if re.fullmatch(r'매출(?:액)?', cell)]
+        if len(columns) != 1:
+            continue
+        for line in text.splitlines():
+            row = [cell.strip() for cell in line.split('|')]
+            if len(row) != len(cells) or not re.match(r'^(?:㈜|\(주\))\s*'+re.escape(entity[1])+r'(?:\s|\(|$)', row[0]):
+                continue
+            raw = row[columns[0]].replace(',', '').strip()
+            try:
+                number = -Decimal(raw[1:-1]) if raw.startswith('(') and raw.endswith(')') else Decimal(raw)
+            except Exception:
+                continue
+            if number == value:
+                years.add(fiscal_year - (1 if label.startswith('전기') else 0))
+    if len(years) == 1:
+        source_year = next(iter(years))
+        if source_year != claim.year:
+            return source_year
+    return None
 
 
 def quoted_in_cited_source(claim, value, source_evidences, corp_code, fiscal_year, rcept_no):

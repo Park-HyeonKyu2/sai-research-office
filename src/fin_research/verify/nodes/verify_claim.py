@@ -160,6 +160,23 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
     # ① 숫자
     if value is None:
         return _verdict(claim, "unverifiable", "주장에서 숫자를 읽지 못했습니다", notes)
+    # 사업부문·종속회사의 값은 연결 전체 계정 DB와 같은 대상이 아니다.
+    # 원문 및 기간을 별도로 확인하기 전에는 일치나 실제 오류 어느 쪽으로도 단정하지 않는다.
+    from fin_research.verify.measurement_basis import comparison_scope
+    different_basis = comparison_scope(claim)
+    if different_basis:
+        from fin_research.verify.table_claim import table_claim
+        table_result = table_claim(claim, source_evidences, corp_code, fiscal_year, rcept_no)
+        if table_result:
+            label, evidence_id, source_year, reference = table_result
+            if label == 'wrong_year':
+                return _verdict(claim, 'mismatch',
+                    f'인용 원문 {evidence_id}의 수치는 {source_year}년인데 주장에는 {claim.year}년으로 표시했습니다.', notes)
+            return _verdict(claim, label,
+                f'인용 원문 {evidence_id}의 대상·항목·{source_year}년 열 기준 금액은 {reference:,}원입니다.', notes,
+                reason_code='verified' if label == 'match' else 'numeric_mismatch')
+        return _verdict(claim, 'unverifiable', f'{different_basis}은 전체 계정·연간 증감과 직접 비교할 수 없어 원문 기준 확인이 필요합니다',
+                        notes, reason_code='unclear_basis')
     # ② 항목
     expression=resolve_expression(claim.item,claim.operation,claim.base_item,claim.value_kind,statement_basis(claim))
     named_target = resolve_target(claim.item)
@@ -318,6 +335,38 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
         unit_text = f"단위 '{claim.unit}'을(를) 해석할 수 없습니다" if claim.unit else "주장에 단위가 없습니다"
         return _verdict(claim, "unverifiable", unit_text, notes,
                         claim_value_won=to_won(value, unit), reason_code='unclear_basis', **common)
+    if result.label == 'mismatch' and (not target.is_ratio or expression.operation == 'growth_rate'):
+        from fin_research.verify.source_basis import attributed_comparison, cited_component_value, cited_display_value
+        attributed = attributed_comparison(claim, compare_value)
+        if attributed and attributed[0] == 'source':
+            recalculated = compare(attributed[1], unit, db_value, allow_truncation=False) if attributed[1] else None
+            if recalculated and recalculated.label == 'mismatch':
+                return _verdict(claim, 'mismatch',
+                    f'같은 문장의 재계산값이 실제 기준값 {format_value(db_value, target.is_ratio)}과 다릅니다.',
+                    notes, claim_value_won=result.claim_won, **common)
+        component = (cited_component_value(claim, compare_value, period, source_evidences,
+                     corp_code, fiscal_year, rcept_no or db_rcept, expression.item)
+                     if expression.operation == 'level' else None)
+        if component:
+            return _verdict(claim, 'unverifiable',
+                f'인용 원문 {component}에서 주장한 구성 항목과 금액을 확인했습니다. '
+                '전체 계정과 직접 비교할 수 없으며 문장의 해석은 별도 확인이 필요합니다.', notes,
+                reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+        quoted = cited_display_value(claim, compare_value, expression.operation, period,
+            values[0].amount, previous.amount if expression.operation != 'level' else None,
+            source_evidences, corp_code, fiscal_year, rcept_no or db_rcept, expression.item,
+            source_value=bool(attributed and attributed[0] == 'source'))
+        if quoted:
+            return _verdict(claim, 'unverifiable',
+                f'인용 원문 {quoted}의 표기와 일치하지만 원 단위 기준값 또는 재계산값 '
+                f'{format_value(db_value, expression.operation == "growth_rate")}과 다릅니다. '
+                '원문 표기와 재계산값의 차이를 확인해야 합니다.', notes,
+                reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+        if attributed and attributed[0] == 'source' and not re.search(r'(?<!\w)S\d+(?!\w)', claim.text):
+            return _verdict(claim, 'unverifiable',
+                f'회사 표기값으로 소개했지만 인용된 원문이 없어 확인할 수 없습니다. '
+                f'원 단위 기준값 또는 재계산값은 {format_value(db_value, target.is_ratio)}입니다.', notes,
+                reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
     if result.label == 'mismatch' and not target.is_ratio and expression.operation == 'level':
         from fin_research.verify.measurement_basis import owner_profit
         owned = owner_profit(store, claim, account_id, corp_code, fiscal_year, scope, period, db_rcept)

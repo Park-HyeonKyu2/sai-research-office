@@ -88,6 +88,8 @@ class XMLDocumentSearchTool(DocumentSearchTool):
                 raise FileNotFoundError(f"v2 청크가 없습니다: {chunks}")
             directory /= hashlib.sha256(chunks.read_bytes()).hexdigest()
         super().__init__(directory, target, "xml", client=client)
+        self.project_root = Path(project_root) if project_root is not None else Path(__file__).resolve().parents[3]
+        self._original_documents = None
         self.section, self.chunk_version = section, chunk_version
         self.client_provider = client_provider
         self._calls, self._seen, self._lexical_cache = 0, set(), {}
@@ -268,6 +270,11 @@ class XMLDocumentSearchTool(DocumentSearchTool):
         texts = {doc.metadata["chunk_id"]: doc.page_content for doc in self._documents(where)}
         results = [{**result, "text": with_table_header(result["text"], result["chunk_id"], texts)}
                    for result in results]
+        # 색인은 수정하지 않는다. 저장된 동일 공시 원문에서 표제와 검색 행의 연결을 확인한다.
+        from fin_research.retrieval.original_period import add_original_period, original_documents
+        if self._original_documents is None:
+            self._original_documents = original_documents(self.target, self.project_root)
+        results = [add_original_period(result, self._original_documents, self.target) for result in results]
         self._seen.update(identifiers)
         self._calls += 1
         self.last_search_info = {"strategy": "hybrid_notes" if retry else "hybrid_title",

@@ -134,6 +134,20 @@ def sweep_questions(spec: dict, company: str, years_text: str, scope: str) -> li
     return [q.format(company=company, years=years_text, scope=scope_text) for q in spec.get("sweep_questions", [])]
 
 
+def prioritize_requested_risk(questions: list[str], focus: list[str]) -> list[str]:
+    """사용자가 명시한 위험 주제는 고정 질문을 유지하면서 먼저 조사한다."""
+    request = ' '.join(focus or [])
+    groups = (('이자율', '환율', '가격 위험', '가격위험', '금융위험', '재무위험', '민감도', '세전이익'),
+              ('소송', '우발채무', '우발부채'), ('지급보증', '담보'), ('감사의견', '핵심감사'),
+              ('후속사건', '결산일 이후'))
+    active = [group for group in groups if any(word in request for word in group)]
+    if not active:
+        return questions
+    def score(question):
+        return sum(sum(word in question for word in group) for group in active)
+    return sorted(questions, key=score, reverse=True)
+
+
 def build_brief(
     draft: BriefDraft | None, clarify: ClarifyResult, template: tuple[dict, ...]
 ) -> Brief:
@@ -172,6 +186,8 @@ def build_brief(
         # 일반 질문만으로는 경영진 분석·주석 약정·후속사건을 놓치므로 초반 조사에 고정한다.
         sweeps = sweep_questions(spec, company, years_text, clarify.scope)
         questions = _unique(questions[:2] + sweeps + questions[2:])
+        if spec['id'] == 'risk':
+            questions = prioritize_requested_risk(questions, clarify.focus)
         subtopics.append(SubTopic(
             id=spec["id"],
             title=spec["title"],
