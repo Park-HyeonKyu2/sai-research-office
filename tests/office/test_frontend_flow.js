@@ -141,6 +141,10 @@ function loadOfficeApp(options = {}) {
       events.push({seq: 4, created_at: '2026-01-02T03:04:08Z', kind: 'task_started', work: '자료 조사'});
       return {ok: true, status: 202, json: async () => ({run_id: createdRun.run_id, accepted: true})};
     }
+    if (url === '/api/office/models') {
+      if (!config.modelOptions) return {ok: false, status: 404, json: async () => ({detail: 'Not Found'})};
+      return {ok: true, status: 200, json: async () => ({default: 'gpt6', agents: ['B', 'C', 'D', 'E', 'F'], options: config.modelOptions})};
+    }
     if (url === '/api/office/health') {
       // 서버가 --allow-live로 켜졌는지. config.allowLive는 값 또는 호출할 때마다 읽는 함수.
       const allowLive = typeof config.allowLive === 'function' ? config.allowLive() : Boolean(config.allowLive);
@@ -1485,6 +1489,89 @@ test('on a server started with --allow-live the person can pick a real run per r
   fill();
   await element('condition-form').listeners.submit({preventDefault() {}});
   assert.deepEqual(createdModes(), ['live', 'mock']);
+});
+
+const testModelOptions = (claudeReady = true) => [
+  {key: 'gpt6', label: 'GPT', model: 'gpt-6-luna', key_ready: true, key_env: 'OPENAI_API_KEY'},
+  {key: 'claude', label: 'Claude', model: 'claude-haiku-5-5', key_ready: claudeReady, key_env: 'ANTHROPIC_API_KEY'},
+  {key: 'gemini', label: 'Gemini', model: 'gemini-3.5-flash-lite', key_ready: false, key_env: 'GEMINI_API_KEY'}
+];
+
+async function openFilledConditions(element, request) {
+  element('request-input').value = request;
+  await element('composer').listeners.submit({preventDefault() {}});
+  await new Promise(resolve => setImmediate(resolve));
+  element('company').value = '서진시스템';
+  element('corp-code').value = '00838005';
+  element('fiscal-year').value = '2025';
+  element('rcept-no').value = '20260323001543';
+}
+
+test('each AI gets its own model on a real run and the choice is remembered', async () => {
+  const storage = memoryStorage({'jjaiya.settings': JSON.stringify({scope: 'consolidated', runMode: 'live'})});
+  const {element, calls} = loadOfficeApp({localStorage: storage, allowLive: true, modelOptions: testModelOptions()});
+  await openFilledConditions(element, '서진시스템 실제 분석');
+  assert.ok(calls.some(call => call.url === '/api/office/models'), 'the choices come from the server model config');
+  const rows = element('agent-model-list').children;
+  assert.deepEqual(rows.map(row => row.children[0].textContent), ['B · 계획 반장', 'C · 재무 조사 반장', 'D · 문서 조사 일꾼', 'E · 독립 검증 반장', 'F · 보고서 작성 반장']);
+  const selects = rows.map(row => row.children[1]);
+  assert.deepEqual(selects[0].children.map(option => [option.value, option.textContent]), [
+    ['gpt6', 'GPT · gpt-6-luna'], ['claude', 'Claude · claude-haiku-5-5'], ['gemini', 'Gemini · gemini-3.5-flash-lite (API 키 없음)']]);
+  assert.deepEqual(selects.map(select => [select.value, select.disabled]), Array(5).fill(['gpt6', false]), 'GPT by default and editable on a real run');
+
+  selects[1].value = 'claude';
+  selects[1].listeners.change();
+  assert.deepEqual(JSON.parse(storage.values.get('jjaiya.agentModels')), {C: 'claude'});
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  const create = calls.find(call => call.options.method === 'POST' && call.url === '/api/office/runs');
+  const payload = JSON.parse(create.options.body);
+  assert.equal(payload.mode, 'live');
+  assert.deepEqual(payload.agent_models, {B: 'gpt6', C: 'claude', D: 'gpt6', E: 'gpt6', F: 'gpt6'});
+
+  // 다음 요청에도 마지막에 고른 모델이 남아 있다.
+  element('back-to-chat').listeners.click();
+  await openFilledConditions(element, '고영 실제 분석');
+  assert.equal(element('agent-model-list').children[1].children[1].value, 'claude');
+});
+
+test('a real run is not started with a model whose API key is missing on the server', async () => {
+  const storage = memoryStorage({'jjaiya.settings': JSON.stringify({scope: 'consolidated', runMode: 'live'})});
+  const {element, calls} = loadOfficeApp({localStorage: storage, allowLive: true, modelOptions: testModelOptions(false)});
+  await openFilledConditions(element, '서진시스템 실제 분석');
+  const select = element('agent-model-list').children[3].children[1];
+  select.value = 'claude';
+  select.listeners.change();
+  assert.ok(select.classes.has('is-missing-key'));
+  assert.ok(element('agent-model-help').classes.has('is-warning'));
+  assert.match(element('agent-model-help').textContent, /E의 Claude 모델은 서버에 API 키가 없어요\. \.env에 ANTHROPIC_API_KEY/);
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  assert.equal(calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs').length, 0);
+  assert.match(element('condition-feedback').textContent, /ANTHROPIC_API_KEY/);
+
+  select.value = 'gpt6';
+  select.listeners.change();
+  assert.ok(!select.classes.has('is-missing-key'));
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  assert.equal(calls.filter(call => call.options.method === 'POST' && call.url === '/api/office/runs').length, 1);
+});
+
+test('model choices are locked on a mock run and are not sent', async () => {
+  const {element, calls} = loadOfficeApp({localStorage: memoryStorage(), modelOptions: testModelOptions()});
+  await openFilledConditions(element, '서진시스템 연습 분석');
+  const selects = element('agent-model-list').children.map(row => row.children[1]);
+  assert.ok(selects.every(select => select.disabled));
+  assert.match(element('agent-model-help').textContent, /모의 실행에서는 모델을 부르지 않아요/);
+  await element('condition-form').listeners.submit({preventDefault() {}});
+  const payload = JSON.parse(calls.find(call => call.options.method === 'POST' && call.url === '/api/office/runs').options.body);
+  assert.equal(payload.mode, 'mock');
+  assert.equal('agent_models' in payload, false);
+});
+
+test('without a model list from the server the four usual providers are offered', async () => {
+  const {element} = loadOfficeApp({localStorage: memoryStorage(), allowLive: true});
+  await openFilledConditions(element, '서진시스템 분석');
+  const options = element('agent-model-list').children[0].children[1].children;
+  assert.deepEqual(options.map(option => option.value), ['gpt6', 'claude', 'gemini', 'deepseek']);
 });
 
 test('a live choice is not sent when the server turned live runs off after the screen opened', async () => {

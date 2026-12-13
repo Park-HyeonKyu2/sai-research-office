@@ -72,7 +72,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -X utf8 scripts\run_office.py serve --allow-live
 ```
 
-분석 조건 화면의 **실행 방식**에서 **실제 실행**을 고른다(설정에서 기본값으로 정해 둘 수 있다). `--allow-live` 없이 켠 서버에서는 실제 실행을 고를 수 없다. 첫 회의·계획·Guard부터 모델을 호출하므로 비용이 발생한다. 계획 승인 전에는 실제 원문 수집을 시작하지 않는다. B·E·F의 기본 모델은 `large`, C·D는 `small`이다. 모델 키는 `configs/models.yaml`에서 설정한다.
+분석 조건 화면의 **실행 방식**에서 **실제 실행**을 고른다(설정에서 기본값으로 정해 둘 수 있다). `--allow-live` 없이 켠 서버에서는 실제 실행을 고를 수 없다. 실제 실행을 고르면 같은 화면의 **AI별 모델**에서 B~F마다 GPT·Claude·Gemini·DeepSeek 중 하나를 고를 수 있다. 선택지는 `configs/models.yaml`에서 오고, `.env`에 키가 없는 모델로는 시작하지 않는다. 첫 회의·계획·Guard부터 모델을 호출하므로 비용이 발생한다. 계획 승인 전에는 실제 원문 수집을 시작하지 않는다. B·E·F의 기본 모델은 `large`, C·D는 `small`이다. 모델 키는 `configs/models.yaml`에서 설정한다.
 
 - B: 전체 회의 의견을 받아 요구사항·질문·범위를 설계하고 기존 Brief 노드로 계획을 작성한다.
 - C: 기존 다중 도구 Researcher의 숫자 작업만 수행해 SQL 조회와 재무비율 계산 근거를 남긴다.

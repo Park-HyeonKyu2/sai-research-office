@@ -53,6 +53,12 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
         """실제 API 허용 여부를 화면에서 확인한다."""
         return {'status': 'ok', 'allow_live': service.allow_live, 'human_approval_required': True}
 
+    @app.get('/api/office/models')
+    def agent_models():
+        """AI별 모델 선택지와 API 키 준비 여부(값은 보내지 않음). 모델을 부르지 않는 읽기 전용 조회다."""
+        from .model_options import agent_model_options
+        return agent_model_options()
+
     @app.get('/api/office/runs')
     def list_runs():
         """서버 재시작 후 저장된 실행 목록을 다시 조회한다."""

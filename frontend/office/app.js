@@ -213,6 +213,7 @@ function openConditions() {
   }
   renderRunMode();
   void refreshServerMode();
+  void loadModelOptions();
   $('conditions-time').textContent = formatClockTime();
   $('conditions-title').textContent = $('company').value.trim()
     ? '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.'
@@ -366,7 +367,18 @@ async function createAnalysis(event) {
       return;
     }
   }
-  const payload = {request: $('prompt-summary').value.trim(), targets: [target], mode: effectiveRunMode()};
+  const mode = effectiveRunMode();
+  if (mode === 'live') {
+    const missing = agentModelsMissingKey();
+    if (missing.length) {
+      syncAgentModels();
+      conditionFeedback.textContent = missingKeyMessage(missing);
+      agentModelSelects[missing[0].id]?.focus?.();
+      return;
+    }
+  }
+  const payload = {request: $('prompt-summary').value.trim(), targets: [target], mode};
+  if (mode === 'live') payload.agent_models = chosenAgentModels();
   const fingerprint = JSON.stringify(payload);
   if (fingerprint === submittedPayload && createdRunId) {
     conditionFeedback.classList.add('is-success');
@@ -436,6 +448,128 @@ function renderRunMode() {
     : serverAllowsLive ? '실제 자료 조사나 모델 호출 없이 예시 데이터로 진행해요.'
     : '이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요.';
   if (!creatingRun) $('start-analysis').textContent = live ? '조건 확정하고 실제 실행 시작' : '조건 확정하고 분석 시작';
+  syncAgentModels();
+}
+
+// ===== AI별 모델 (B~F) =====
+// 선택지는 서버의 configs/models.yaml에서 온다(GET /api/office/models). API 키는 값 없이 준비 여부만 받는다.
+// 모델은 실제 실행에서만 부르므로 실제 실행일 때만 바꿀 수 있고, 실행 요청의 agent_models로 보낸다.
+const MODEL_AGENTS = ['B', 'C', 'D', 'E', 'F'];
+const DEFAULT_AGENT_MODEL = 'gpt6';
+const AGENT_MODELS_STORAGE_KEY = 'jjaiya.agentModels';
+// 서버에 목록 조회가 없거나 실패하면 이전 화면과 같은 네 공급자를 보여 준다(키 준비 여부는 모름).
+const fallbackModelOptions = [
+  {key: 'gpt6', label: 'GPT', model: 'gpt-6-luna', key_ready: null},
+  {key: 'claude', label: 'Claude', model: '', key_ready: null},
+  {key: 'gemini', label: 'Gemini', model: '', key_ready: null},
+  {key: 'deepseek', label: 'DeepSeek', model: '', key_ready: null}
+];
+let modelOptions = fallbackModelOptions;
+let modelOptionsLoaded = false;
+let agentModelRowsBuilt = false;
+let selectedAgentModels = readAgentModels();
+const agentModelSelects = {};
+
+function readAgentModels() {
+  try {
+    const raw = window.localStorage ? window.localStorage.getItem(AGENT_MODELS_STORAGE_KEY) : null;
+    const saved = raw ? JSON.parse(raw) : {};
+    return Object.fromEntries(MODEL_AGENTS.filter(id => typeof saved?.[id] === 'string').map(id => [id, saved[id]]));
+  } catch { return {}; }
+}
+
+function writeAgentModels(models) {
+  try { if (window.localStorage) window.localStorage.setItem(AGENT_MODELS_STORAGE_KEY, JSON.stringify(models)); } catch {}
+}
+
+async function loadModelOptions() {
+  if (!modelOptionsLoaded) {
+    try {
+      const response = await fetch('/api/office/models', {headers: {Accept: 'application/json'}});
+      const result = await response.json().catch(() => ({}));
+      const options = Array.isArray(result?.options) ? result.options.filter(option => option && typeof option.key === 'string') : [];
+      if (response.ok && options.length) {
+        modelOptions = options;
+        modelOptionsLoaded = true;
+        agentModelRowsBuilt = false;
+      }
+    } catch {}
+  }
+  buildAgentModelRows();
+  return modelOptions;
+}
+
+function modelOption(key) {
+  return modelOptions.find(option => option.key === key) || null;
+}
+
+function agentModelFor(id) {
+  const key = selectedAgentModels[id];
+  if (modelOption(key)) return key;
+  return modelOption(DEFAULT_AGENT_MODEL) ? DEFAULT_AGENT_MODEL : modelOptions[0]?.key || DEFAULT_AGENT_MODEL;
+}
+
+function modelOptionLabel(option) {
+  return [option.label, option.model].filter(Boolean).join(' · ') + (option.key_ready === false ? ' (API 키 없음)' : '');
+}
+
+function buildAgentModelRows() {
+  if (agentModelRowsBuilt) { syncAgentModels(); return; }
+  const rows = MODEL_AGENTS.map(id => {
+    const row = createText('div', 'agent-model-row', '');
+    const select = createText('select', 'field-control agent-model-select', '');
+    select.id = 'agent-model-' + id;
+    const label = createText('label', 'agent-model-name', agentNames[id]);
+    label.htmlFor = select.id;
+    for (const option of modelOptions) {
+      const node = createText('option', '', modelOptionLabel(option));
+      node.value = option.key;
+      select.append(node);
+    }
+    agentModelSelects[id] = select;
+    select.addEventListener('change', () => {
+      selectedAgentModels = {...selectedAgentModels, [id]: select.value};
+      writeAgentModels(selectedAgentModels);
+      syncAgentModels();
+    });
+    row.append(label, select);
+    return row;
+  });
+  $('agent-model-list').replaceChildren(...rows);
+  agentModelRowsBuilt = true;
+  syncAgentModels();
+}
+
+// 고른 모델 중 서버에 API 키가 없는 것. 실제 실행이면 이대로 시작하지 않는다.
+function agentModelsMissingKey() {
+  return MODEL_AGENTS.map(id => ({id, option: modelOption(agentModelFor(id))})).filter(item => item.option?.key_ready === false);
+}
+
+function syncAgentModels() {
+  if (!agentModelRowsBuilt) return;
+  const live = effectiveRunMode() === 'live';
+  const missing = live ? agentModelsMissingKey() : [];
+  for (const id of MODEL_AGENTS) {
+    const select = agentModelSelects[id];
+    select.value = agentModelFor(id);
+    select.disabled = !live || creatingRun;
+    select.classList.toggle('is-missing-key', missing.some(item => item.id === id));
+  }
+  const help = $('agent-model-help');
+  help.classList.toggle('is-warning', missing.length > 0);
+  help.textContent = !live ? '모의 실행에서는 모델을 부르지 않아요. 실제 실행을 고르면 AI마다 모델을 바꿀 수 있어요.'
+    : missing.length ? missingKeyMessage(missing)
+    : '고른 모델로 각 AI가 회의·조사·검증·작성을 해요. 서버의 configs/models.yaml에 있는 모델이에요.';
+}
+
+function missingKeyMessage(missing) {
+  const first = missing[0];
+  const who = missing.map(item => item.id).join('·');
+  return who + '의 ' + first.option.label + ' 모델은 서버에 API 키가 없어요. .env에 ' + (first.option.key_env || 'API 키') + '를 넣고 서버를 다시 켜 주세요.';
+}
+
+function chosenAgentModels() {
+  return Object.fromEntries(MODEL_AGENTS.map(id => [id, agentModelFor(id)]));
 }
 
 for (const mode of ['mock', 'live']) {
@@ -3349,6 +3483,7 @@ $('recovery-restart').addEventListener('click', () => {
   applyConditionPreset({company: target.company, corp_code: target.corp_code, fiscal_year: target.fiscal_year, scope: target.scope, rcept_no: target.rcept_no});
   conditionsRequest = requestInput.value.trim();
   selectedRunMode = run.request?.mode === 'live' ? 'live' : 'mock';
+  if (run.request?.agent_models && typeof run.request.agent_models === 'object') selectedAgentModels = {...selectedAgentModels, ...run.request.agent_models};
   openConditions();
 });
 $('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));
