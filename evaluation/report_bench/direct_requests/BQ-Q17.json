@@ -1,0 +1,20 @@
+{
+ "request": "덕양에너젠의 2025년 말 연결 자산과 부채가 크게 늘어난 이유를 회사는 무엇이라고 설명하며, 이때 새로 편입한 종속회사의 2025년 말 자산총액은 얼마인가? 이 질문에 답하는 데 필요한 재무 안정성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "덕양에너젠",
+   "corp_code": "01516933",
+   "fiscal_year": 2025,
+   "scope": "consolidated",
+   "rcept_no": "20260320001413"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}

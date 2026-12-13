@@ -1,0 +1,20 @@
+{
+ "request": "화일약품의 2025년 매출 감소와 영업손실 전환에 대해 회사는 어떤 원인을 들었나? 이 질문에 답하는 데 필요한 수익성만 조사해줘.",
+ "mode": "live",
+ "targets": [
+  {
+   "company": "화일약품",
+   "corp_code": "00188973",
+   "fiscal_year": 2025,
+   "scope": "separate",
+   "rcept_no": "20260316000806"
+  }
+ ],
+ "agent_models": {
+  "B": "deepseek",
+  "C": "claude",
+  "D": "claude",
+  "E": "deepseek",
+  "F": "claude"
+ }
+}
