@@ -158,4 +158,4 @@ def test_router_uses_phase_limit_and_preserves_independent_review(monkeypatch,ph
     assert options[0]['max_tokens']==limit
     assert options[0]['callbacks'][0].output_limit==limit
     assert output_contract('guard_report')['max_tokens']==4096
-    assert NEW_RUN_TOKEN_LIMIT==800000 and OfficeRequest.model_fields['max_total_tokens'].default==800000
+    assert NEW_RUN_TOKEN_LIMIT==7_000_000 and OfficeRequest.model_fields['max_total_tokens'].default==800000

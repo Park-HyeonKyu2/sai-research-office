@@ -280,11 +280,12 @@ def merge_question(previous: QuestionFinding, current: QuestionFinding) -> Quest
 def evidence_candidate(evidence, context):
     """SQL·문서의 실제 위치와 정확한 조사 기준을 공통 근거 장부에 전달한다."""
     metadata = evidence.get("metadata") or {}
-    source_format = "db" if evidence.get("source_file") == "fin.dart_financial_accounts" else metadata.get("source_format") or ("xml" if evidence.get("source_xpath") or metadata.get("source_xpath") else "pdf")
+    source_format = "db" if evidence.get("source_file") == "fin.dart_financial_accounts" else evidence.get("source_format") or metadata.get("source_format") or ("xml" if evidence.get("source_xpath") or metadata.get("source_xpath") else "pdf")
     return {**evidence, "source_xpath": evidence.get("source_xpath") or metadata.get("source_xpath"),
             'table_layout_version':evidence.get('table_layout_version') or metadata.get('table_layout_version'),
             'table_structure_hash':evidence.get('table_structure_hash') or metadata.get('table_structure_hash'),
             "title": evidence.get("title") or metadata.get("title"),
+            'account_id': evidence.get('account_id') or metadata.get('account_id') or None,
             "source_format": source_format, "context_key": context.model_dump_json()}
 
 

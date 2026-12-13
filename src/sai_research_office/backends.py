@@ -260,7 +260,8 @@ class LiveBackend(MockBackend):
         from fin_research.llm.output_parser import ainvoke_structured
         from .models import TokenBudgetPlan
         from fin_research.llm.output_parser import OutputParseError
-        if run.token_budget is None:
+        if run.token_budget is None or run.request.max_total_tokens>800000:
+            # 80만을 넘는 실행은 정해 둔 비율 배분을 쓴다 (모델이 조사 몫을 작게 잡지 않게).
             return await super()._allocate_budget_tools(run, plans)
         extra_rule = ('80만 실행은 기존 60만 배분에서 E에게만 20만을 추가한다. '
                       'B 7만, C 6만, D 9만, E 47만, F 8만, 공통 예비분 3만을 유지한다. '
@@ -329,6 +330,7 @@ class LiveBackend(MockBackend):
     async def _collect_tools(self, run: OfficeRun, selected: dict[str, list[str]]) -> None:
         """상위 조직의 업무를 기존 다중 도구 Researcher에 전달하고 이전 검색 이력을 보존한다."""
         from fin_research.companies import use_run_companies
+        from fin_research.research.cited_writing import cited_findings
         from fin_research.research.nodes.researcher import make_loop_researcher
         from fin_research.research.state import Brief, Finding
         for target in run.request.targets:
@@ -341,6 +343,8 @@ class LiveBackend(MockBackend):
                 self.researchers[target.key] = make_loop_researcher(
                     search_tools=data.search_tools, account_tool=data.account_tool, source_format='xml',
                     xml_version=data.xml_version, **researcher_options(run),
+                    # 사람이 최종 확인하므로, 일부만 확인된 설명도 버리지 않고 '부분 결과'로 올린다.
+                    keep_partial=True,
                     progress=lambda message, key=target.key: self.emit('tool_progress', target_key=key, message=str(message)))
             researcher = self.researchers[target.key]
             brief = Brief.model_validate(run.plans[target.key])
@@ -372,11 +376,12 @@ class LiveBackend(MockBackend):
                         self.emit('checkpoint_saved', unit='research_question', target_key=target.key,
                                   subtopic_id=topic.id,
                                   completed_questions=[q.question for q in finding.question_results if q.status == 'draft'])
-                    out = await researcher({'subtopic': topic, 'brief': brief, 'round': run.research_round,
-                                            'previous_finding': previous, 'task_kind': {'C': 'numeric', 'D': 'document'}.get(actor),
-                                            'checkpoint': save_question_checkpoint,
-                                            'document_corrections':[{'text':i['location'],'detail':i['detail']} for i in corrections if actor=='D' and i['location']],
-                                            'force_numeric': numeric_recheck(run, target.key, topic.id)}, config)
+                    with cited_findings():
+                        out = await researcher({'subtopic': topic, 'brief': brief, 'round': run.research_round,
+                                                'previous_finding': previous, 'task_kind': {'C': 'numeric', 'D': 'document'}.get(actor),
+                                                'checkpoint': save_question_checkpoint,
+                                                'document_corrections':[{'text':i['location'],'detail':i['detail']} for i in corrections if actor=='D' and i['location']],
+                                                'force_numeric': numeric_recheck(run, target.key, topic.id)}, config)
                     for finding in out['findings']:
                         old[finding.subtopic_id] = finding
                     run.findings[target.key] = [f.model_dump(mode='json') for f in old.values()]
@@ -403,6 +408,15 @@ class LiveBackend(MockBackend):
             context=FinancialContext(company=target.company,corp_code=target.corp_code,year=target.fiscal_year,
                                       scope=target.scope,rcept_no=target.rcept_no)
             run.note_facts[target.key]=[f.model_dump(mode='json') for f in extract_note_facts(run.evidences.get(target.key,[]),context)]
+            from .report_checks import research_checks, cited_detail, cited_issues
+            checks = [] if final else research_checks(run.findings.get(target.key, []))
+            if checks:
+                # 조사 답변을 쓸 때 문장마다 근거 줄을 확인했으므로 주장을 다시 뽑아 맞히지 않는다. 숫자는 위의 장부가 검사한다.
+                detail = cited_detail(checks)
+                result.details[target.key] = {**detail, 'fact_ledger': ledger, 'note_facts': run.note_facts[target.key]}
+                result.issues.extend(cited_issues(detail, ledger, run.request.required_verification_items,
+                                                  target.key, final=False))
+                continue
             from .verification_efficiency import collection_narrative
             text = run.drafts.get(target.key, '') if final else collection_narrative(run,target)
             checked_sections = []

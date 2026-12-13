@@ -35,6 +35,7 @@ class EvidenceCandidate(BaseModel):
     context_key: str | None = Field(default=None, description="근거 재사용을 허용할 동일 기업·기간·기준·공시 키")
     table_layout_version: int | None = None
     table_structure_hash: str | None = None
+    account_id: str | None = Field(default=None, description="DB 계정 근거의 표준 계정 ID")
 
     @field_validator("source_file", "chunk_id", "text")
     @classmethod
