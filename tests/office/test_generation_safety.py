@@ -91,8 +91,9 @@ def test_recovery_rebuilds_callback_and_counts_both_calls(monkeypatch,asynchrono
         model=router.get_llm_for_role('office_agent',budget=budget)
         result=(asyncio.run(ainvoke_structured(model,[HumanMessage('보고')],Answer,max_retries=1)) if asynchronous else
                 invoke_structured(model,[HumanMessage('보고')],Answer,max_retries=1))
-    assert result.value==7 and [o['max_tokens'] for o in options]==[1536,4096]
-    assert [o['callbacks'][0].output_limit for o in options]==[1536,4096]
+    # 현재 Claude 최소 출력 16,000 정책에서도 복구는 한 번이며 두 호출 모두 같은 한도를 예약한다.
+    assert result.value==7 and [o['max_tokens'] for o in options]==[16000,16000]
+    assert [o['callbacks'][0].output_limit for o in options]==[16000,16000]
     assert budget.calls==2 and budget.total_tokens==1766 and not budget.inflight
     assert observations[-1].response_metadata['generation_policy']['recovery'] is True
 
@@ -123,7 +124,7 @@ def test_insufficient_role_budget_prevents_recovery_api_call(monkeypatch):
             return super()._generate(*a,**kw)
     monkeypatch.setattr(router,'get_chat_model',lambda name,**kw:Counting(responses=[exhausted()],callbacks=kw['callbacks']))
     budget=OfficeBudget(plan=workload_plan(600000),auto_replenish=False)
-    budget.record('C.office_agent',budget.plan.allocations['C'].tokens-3000)
+    budget.record('C.office_agent',budget.plan.allocations['C'].tokens-17000)
     with agent_scope(AgentScope('C','claude','역할',lambda *a:None,phase='research_report')):
         with pytest.raises(AgentBudgetExceeded):
             router.get_llm_for_role('office_agent',budget=budget).invoke([HumanMessage('보고')])

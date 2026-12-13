@@ -231,7 +231,7 @@ class OfficeService:
 
     def register_request(self, request: OfficeRequest) -> OfficeRun:
         """먼저 실행 ID를 발급해 첫 회의가 진행되는 동안에도 화면이 기록을 읽게 한다."""
-        from .token_budget import NEW_RUN_TOKEN_LIMIT, workload_plan
+        from .token_budget import NEW_RUN_TOKEN_LIMIT, execution_plan
         if request.max_total_tokens > NEW_RUN_TOKEN_LIMIT:
             raise Conflict(f'새 실행의 총 토큰 한도는 최대 {NEW_RUN_TOKEN_LIMIT:,}입니다.')
         if set(request.agent_models) - set(AGENT_IDS):
@@ -243,8 +243,8 @@ class OfficeService:
             available = set(load_model_config()['models']) - {'embedding'}
             if set(request.agent_models.values()) - available:
                 raise Conflict('AI별 모델은 configs/models.yaml에 정의된 채팅 모델 키로 지정하세요.')
-        run = OfficeRun(request=request, organization=organization(),
-                        token_budget=workload_plan(request.max_total_tokens, bootstrap=True))
+        run = OfficeRun(request=request, organization=organization())
+        run.token_budget = execution_plan(run, bootstrap=True)
         self.store.create(run)
         self.emit(run, 'request_received', mode=request.mode, target_keys=[t.key for t in request.targets])
         return run
@@ -322,6 +322,9 @@ class OfficeService:
                                         'max_department_actions': 'department_actions',
                                         'max_execution_seconds': 'execution_seconds'}.items():
                         run.budget_offset[used] = run.budget_offset.get(used, 0) + getattr(run.request, limit)
+                    from .token_budget import reconcile_plan
+                    if reconcile_plan(run):
+                        self.emit(run, 'token_budget_extended', plan=run.token_budget.model_dump(mode='json'))
                 run.revision += 1
                 run.status = 'planning' if stage == 'plan' else 'needs_revision'
                 run.drafts, run.report, run.verification = {}, '', None

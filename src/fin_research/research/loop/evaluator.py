@@ -20,6 +20,12 @@ def evidence_packet(evidences, context=None, limit=12000):
     """새 근거·이전에 인용한 원문을 우선해 완전한 청크만 전달하고 생략 범위를 명시한다."""
     context = context or {}
     previous = context.get('previous') or {}
+    original_limit = limit
+    from fin_research.llm.agent_scope import CURRENT_AGENT
+    agent = CURRENT_AGENT.get()
+    if agent is not None and agent.agent_id == 'D':
+        # D는 질문별 원문만 검토한다. 전체 청크는 장부에 남기고 전달 범위만 줄인다.
+        limit = min(limit, 6000)
     relevant = set(previous.get('evidence_ids', []))
     fresh = set(context.get('new_ids', []))
     # 새 원문과 이전에 중요하다고 판단한 원문을 함께 검토한다. 과거 요약만으로 충분 판정하지 않는다.
@@ -31,19 +37,27 @@ def evidence_packet(evidences, context=None, limit=12000):
         if i<len(old): priority.append(old[i])
     priority += list(evidences)
     selected,seen,size = [],set(),0
+    large_cards = []
     for e in priority:
         if e['evidence_id'] in seen: continue
         seen.add(e['evidence_id'])
         # 원문 해석에 필요한 표·헤더 정보는 유지하고 검색 점수·임베딩·중복 경로는 제외한다.
         card = {k:v for k,v in e.items() if k in ('evidence_id','source_file','source_xpath','pdf_page',
-            'chunk_id','text','section_path','table_structure','table_layout_version','metadata')}
+            'chunk_id','text','section_path','table_structure','table_layout_version','metadata','source_format')}
         if isinstance(card.get('metadata'),dict):
             card['metadata'] = {k:v for k,v in card['metadata'].items() if k in ('company','corp_code','fiscal_year',
                 'statement_scope','rcept_no','section_path','table_headers','unit','period','table_structure')}
         count = len(json.dumps(card,ensure_ascii=False,default=str))
-        if size+count>limit: continue
+        if size+count>limit:
+            if count<=original_limit:large_cards.append(card)
+            continue
         selected.append(card);size+=count
-    return {'items':selected,'previous_evaluation':previous,
+    if not selected and large_cards:
+        # 줄일 수 없는 큰 표 하나만 있는 경우 기존 한도 안에서 표 전체를 제공한다.
+        selected = large_cards[:1]
+    # 긴 설명을 매 라운드 재전송하지 않고 다음 조사에 필요한 판정·누락·인용만 전달한다.
+    prior = {k:previous[k] for k in ('sufficient','evidence_ids','missing_items','next_query') if k in previous}
+    return {'items':selected,'previous_evaluation':prior,
         'coverage':{'total':len(evidences),'provided':len(selected),'omitted':len(evidences)-len(selected),
                     'rule':'제공한 원문에 근거해 판단한다. 생략 원문을 확인했다고 주장하지 않는다.'}}
 

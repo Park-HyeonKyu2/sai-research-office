@@ -154,8 +154,9 @@ def test_router_uses_phase_limit_and_preserves_independent_review(monkeypatch,ph
     options=[]
     monkeypatch.setattr(router,'get_chat_model',lambda name,**kw:options.append(kw) or SimpleNamespace())
     with agent_scope(AgentScope('E','gpt6','역할',lambda *a:None,phase=phase)):
-        router.get_llm_for_role('office_agent',budget=OfficeBudget(plan=workload_plan(600000)))
-    assert options[0]['max_tokens']==limit
-    assert options[0]['callbacks'][0].output_limit==limit
+        model=router.get_llm_for_role('office_agent',budget=OfficeBudget(plan=workload_plan(600000)))
+    assert model.generation_policy['answer_target_tokens']==limit-2048
+    assert options[0]['max_tokens']==max(16000,limit)
+    assert options[0]['callbacks'][0].output_limit==options[0]['max_tokens']
     assert output_contract('guard_report')['max_tokens']==4096
     assert NEW_RUN_TOKEN_LIMIT==800000 and OfficeRequest.model_fields['max_total_tokens'].default==800000

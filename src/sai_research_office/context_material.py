@@ -76,8 +76,27 @@ def for_agent(run, aid, phase, value):
         coverage.update(packet.get('coverage',{}))
         coverage['source_text_truncated'] = bool(coverage['omitted_source_count'] or coverage['omitted_draft_count'])
         return {'review_packet':packet,'coverage_rule':'제공된 범위만 검토한다. 미제공 근거는 검증 완료로 표시하지 않는다.'}, coverage
+    if aid == 'D' and phase == 'research_report':
+        # 상태 보고는 새 조사가 아니다. 숫자 장부·원문 전체를 되읽지 않고 질문별 진행만 보고한다.
+        slim = {'task_kind':value.get('task_kind','document'), 'findings':{
+            key:[{'subtopic_id':f['subtopic_id'],'status':f['status'],
+                  'evidence_ids':f.get('evidence_ids',[]),
+                  'questions':[{'question':q.get('question'),'status':q.get('status')}
+                               for q in f.get('question_results',[]) if q.get('task_kind')!='numeric'],
+                  'limitations':list(dict.fromkeys(f.get('limitations',[])))[:3]}
+                 for f in findings] for key,findings in run.findings.items()},
+            'rule':'상태와 남은 질문만 보고한다. 원문을 다시 해석하거나 새 수치를 만들지 않는다.'}
+        slim['assigned_corrections'] = [compact_issue(c['issue']) for c in run.correction_requests
+            if c.get('revision')==run.revision and c.get('status')=='pending' and 'D' in c.get('responsible_agents',[])]
+        if value.get('correction_request'):
+            slim['correction_request'] = value['correction_request']
+        coverage['omitted_source_count'] = len(wrapped.get('source_cards',[]))
+        coverage['source_text_truncated'] = bool(coverage['omitted_source_count'])
+        coverage['original_material_bytes'] = len(json.dumps(value,ensure_ascii=False,default=str).encode('utf-8'))
+        coverage['delivered_material_bytes'] = len(json.dumps(slim,ensure_ascii=False,default=str).encode('utf-8'))
+        return slim, coverage
     tool_task = phase.startswith(('numeric_research_round_', 'document_research_round_'))
-    if phase in ('write_report', 'verify_report', 'verify_findings') or tool_task:
+    if phase in ('write_report', 'revise_report', 'verify_report', 'verify_findings') or tool_task:
         # 작업별 본문 프롬프트가 원문/초안을 직접 전달한다. 시스템 지시에 재복사하지 않는다.
         slim = {'approved_scope': {k: {x:p.get(x) for x in ('company','years','scope','objective')}
                                   for k,p in plans.items()},
@@ -167,7 +186,7 @@ def for_agent(run, aid, phase, value):
     corrections = [t for t in run.correction_requests if t['revision']==run.revision and t['status']=='pending']
     slim['assigned_corrections'] = [{'id': t['id'], 'issue': compact_issue(t['issue'])}
         for t in corrections if aid in t['responsible_agents']]
-    if phase in ('write_report','verify_report','verify_findings'):
+    if phase in ('write_report','revise_report','verify_report','verify_findings'):
         slim['assigned_corrections'] = [{'id':t['id'], 'code':t['issue']['code'], 'subject':t['issue'].get('subject')}
             for t in corrections if aid in t['responsible_agents']]
     slim['shared_correction_status'] = [{'id':t['id'],'owners':t['responsible_agents'],'code':t['issue']['code']}

@@ -45,8 +45,11 @@ def planned_questions(topic, plan) -> list[str]:
 def plan_checks(run) -> Verification:
     """계획의 형식·기업·연도·기준·공시 범위와 실행할 질문을 검사한다."""
     result = Verification()
+    # 회사 수와 최종 반려 후 추가 몫을 포함한 실행 한도로 검사한다.
     if run.token_budget and (run.token_budget.proposed_by != 'B' or
-                             run.token_budget.total_tokens != run.request.max_total_tokens):
+                             run.token_budget.total_tokens != run.limit('max_total_tokens') or
+                             (run.token_budget.unit_tokens or run.token_budget.total_tokens) != run.request.max_total_tokens or
+                             run.token_budget.units * run.request.max_total_tokens != run.limit('max_total_tokens')):
         result.issues.append(Issue(code='invalid_token_budget', severity='blocking',
             category='actual_error', responsible_agents=['B'], detail='B의 예산 배분안과 실행 총액을 확인해야 합니다.'))
     expected = {t.key for t in run.request.targets}

@@ -280,7 +280,11 @@ def merge_question(previous: QuestionFinding, current: QuestionFinding) -> Quest
 def evidence_candidate(evidence, context):
     """SQL·문서의 실제 위치와 정확한 조사 기준을 공통 근거 장부에 전달한다."""
     metadata = evidence.get("metadata") or {}
-    source_format = "db" if evidence.get("source_file") == "fin.dart_financial_accounts" else metadata.get("source_format") or ("xml" if evidence.get("source_xpath") or metadata.get("source_xpath") else "pdf")
+    # 등록된 DB·계산 근거를 재사용할 때 원래 형식을 보존한다.
+    # 페이지가 없는 계산 근거를 PDF로 바꾸면 후속 질문 전체가 위치 검사에서 실패한다.
+    source_format = evidence.get("source_format") or metadata.get("source_format")
+    if not source_format:
+        source_format = "db" if evidence.get("source_file") == "fin.dart_financial_accounts" else ("xml" if evidence.get("source_xpath") or metadata.get("source_xpath") else "pdf")
     return {**evidence, "source_xpath": evidence.get("source_xpath") or metadata.get("source_xpath"),
             'table_layout_version':evidence.get('table_layout_version') or metadata.get('table_layout_version'),
             'table_structure_hash':evidence.get('table_structure_hash') or metadata.get('table_structure_hash'),

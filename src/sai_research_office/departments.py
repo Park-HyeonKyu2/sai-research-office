@@ -128,18 +128,23 @@ async def planning(backend, run):
     run.plans = plans
     backend.emit('checkpoint_saved', unit='research_plan')
     if run.token_budget is not None:
-        from .token_budget import workload_plan
-        seed = workload_plan(run.request.max_total_tokens, plans)
+        from .token_budget import execution_plan
+        seed = execution_plan(run, plans)
         budget = getattr(backend, 'budget', None)
         proposal = await team.task('B', 'allocate_token_budget',
             lambda: backend._allocate_budget_tools(run, plans),
             {'plans': plans, 'budget_proposal': seed.model_dump(mode='json'),
-             'budget_constraints': {'total': run.request.max_total_tokens, 'final_minimum': seed.final_verification_tokens,
-                 'e_minimum_allocation':170000+run.request.max_total_tokens-500000 if run.request.max_total_tokens>500000 else seed.final_verification_tokens},
+             'budget_constraints': {'total': seed.total_tokens, 'unit_tokens': run.request.max_total_tokens,
+                 'units': seed.units, 'final_minimum': seed.final_verification_tokens,
+                 'e_minimum_allocation':seed.allocations['E'].tokens if run.request.max_total_tokens>500000 else seed.final_verification_tokens},
              'spent_by_agent': budget.summary().get('by_agent', {}) if budget else {}})
         if proposal.proposed_by != 'B':
             from .token_budget import BudgetPlanError
             raise BudgetPlanError('B의 정식 배분안이 아닙니다.')
+        if (proposal.total_tokens != seed.total_tokens or proposal.units != seed.units
+                or (proposal.unit_tokens or proposal.total_tokens) != run.request.max_total_tokens):
+            from .token_budget import BudgetPlanError
+            raise BudgetPlanError('B 배분안의 총액·한 몫의 한도·몫 수가 실행 요청과 다릅니다.')
         previous = run.token_budget
         run.token_budget = proposal
         try:
