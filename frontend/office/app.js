@@ -2379,11 +2379,12 @@ function renderPlanReview(run, target) {
   $('chat-plan-card').hidden = !visible;
   $('run-layout').hidden = visible;
   $('plan-review-state').textContent = isAwaiting ? '계획 승인 대기' : '승인 완료 · 실행 재개 대기';
-  $('plan-decision-actions').hidden = !isAwaiting;
+  // 02-D: 승인 결과를 모르면 결정 버튼을 숨기고 "서버에서 다시 확인"만 보인다. 다시 확인해 결과를 알면 원래 조건으로 돌아간다.
+  $('plan-decision-actions').hidden = !isAwaiting || planDecisionUncertain;
   $('plan-resume-actions').hidden = !isApprovedReady;
   $('plan-recheck-actions').hidden = !planDecisionUncertain;
   $('approve-plan').disabled = planActionBusy;
-  $('reject-plan').disabled = planActionBusy;
+  $('reject-plan').disabled = planActionBusy || planDecisionUncertain;
   $('resume-run').disabled = planActionBusy;
   if (!isAwaiting) planRejectOpen = false;
   renderPlanCard(run);
@@ -2436,8 +2437,8 @@ function renderPlanReview(run, target) {
   appendPlanList($('plan-notes'), notes);
   const canApprove = isAwaiting && Boolean(plan) && !planActionBusy && !planDecisionUncertain;
   $('approve-plan').disabled = !canApprove;
-  $('reject-plan').disabled = !isAwaiting || planActionBusy;
-  $('plan-reject-open').disabled = !isAwaiting || planActionBusy;
+  $('reject-plan').disabled = !isAwaiting || planActionBusy || planDecisionUncertain;
+  $('plan-reject-open').disabled = !isAwaiting || planActionBusy || planDecisionUncertain;
   $('plan-feedback').classList.remove('is-success');
 }
 
@@ -2585,6 +2586,7 @@ async function submitPlanDecision(approve) {
     return;
   }
   if (currentRun.status !== 'awaiting_plan_approval') return;
+  if (planDecisionUncertain) return;
   const target = currentRun.request?.targets?.[0] || {};
   const key = [target.corp_code, target.fiscal_year, target.scope, target.rcept_no].join('_');
   if (!currentRun.plans?.[key]) {

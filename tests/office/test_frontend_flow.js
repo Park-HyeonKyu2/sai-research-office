@@ -1549,3 +1549,41 @@ test('chat column writes user and stored text with textContent only', async () =
   assert.equal(bubble.textContent, '<img src=x onerror="alert(1)"> 분석해줘');
   assert.equal(noInnerHtml(element('chat-messages')), true);
 });
+
+test('unknown plan decision hides decision buttons until a recheck confirms the state', async () => {
+  const run = approvalRun();
+  let snapshotFails = false;
+  const fetch = async (url, options = {}) => {
+    if (url.endsWith('/decisions/plan')) { snapshotFails = true; return {ok: false, status: 504, json: async () => ({detail: '응답 지연'})}; }
+    if (url === '/api/office/runs/' + run.run_id) {
+      if (snapshotFails) throw new Error('network');
+      return {ok: true, status: 200, json: async () => run};
+    }
+    return {ok: true, status: 200, json: async () => []};
+  };
+  const {element, calls} = loadOfficeApp({fetch, search: '?run_id=' + run.run_id});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('plan-decision-actions').hidden, false);
+  await element('approve-plan').listeners.click();
+
+  // 결과 모름: 계획 승인·수정 요청을 숨기고 다시 확인만 보이며, 반려도 비활성
+  assert.equal(element('plan-decision-actions').hidden, true);
+  assert.equal(element('plan-recheck-actions').hidden, false);
+  assert.equal(element('reject-plan').disabled, true);
+  assert.equal(element('plan-reject-open').disabled, true);
+  assert.equal(element('approve-plan').disabled, true);
+  element('plan-reject-reason').value = '사유';
+  await element('reject-plan').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/plan')).length, 1, 'no decision is sent while the result is unknown');
+
+  // 다시 확인 성공: 서버가 아직 승인 대기라고 알려 주면 원래 조건으로 돌아간다
+  snapshotFails = false;
+  await element('recheck-plan-status').listeners.click();
+  assert.equal(element('plan-recheck-actions').hidden, true);
+  assert.equal(element('plan-decision-actions').hidden, false);
+  assert.equal(element('reject-plan').disabled, false);
+  assert.equal(element('plan-reject-open').disabled, false);
+  assert.equal(element('approve-plan').disabled, false);
+  assert.equal(element('plan-card-badge').textContent, '승인 필요');
+});
+
