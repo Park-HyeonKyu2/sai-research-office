@@ -1,0 +1,3491 @@
+{
+ "events": [
+  {
+   "created_at": "2026-12-13T06:46:45.871111+00:00",
+   "kind": "request_received",
+   "payload": {
+    "mode": "live",
+    "revision": 1,
+    "target_keys": [
+     "00159023_2025_consolidated_20260318000532"
+    ]
+   },
+   "seq": 2759
+  },
+  {
+   "created_at": "2026-12-13T06:46:45.876005+00:00",
+   "kind": "meeting",
+   "payload": {
+    "detail": "요청·기업·기간·기준과 부서별 업무를 확인합니다.",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:0",
+    "participants": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E"
+    ],
+    "record_type": "system_agenda",
+    "revision": 1,
+    "stage": "planning"
+   },
+   "seq": 2760
+  },
+  {
+   "created_at": "2026-12-13T06:46:45.877769+00:00",
+   "kind": "task_started",
+   "payload": {
+    "actor": "B",
+    "assignees": [],
+    "department": "planning",
+    "execution_type": "department_model_and_tools",
+    "revision": 1,
+    "task_id": "04788f5247684581b0c6e05471d5ead4:r1:a1",
+    "work": "조사 범위·질문·업무 계획"
+   },
+   "seq": 2761
+  },
+  {
+   "created_at": "2026-12-13T06:46:45.879722+00:00",
+   "kind": "meeting_started",
+   "payload": {
+    "human_manager": "A",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "participants": [
+     "B",
+     "D",
+     "C",
+     "E",
+     "F"
+    ],
+    "phase": "planning",
+    "revision": 1
+   },
+   "seq": 2762
+  },
+  {
+   "created_at": "2026-12-13T06:46:45.880304+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 2763
+  },
+  {
+   "created_at": "2026-12-13T06:46:45.884354+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "D",
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "phase": "meeting",
+    "projected_chars": 268,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2764
+  },
+  {
+   "created_at": "2026-12-13T06:46:45.960292+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-67c6-7771-b99f-90d14edc0c46": {
+        "agent": "D",
+        "estimation_key": "D.office_agent:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 4856,
+        "input_estimate": 5368,
+        "output_limit": 3072,
+        "review": false,
+        "role": "D.office_agent",
+        "tokens": 8440
+       }
+      },
+      "input_observations": {},
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 70000,
+       "reserved": 0,
+       "used": 0
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 60000,
+       "reserved": 0,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 81560,
+       "reserved": 8440,
+       "used": 0
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      }
+     },
+     "calls": 1,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 0.09,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 0,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 0,
+     "total_tokens": 0
+    }
+   },
+   "seq": 2765
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.015686+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 70000,
+       "reserved": 0,
+       "used": 0
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 60000,
+       "reserved": 0,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 1,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 2.14,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 1131,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 126,
+     "total_tokens": 1257
+    }
+   },
+   "seq": 2766
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.017393+00:00",
+   "kind": "agent_model_output",
+   "payload": {
+    "agent_id": "D",
+    "generation": {
+     "finish_reason": "stop",
+     "output_tokens": 126,
+     "reason": "ok",
+     "reasoning_tokens": 0,
+     "retryable": false,
+     "text_chars": 234
+    },
+    "generation_policy": {
+     "answer_target_tokens": 1024,
+     "max_call_tokens": 8192,
+     "model": "gpt-6-luna",
+     "phase": "meeting",
+     "profile": "openai_reasoning",
+     "provider": "openai",
+     "reasoning_reserve_tokens": 2048,
+     "recovery": false,
+     "request_max_tokens": 3072,
+     "version": "provider-generation-v1"
+    },
+    "model_key": "gpt6",
+    "origin": "llm",
+    "phase": "meeting",
+    "revision": 1,
+    "role": "office_agent",
+    "text": "{\"speech\":\"설명 문서 수집 단계에서 사업보고서의 연결 재무제표 주석, 감사보고서의 감사의견·핵심감사사항, 경영진 분석을 각각 확보하고 문서별로 원문과 해석을 대응시키겠습니다. 특히 전년 대비 주요 변동의 설명이 주석 및 경영진 분석의 어느 항목에 근거하는지 추적하고, 자료가 확인되지 않거나 해석이 모호한 부분은 별도 미해결 사항으로 남기겠습니다.\",\"questions\":[],\"evidence_ids\":[]}",
+    "usage": {
+     "input_token_details": {
+      "audio": 0,
+      "cache_creation": 0,
+      "cache_read": 1128
+     },
+     "input_tokens": 1131,
+     "output_token_details": {
+      "audio": 0,
+      "reasoning": 0
+     },
+     "output_tokens": 126,
+     "total_tokens": 1257
+    },
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 70000,
+       "reserved": 0,
+       "used": 0
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 60000,
+       "reserved": 0,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 1,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 2.14,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 1131,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 126,
+     "total_tokens": 1257
+    }
+   },
+   "seq": 2767
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.018856+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "D",
+    "department": "research",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "설명 문서 수집 단계에서 사업보고서의 연결 재무제표 주석, 감사보고서의 감사의견·핵심감사사항, 경영진 분석을 각각 확보하고 문서별로 원문과 해석을 대응시키겠습니다. 특히 전년 대비 주요 변동의 설명이 주석 및 경영진 분석의 어느 항목에 근거하는지 추적하고, 자료가 확인되지 않거나 해석이 모호한 부분은 별도 미해결 사항으로 남기겠습니다."
+    },
+    "origin": "llm",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 2768
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.019827+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "D",
+    "phase": "meeting",
+    "revision": 1
+   },
+   "seq": 2769
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.020476+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2770
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.022295+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "B",
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "phase": "meeting_summary",
+    "projected_chars": 523,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2771
+  },
+  {
+   "created_at": "2026-12-13T06:46:48.024674+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-6fd8-7186-89cc-1a6969fbf1d1": {
+        "agent": "B",
+        "estimation_key": "B.office_agent:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 5440,
+        "input_estimate": 5952,
+        "output_limit": 3072,
+        "review": false,
+        "role": "B.office_agent",
+        "tokens": 9024
+       }
+      },
+      "input_observations": {
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 60976,
+       "reserved": 9024,
+       "used": 0
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 60000,
+       "reserved": 0,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 2,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 2.15,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 1131,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 126,
+     "total_tokens": 1257
+    }
+   },
+   "seq": 2772
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.055020+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 60000,
+       "reserved": 0,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 2,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 5.18,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 2398,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 462,
+     "total_tokens": 2860
+    }
+   },
+   "seq": 2773
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.056601+00:00",
+   "kind": "agent_model_output",
+   "payload": {
+    "agent_id": "B",
+    "generation": {
+     "finish_reason": "stop",
+     "output_tokens": 336,
+     "reason": "ok",
+     "reasoning_tokens": 166,
+     "retryable": false,
+     "text_chars": 290
+    },
+    "generation_policy": {
+     "answer_target_tokens": 1024,
+     "max_call_tokens": 8192,
+     "model": "gpt-6-luna",
+     "phase": "meeting_summary",
+     "profile": "openai_reasoning",
+     "provider": "openai",
+     "reasoning_reserve_tokens": 2048,
+     "recovery": false,
+     "request_max_tokens": 3072,
+     "version": "provider-generation-v1"
+    },
+    "model_key": "gpt6",
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1,
+    "role": "office_agent",
+    "text": "{\"speech\":\"분석 질문은 연결 기준 매출·영업이익의 변화가 사업 부문별 흐름과 어떻게 맞물리는지, 영업현금흐름·투자지출·차입 및 배당이 재무 여력에 어떤 영향을 주는지로 구성하겠습니다. 전년 비교에서는 회계정책·사업구조 변화와 일회성 요인을 구분해 지표 해석에 반영하고, 확인되지 않는 원인은 미확정으로 표시하겠습니다.\",\"questions\":[{\"to\":\"A\",\"text\":\"보고서의 독자와 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어느 쪽에 두어야 할까요?\"}],\"evidence_ids\":[]}",
+    "usage": {
+     "input_token_details": {
+      "audio": 0,
+      "cache_creation": 1264,
+      "cache_read": 0
+     },
+     "input_tokens": 1267,
+     "output_token_details": {
+      "audio": 0,
+      "reasoning": 166
+     },
+     "output_tokens": 336,
+     "total_tokens": 1603
+    },
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 60000,
+       "reserved": 0,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 2,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 5.18,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 2398,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 462,
+     "total_tokens": 2860
+    }
+   },
+   "seq": 2774
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.057786+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [
+      {
+       "text": "보고서의 독자와 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어느 쪽에 두어야 할까요?",
+       "to": "A"
+      }
+     ],
+     "speech": "분석 질문은 연결 기준 매출·영업이익의 변화가 사업 부문별 흐름과 어떻게 맞물리는지, 영업현금흐름·투자지출·차입 및 배당이 재무 여력에 어떤 영향을 주는지로 구성하겠습니다. 전년 비교에서는 회계정책·사업구조 변화와 일회성 요인을 구분해 지표 해석에 반영하고, 확인되지 않는 원인은 미확정으로 표시하겠습니다."
+    },
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2775
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.058668+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "B",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2776
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.059539+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "C",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2777
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.061253+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "C",
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "phase": "meeting_summary",
+    "projected_chars": 843,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2778
+  },
+  {
+   "created_at": "2026-12-13T06:46:51.064863+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-7bb8-7799-80e0-268f3d30776d": {
+        "agent": "C",
+        "estimation_key": "C.office_agent:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 6096,
+        "input_estimate": 6608,
+        "output_limit": 3072,
+        "review": false,
+        "role": "C.office_agent",
+        "tokens": 9680
+       }
+      },
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 50320,
+       "reserved": 9680,
+       "used": 0
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 3,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 5.19,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 2398,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 462,
+     "total_tokens": 2860
+    }
+   },
+   "seq": 2779
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.666875+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 3,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 6.79,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 3837,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 566,
+     "total_tokens": 4403
+    }
+   },
+   "seq": 2780
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.670191+00:00",
+   "kind": "agent_model_output",
+   "payload": {
+    "agent_id": "C",
+    "generation": {
+     "finish_reason": "stop",
+     "output_tokens": 104,
+     "reason": "ok",
+     "reasoning_tokens": 0,
+     "retryable": false,
+     "text_chars": 200
+    },
+    "generation_policy": {
+     "answer_target_tokens": 1024,
+     "max_call_tokens": 8192,
+     "model": "gpt-6-luna",
+     "phase": "meeting_summary",
+     "profile": "openai_reasoning",
+     "provider": "openai",
+     "reasoning_reserve_tokens": 2048,
+     "recovery": false,
+     "request_max_tokens": 3072,
+     "version": "provider-generation-v1"
+    },
+    "model_key": "gpt6",
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1,
+    "role": "office_agent",
+    "text": "{\"speech\":\"승인된 연결 기준 재무 항목이 확인된 뒤 SQL 조회 결과와 원천 항목을 대조하고, 재무비율별 산식·분자·분모·단위를 함께 기록하겠습니다. 현재는 등록된 근거가 없으므로 수치나 계산 결과를 제시하지 않으며, 자료 수집 후 비교 기준과 결측·재분류 여부를 확인해 보고하겠습니다.\",\"questions\":[],\"evidence_ids\":[]}",
+    "usage": {
+     "input_token_details": {
+      "audio": 0,
+      "cache_creation": 1436,
+      "cache_read": 0
+     },
+     "input_tokens": 1439,
+     "output_token_details": {
+      "audio": 0,
+      "reasoning": 0
+     },
+     "output_tokens": 104,
+     "total_tokens": 1543
+    },
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 470000,
+       "reserved": 0,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      }
+     },
+     "calls": 3,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 6.79,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 3837,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 566,
+     "total_tokens": 4403
+    }
+   },
+   "seq": 2781
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.672414+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "C",
+    "department": "research",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "승인된 연결 기준 재무 항목이 확인된 뒤 SQL 조회 결과와 원천 항목을 대조하고, 재무비율별 산식·분자·분모·단위를 함께 기록하겠습니다. 현재는 등록된 근거가 없으므로 수치나 계산 결과를 제시하지 않으며, 자료 수집 후 비교 기준과 결측·재분류 여부를 확인해 보고하겠습니다."
+    },
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2782
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.673727+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "C",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2783
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.674980+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "E",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2784
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.677789+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "E",
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "phase": "meeting_summary",
+    "projected_chars": 1068,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2785
+  },
+  {
+   "created_at": "2026-12-13T06:46:52.683533+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-820a-7753-8ec8-5517d70c04db": {
+        "agent": "E",
+        "estimation_key": "E.office_agent:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 6590,
+        "input_estimate": 7102,
+        "output_limit": 3072,
+        "review": false,
+        "role": "E.office_agent",
+        "tokens": 10174
+       }
+      },
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 459826,
+       "reserved": 10174,
+       "used": 0
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      }
+     },
+     "calls": 4,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 6.81,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 3837,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 566,
+     "total_tokens": 4403
+    }
+   },
+   "seq": 2786
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.130670+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      }
+     },
+     "calls": 4,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 8.26,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 5397,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 686,
+     "total_tokens": 6083
+    }
+   },
+   "seq": 2787
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.133397+00:00",
+   "kind": "agent_model_output",
+   "payload": {
+    "agent_id": "E",
+    "generation": {
+     "finish_reason": "stop",
+     "output_tokens": 120,
+     "reason": "ok",
+     "reasoning_tokens": 0,
+     "retryable": false,
+     "text_chars": 235
+    },
+    "generation_policy": {
+     "answer_target_tokens": 1024,
+     "max_call_tokens": 8192,
+     "model": "gpt-6-luna",
+     "phase": "meeting_summary",
+     "profile": "openai_reasoning",
+     "provider": "openai",
+     "reasoning_reserve_tokens": 2048,
+     "recovery": false,
+     "request_max_tokens": 3072,
+     "version": "provider-generation-v1"
+    },
+    "model_key": "gpt6",
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1,
+    "role": "office_agent",
+    "text": "{\"speech\":\"검증 단계에서는 수집된 원문과 등록 근거를 확인한 뒤 Python으로 재무 수치·비율의 산식과 대조를 점검하고, LLM 의미 검토로 원문 해석 및 비교 설명의 타당성을 별도로 살피겠습니다. 현재 등록 근거가 없으므로 오류나 분석 결과를 단정하지 않으며, 자료 확보 후 수치 검증과 의미 검토의 차이 및 미해결 사항을 구분해 보고하겠습니다.\",\"questions\":[],\"evidence_ids\":[]}",
+    "usage": {
+     "input_token_details": {
+      "audio": 0,
+      "cache_creation": 1557,
+      "cache_read": 0
+     },
+     "input_tokens": 1560,
+     "output_token_details": {
+      "audio": 0,
+      "reasoning": 0
+     },
+     "output_tokens": 120,
+     "total_tokens": 1680
+    },
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 80000,
+       "reserved": 0,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      }
+     },
+     "calls": 4,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 8.26,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 5397,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 686,
+     "total_tokens": 6083
+    }
+   },
+   "seq": 2788
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.135130+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "E",
+    "department": "verification",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [],
+     "speech": "검증 단계에서는 수집된 원문과 등록 근거를 확인한 뒤 Python으로 재무 수치·비율의 산식과 대조를 점검하고, LLM 의미 검토로 원문 해석 및 비교 설명의 타당성을 별도로 살피겠습니다. 현재 등록 근거가 없으므로 오류나 분석 결과를 단정하지 않으며, 자료 확보 후 수치 검증과 의미 검토의 차이 및 미해결 사항을 구분해 보고하겠습니다."
+    },
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2789
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.136419+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "E",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2790
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.138070+00:00",
+   "kind": "agent_turn_started",
+   "payload": {
+    "agent_id": "F",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2791
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.142829+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "F",
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "phase": "meeting_summary",
+    "projected_chars": 1324,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2792
+  },
+  {
+   "created_at": "2026-12-13T06:46:54.146116+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-87c1-7461-8fcf-a4cb40127fab": {
+        "agent": "F",
+        "estimation_key": "F.office_agent:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 7081,
+        "input_estimate": 7593,
+        "output_limit": 3072,
+        "review": false,
+        "role": "F.office_agent",
+        "tokens": 10665
+       }
+      },
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 69335,
+       "reserved": 10665,
+       "used": 0
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      }
+     },
+     "calls": 5,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 8.27,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 5397,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 686,
+     "total_tokens": 6083
+    }
+   },
+   "seq": 2793
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.136260+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ],
+       "F.office_agent:gpt-6-luna": [
+        0.23683095607964977
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 78126,
+       "reserved": 0,
+       "used": 1874
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 1677,
+       "output_tokens": 197
+      }
+     },
+     "calls": 5,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 10.26,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 7074,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 883,
+     "total_tokens": 7957
+    }
+   },
+   "seq": 2794
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.138885+00:00",
+   "kind": "agent_model_output",
+   "payload": {
+    "agent_id": "F",
+    "generation": {
+     "finish_reason": "stop",
+     "output_tokens": 197,
+     "reason": "ok",
+     "reasoning_tokens": 0,
+     "retryable": false,
+     "text_chars": 339
+    },
+    "generation_policy": {
+     "answer_target_tokens": 1024,
+     "max_call_tokens": 8192,
+     "model": "gpt-6-luna",
+     "phase": "meeting_summary",
+     "profile": "openai_reasoning",
+     "provider": "openai",
+     "reasoning_reserve_tokens": 2048,
+     "recovery": false,
+     "request_max_tokens": 3072,
+     "version": "provider-generation-v1"
+    },
+    "model_key": "gpt6",
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1,
+    "role": "office_agent",
+    "text": "{\"speech\":\"보고서는 연결 기준 손익·현금흐름·재무상태를 함께 다루고, 매출·영업이익의 사업부별 흐름과 현금흐름·투자·차입·배당의 재무 여력을 연결해 설명하겠습니다. 자료가 확보되면 수치와 비율의 산식 및 원천 항목을 대조하고, 전년 비교에서 회계정책·사업구조 변화와 일회성 요인을 구분하겠습니다. 현재는 근거 자료가 등록되지 않았으므로 수치나 결론을 제시하지 않으며, 확인되지 않는 원인은 미확정으로 표시하겠습니다.\",\"questions\":[{\"to\":\"A\",\"text\":\"보고서의 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어디에 두면 좋을까요?\"}],\"evidence_ids\":[]}",
+    "usage": {
+     "input_token_details": {
+      "audio": 0,
+      "cache_creation": 1674,
+      "cache_read": 0
+     },
+     "input_tokens": 1677,
+     "output_token_details": {
+      "audio": 0,
+      "reasoning": 0
+     },
+     "output_tokens": 197,
+     "total_tokens": 1874
+    },
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ],
+       "F.office_agent:gpt-6-luna": [
+        0.23683095607964977
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 68397,
+       "reserved": 0,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 78126,
+       "reserved": 0,
+       "used": 1874
+      }
+     },
+     "by_role": {
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 1677,
+       "output_tokens": 197
+      }
+     },
+     "calls": 5,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 10.26,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 7074,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 883,
+     "total_tokens": 7957
+    }
+   },
+   "seq": 2795
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.140813+00:00",
+   "kind": "agent_message",
+   "payload": {
+    "agent_id": "F",
+    "department": "writing",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "message": {
+     "evidence_ids": [],
+     "questions": [
+      {
+       "text": "보고서의 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어디에 두면 좋을까요?",
+       "to": "A"
+      }
+     ],
+     "speech": "보고서는 연결 기준 손익·현금흐름·재무상태를 함께 다루고, 매출·영업이익의 사업부별 흐름과 현금흐름·투자·차입·배당의 재무 여력을 연결해 설명하겠습니다. 자료가 확보되면 수치와 비율의 산식 및 원천 항목을 대조하고, 전년 비교에서 회계정책·사업구조 변화와 일회성 요인을 구분하겠습니다. 현재는 근거 자료가 등록되지 않았으므로 수치나 결론을 제시하지 않으며, 확인되지 않는 원인은 미확정으로 표시하겠습니다."
+    },
+    "origin": "llm",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2796
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.142158+00:00",
+   "kind": "agent_turn_completed",
+   "payload": {
+    "agent_id": "F",
+    "phase": "meeting_summary",
+    "revision": 1
+   },
+   "seq": 2797
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.143421+00:00",
+   "kind": "human_question",
+   "payload": {
+    "from": "B",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "revision": 1,
+    "text": "보고서의 독자와 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어느 쪽에 두어야 할까요?",
+    "to": "A"
+   },
+   "seq": 2798
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.144589+00:00",
+   "kind": "human_question",
+   "payload": {
+    "from": "F",
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "revision": 1,
+    "text": "보고서의 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어디에 두면 좋을까요?",
+    "to": "A"
+   },
+   "seq": 2799
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.145969+00:00",
+   "kind": "meeting_completed",
+   "payload": {
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "phase": "planning",
+    "revision": 1,
+    "speakers": [
+     "D",
+     "B",
+     "C",
+     "E",
+     "F"
+    ]
+   },
+   "seq": 2800
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.147123+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "04788f5247684581b0c6e05471d5ead4:r1:select_scope:B:1"
+   },
+   "seq": 2801
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.148163+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "B",
+    "delivered_material_bytes": 821,
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "original_material_bytes": 92,
+    "phase": "select_scope",
+    "projected_chars": 637,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2802
+  },
+  {
+   "created_at": "2026-12-13T06:46:56.281979+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-9019-7206-afa3-51b41b01977d": {
+        "agent": "B",
+        "estimation_key": "B.clarify:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 9157,
+        "input_estimate": 9669,
+        "output_limit": 3072,
+        "review": false,
+        "role": "B.clarify",
+        "tokens": 12741
+       }
+      },
+      "input_observations": {
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ],
+       "F.office_agent:gpt-6-luna": [
+        0.23683095607964977
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 55656,
+       "reserved": 12741,
+       "used": 1603
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 78126,
+       "reserved": 0,
+       "used": 1874
+      }
+     },
+     "by_role": {
+      "B.clarify": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      },
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 1677,
+       "output_tokens": 197
+      }
+     },
+     "calls": 6,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 10.41,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 7074,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 883,
+     "total_tokens": 7957
+    }
+   },
+   "seq": 2803
+  },
+  {
+   "created_at": "2026-12-13T06:46:57.522102+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.clarify:gpt-6-luna": [
+        0.2454952495358742
+       ],
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ],
+       "F.office_agent:gpt-6-luna": [
+        0.23683095607964977
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 66063,
+       "reserved": 0,
+       "used": 3937
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 78126,
+       "reserved": 0,
+       "used": 1874
+      }
+     },
+     "by_role": {
+      "B.clarify": {
+       "calls": 1,
+       "input_tokens": 2248,
+       "output_tokens": 86
+      },
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 1677,
+       "output_tokens": 197
+      }
+     },
+     "calls": 6,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 11.65,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 9322,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 969,
+     "total_tokens": 10291
+    }
+   },
+   "seq": 2804
+  },
+  {
+   "created_at": "2026-12-13T06:46:57.528423+00:00",
+   "kind": "agent_model_output",
+   "payload": {
+    "agent_id": "B",
+    "generation": {
+     "finish_reason": "stop",
+     "output_tokens": 86,
+     "reason": "ok",
+     "reasoning_tokens": 36,
+     "retryable": false,
+     "text_chars": 133
+    },
+    "generation_policy": {
+     "answer_target_tokens": 1024,
+     "max_call_tokens": 8192,
+     "model": "gpt-6-luna",
+     "phase": "select_scope",
+     "profile": "openai_reasoning",
+     "provider": "openai",
+     "reasoning_reserve_tokens": 2048,
+     "recovery": false,
+     "request_max_tokens": 3072,
+     "version": "provider-generation-v1"
+    },
+    "model_key": "gpt6",
+    "origin": "llm",
+    "phase": "select_scope",
+    "revision": 1,
+    "role": "clarify",
+    "text": "{\"company_mentions\":[\"SK텔레콤\"],\"explicit_years\":[2025],\"recent_n_years\":null,\"focus\":[],\"scopes\":[\"consolidated\"],\"only_subtopics\":[]}",
+    "usage": {
+     "input_token_details": {
+      "audio": 0,
+      "cache_creation": 2245,
+      "cache_read": 0
+     },
+     "input_tokens": 2248,
+     "output_token_details": {
+      "audio": 0,
+      "reasoning": 36
+     },
+     "output_tokens": 86,
+     "total_tokens": 2334
+    },
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {},
+      "input_observations": {
+       "B.clarify:gpt-6-luna": [
+        0.2454952495358742
+       ],
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ],
+       "F.office_agent:gpt-6-luna": [
+        0.23683095607964977
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 66063,
+       "reserved": 0,
+       "used": 3937
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 78126,
+       "reserved": 0,
+       "used": 1874
+      }
+     },
+     "by_role": {
+      "B.clarify": {
+       "calls": 1,
+       "input_tokens": 2248,
+       "output_tokens": 86
+      },
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 1677,
+       "output_tokens": 197
+      }
+     },
+     "calls": 6,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 11.65,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 9322,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 969,
+     "total_tokens": 10291
+    }
+   },
+   "seq": 2805
+  },
+  {
+   "created_at": "2026-12-13T06:46:57.531819+00:00",
+   "kind": "agent_task_completed",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "04788f5247684581b0c6e05471d5ead4:r1:select_scope:B:1"
+   },
+   "seq": 2806
+  },
+  {
+   "created_at": "2026-12-13T06:46:57.534846+00:00",
+   "kind": "agent_task_started",
+   "payload": {
+    "agent_id": "B",
+    "department": "planning",
+    "revision": 1,
+    "task_id": "04788f5247684581b0c6e05471d5ead4:r1:build_plan:B:2"
+   },
+   "seq": 2807
+  },
+  {
+   "created_at": "2026-12-13T06:46:57.537308+00:00",
+   "kind": "agent_context_prepared",
+   "payload": {
+    "agent_id": "B",
+    "delivered_material_bytes": 843,
+    "omitted_draft_count": 0,
+    "omitted_source_count": 0,
+    "original_material_bytes": 3234,
+    "phase": "build_plan",
+    "projected_chars": 659,
+    "revision": 1,
+    "source_text_truncated": false
+   },
+   "seq": 2808
+  },
+  {
+   "created_at": "2026-12-13T06:46:57.608071+00:00",
+   "kind": "token_budget_updated",
+   "payload": {
+    "revision": 1,
+    "usage_snapshot": {
+     "budget_state": {
+      "final_review_used": 0,
+      "final_verification_used": 0,
+      "inflight": {
+       "01a26e27-9547-7473-83bc-18e56c21aaa5": {
+        "agent": "B",
+        "estimation_key": "B.brief:gpt-6-luna",
+        "estimation_method": "utf8_fallback",
+        "final": false,
+        "input_bytes": 19601,
+        "input_estimate": 20113,
+        "output_limit": 6144,
+        "review": false,
+        "role": "B.brief",
+        "tokens": 26257
+       }
+      },
+      "input_observations": {
+       "B.clarify:gpt-6-luna": [
+        0.2454952495358742
+       ],
+       "B.office_agent:gpt-6-luna": [
+        0.2329044117647059
+       ],
+       "C.office_agent:gpt-6-luna": [
+        0.23605643044619423
+       ],
+       "D.office_agent:gpt-6-luna": [
+        0.23290774299835254
+       ],
+       "E.office_agent:gpt-6-luna": [
+        0.23672230652503792
+       ],
+       "F.office_agent:gpt-6-luna": [
+        0.23683095607964977
+       ]
+      },
+      "pool_history": [],
+      "topups_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      },
+      "unconfirmed_by_agent": {
+       "B": 0,
+       "C": 0,
+       "D": 0,
+       "E": 0,
+       "F": 0
+      }
+     },
+     "by_agent": {
+      "B": {
+       "base_limit": 70000,
+       "from_contingency": 0,
+       "limit": 70000,
+       "remaining": 39806,
+       "reserved": 26257,
+       "used": 3937
+      },
+      "C": {
+       "base_limit": 60000,
+       "from_contingency": 0,
+       "limit": 60000,
+       "remaining": 58457,
+       "reserved": 0,
+       "used": 1543
+      },
+      "D": {
+       "base_limit": 90000,
+       "from_contingency": 0,
+       "limit": 90000,
+       "remaining": 88743,
+       "reserved": 0,
+       "used": 1257
+      },
+      "E": {
+       "base_limit": 470000,
+       "from_contingency": 0,
+       "limit": 470000,
+       "remaining": 468320,
+       "reserved": 0,
+       "used": 1680
+      },
+      "F": {
+       "base_limit": 80000,
+       "from_contingency": 0,
+       "limit": 80000,
+       "remaining": 78126,
+       "reserved": 0,
+       "used": 1874
+      }
+     },
+     "by_role": {
+      "B.brief": {
+       "calls": 1,
+       "input_tokens": 0,
+       "output_tokens": 0
+      },
+      "B.clarify": {
+       "calls": 1,
+       "input_tokens": 2248,
+       "output_tokens": 86
+      },
+      "B.office_agent": {
+       "calls": 1,
+       "input_tokens": 1267,
+       "output_tokens": 336
+      },
+      "C.office_agent": {
+       "calls": 1,
+       "input_tokens": 1439,
+       "output_tokens": 104
+      },
+      "D.office_agent": {
+       "calls": 1,
+       "input_tokens": 1131,
+       "output_tokens": 126
+      },
+      "E.office_agent": {
+       "calls": 1,
+       "input_tokens": 1560,
+       "output_tokens": 120
+      },
+      "F.office_agent": {
+       "calls": 1,
+       "input_tokens": 1677,
+       "output_tokens": 197
+      }
+     },
+     "calls": 7,
+     "contingency_allocated_tokens": 0,
+     "contingency_initial_tokens": 30000,
+     "contingency_tokens": 30000,
+     "elapsed_sec": 11.73,
+     "final_review_reserved_remaining": 80000,
+     "final_verification_reserved_remaining": 160000,
+     "input_tokens": 9322,
+     "limits": {
+      "max_llm_calls": 200,
+      "max_seconds": 1800.0,
+      "max_total_tokens": 800000
+     },
+     "output_tokens": 969,
+     "total_tokens": 10291
+    }
+   },
+   "seq": 2809
+  },
+  {
+   "created_at": "2026-12-13T06:56:12.278089+00:00",
+   "kind": "execution_recovered",
+   "payload": {
+    "stage": "planning",
+    "task": {
+     "actor": "B",
+     "department": "planning",
+     "task_id": "04788f5247684581b0c6e05471d5ead4:r1:build_plan:B:2",
+     "work": "build_plan"
+    }
+   },
+   "seq": 2810
+  }
+ ],
+ "format_version": 1,
+ "run_id": "04788f5247684581b0c6e05471d5ead4",
+ "state": {
+  "agent_reviews": [],
+  "agent_states": {
+   "B": {
+    "completed_tasks": 1,
+    "memory": [
+     {
+      "kind": "own_model_output",
+      "role": "office_agent",
+      "text": "{\"speech\":\"분석 질문은 연결 기준 매출·영업이익의 변화가 사업 부문별 흐름과 어떻게 맞물리는지, 영업현금흐름·투자지출·차입 및 배당이 재무 여력에 어떤 영향을 주는지로 구성하겠습니다. 전년 비교에서는 회계정책·사업구조 변화와 일회성 요인을 구분해 지표 해석에 반영하고, 확인되지 않는 원인은 미확정으로 표시하겠습니다.\",\"questions\":[{\"to\":\"A\",\"text\":\"보고서의 독자와 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어느 쪽에 두어야 할까요?\"}],\"evidence_ids\":[]}"
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "분석 질문은 연결 기준 매출·영업이익의 변화가 사업 부문별 흐름과 어떻게 맞물리는지, 영업현금흐름·투자지출·차입 및 배당이 재무 여력에 어떤 영향을 주는지로 구성하겠습니다. 전년 비교에서는 회계정책·사업구조 변화와 일회성 요인을 구분해 지표 해석에 반영하고, 확인되지 않는 원인은 미확정으로 표시하겠습니다."
+     },
+     {
+      "kind": "own_model_output",
+      "role": "clarify",
+      "text": "{\"company_mentions\":[\"SK텔레콤\"],\"explicit_years\":[2025],\"recent_n_years\":null,\"focus\":[],\"scopes\":[\"consolidated\"],\"only_subtopics\":[]}"
+     }
+    ],
+    "speaking": false,
+    "status": "working",
+    "task_id": "04788f5247684581b0c6e05471d5ead4:r1:build_plan:B:2"
+   },
+   "C": {
+    "completed_tasks": 0,
+    "memory": [
+     {
+      "kind": "own_model_output",
+      "role": "office_agent",
+      "text": "{\"speech\":\"승인된 연결 기준 재무 항목이 확인된 뒤 SQL 조회 결과와 원천 항목을 대조하고, 재무비율별 산식·분자·분모·단위를 함께 기록하겠습니다. 현재는 등록된 근거가 없으므로 수치나 계산 결과를 제시하지 않으며, 자료 수집 후 비교 기준과 결측·재분류 여부를 확인해 보고하겠습니다.\",\"questions\":[],\"evidence_ids\":[]}"
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "승인된 연결 기준 재무 항목이 확인된 뒤 SQL 조회 결과와 원천 항목을 대조하고, 재무비율별 산식·분자·분모·단위를 함께 기록하겠습니다. 현재는 등록된 근거가 없으므로 수치나 계산 결과를 제시하지 않으며, 자료 수집 후 비교 기준과 결측·재분류 여부를 확인해 보고하겠습니다."
+     }
+    ],
+    "speaking": false,
+    "status": "standby"
+   },
+   "D": {
+    "completed_tasks": 0,
+    "memory": [
+     {
+      "kind": "own_model_output",
+      "role": "office_agent",
+      "text": "{\"speech\":\"설명 문서 수집 단계에서 사업보고서의 연결 재무제표 주석, 감사보고서의 감사의견·핵심감사사항, 경영진 분석을 각각 확보하고 문서별로 원문과 해석을 대응시키겠습니다. 특히 전년 대비 주요 변동의 설명이 주석 및 경영진 분석의 어느 항목에 근거하는지 추적하고, 자료가 확인되지 않거나 해석이 모호한 부분은 별도 미해결 사항으로 남기겠습니다.\",\"questions\":[],\"evidence_ids\":[]}"
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting",
+      "text": "설명 문서 수집 단계에서 사업보고서의 연결 재무제표 주석, 감사보고서의 감사의견·핵심감사사항, 경영진 분석을 각각 확보하고 문서별로 원문과 해석을 대응시키겠습니다. 특히 전년 대비 주요 변동의 설명이 주석 및 경영진 분석의 어느 항목에 근거하는지 추적하고, 자료가 확인되지 않거나 해석이 모호한 부분은 별도 미해결 사항으로 남기겠습니다."
+     }
+    ],
+    "speaking": false,
+    "status": "standby"
+   },
+   "E": {
+    "completed_tasks": 0,
+    "memory": [
+     {
+      "kind": "own_model_output",
+      "role": "office_agent",
+      "text": "{\"speech\":\"검증 단계에서는 수집된 원문과 등록 근거를 확인한 뒤 Python으로 재무 수치·비율의 산식과 대조를 점검하고, LLM 의미 검토로 원문 해석 및 비교 설명의 타당성을 별도로 살피겠습니다. 현재 등록 근거가 없으므로 오류나 분석 결과를 단정하지 않으며, 자료 확보 후 수치 검증과 의미 검토의 차이 및 미해결 사항을 구분해 보고하겠습니다.\",\"questions\":[],\"evidence_ids\":[]}"
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "검증 단계에서는 수집된 원문과 등록 근거를 확인한 뒤 Python으로 재무 수치·비율의 산식과 대조를 점검하고, LLM 의미 검토로 원문 해석 및 비교 설명의 타당성을 별도로 살피겠습니다. 현재 등록 근거가 없으므로 오류나 분석 결과를 단정하지 않으며, 자료 확보 후 수치 검증과 의미 검토의 차이 및 미해결 사항을 구분해 보고하겠습니다."
+     }
+    ],
+    "speaking": false,
+    "status": "standby"
+   },
+   "F": {
+    "completed_tasks": 0,
+    "memory": [
+     {
+      "kind": "own_model_output",
+      "role": "office_agent",
+      "text": "{\"speech\":\"보고서는 연결 기준 손익·현금흐름·재무상태를 함께 다루고, 매출·영업이익의 사업부별 흐름과 현금흐름·투자·차입·배당의 재무 여력을 연결해 설명하겠습니다. 자료가 확보되면 수치와 비율의 산식 및 원천 항목을 대조하고, 전년 비교에서 회계정책·사업구조 변화와 일회성 요인을 구분하겠습니다. 현재는 근거 자료가 등록되지 않았으므로 수치나 결론을 제시하지 않으며, 확인되지 않는 원인은 미확정으로 표시하겠습니다.\",\"questions\":[{\"to\":\"A\",\"text\":\"보고서의 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어디에 두면 좋을까요?\"}],\"evidence_ids\":[]}"
+     },
+     {
+      "kind": "own_statement",
+      "phase": "meeting_summary",
+      "text": "보고서는 연결 기준 손익·현금흐름·재무상태를 함께 다루고, 매출·영업이익의 사업부별 흐름과 현금흐름·투자·차입·배당의 재무 여력을 연결해 설명하겠습니다. 자료가 확보되면 수치와 비율의 산식 및 원천 항목을 대조하고, 전년 비교에서 회계정책·사업구조 변화와 일회성 요인을 구분하겠습니다. 현재는 근거 자료가 등록되지 않았으므로 수치나 결론을 제시하지 않으며, 확인되지 않는 원인은 미확정으로 표시하겠습니다."
+     }
+    ],
+    "speaking": false,
+    "status": "standby"
+   }
+  },
+  "budget_offset": {},
+  "completed_tasks": [],
+  "correction_requests": [],
+  "created_at": "2026-12-13T06:46:45.868024+00:00",
+  "current_stage": "planning",
+  "current_task": {
+   "actor": "B",
+   "department": "planning",
+   "task_id": "04788f5247684581b0c6e05471d5ead4:r1:build_plan:B:2",
+   "work": "build_plan"
+  },
+  "decisions": {},
+  "department_reports": [],
+  "drafts": {},
+  "error": {
+   "category": "interrupted",
+   "code": "ServerRestart",
+   "message": "서버가 작업 중 종료되어 마지막 저장 지점에서 이어하기를 기다립니다."
+  },
+  "evidences": {},
+  "fact_ledger": {},
+  "feedback": [],
+  "feedback_records": [],
+  "findings": {},
+  "guard_history": [],
+  "guard_retries": {},
+  "human_messages": {},
+  "meetings": [
+   {
+    "completed_at": "2026-12-13T06:46:56.145938+00:00",
+    "finding_fingerprints": {},
+    "meeting_id": "04788f5247684581b0c6e05471d5ead4:r1:planning:1",
+    "origin": "live",
+    "phase": "planning",
+    "research_round": 0,
+    "revision": 1,
+    "transcript": [
+     {
+      "agent_id": "D",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "설명 문서 수집 단계에서 사업보고서의 연결 재무제표 주석, 감사보고서의 감사의견·핵심감사사항, 경영진 분석을 각각 확보하고 문서별로 원문과 해석을 대응시키겠습니다. 특히 전년 대비 주요 변동의 설명이 주석 및 경영진 분석의 어느 항목에 근거하는지 추적하고, 자료가 확인되지 않거나 해석이 모호한 부분은 별도 미해결 사항으로 남기겠습니다."
+     },
+     {
+      "agent_id": "B",
+      "evidence_ids": [],
+      "questions": [
+       {
+        "text": "보고서의 독자와 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어느 쪽에 두어야 할까요?",
+        "to": "A"
+       }
+      ],
+      "speech": "분석 질문은 연결 기준 매출·영업이익의 변화가 사업 부문별 흐름과 어떻게 맞물리는지, 영업현금흐름·투자지출·차입 및 배당이 재무 여력에 어떤 영향을 주는지로 구성하겠습니다. 전년 비교에서는 회계정책·사업구조 변화와 일회성 요인을 구분해 지표 해석에 반영하고, 확인되지 않는 원인은 미확정으로 표시하겠습니다."
+     },
+     {
+      "agent_id": "C",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "승인된 연결 기준 재무 항목이 확인된 뒤 SQL 조회 결과와 원천 항목을 대조하고, 재무비율별 산식·분자·분모·단위를 함께 기록하겠습니다. 현재는 등록된 근거가 없으므로 수치나 계산 결과를 제시하지 않으며, 자료 수집 후 비교 기준과 결측·재분류 여부를 확인해 보고하겠습니다."
+     },
+     {
+      "agent_id": "E",
+      "evidence_ids": [],
+      "questions": [],
+      "speech": "검증 단계에서는 수집된 원문과 등록 근거를 확인한 뒤 Python으로 재무 수치·비율의 산식과 대조를 점검하고, LLM 의미 검토로 원문 해석 및 비교 설명의 타당성을 별도로 살피겠습니다. 현재 등록 근거가 없으므로 오류나 분석 결과를 단정하지 않으며, 자료 확보 후 수치 검증과 의미 검토의 차이 및 미해결 사항을 구분해 보고하겠습니다."
+     },
+     {
+      "agent_id": "F",
+      "evidence_ids": [],
+      "questions": [
+       {
+        "text": "보고서의 우선 관점을 투자·수익성 분석과 신용·유동성 분석 중 어디에 두면 좋을까요?",
+        "to": "A"
+       }
+      ],
+      "speech": "보고서는 연결 기준 손익·현금흐름·재무상태를 함께 다루고, 매출·영업이익의 사업부별 흐름과 현금흐름·투자·차입·배당의 재무 여력을 연결해 설명하겠습니다. 자료가 확보되면 수치와 비율의 산식 및 원천 항목을 대조하고, 전년 비교에서 회계정책·사업구조 변화와 일회성 요인을 구분하겠습니다. 현재는 근거 자료가 등록되지 않았으므로 수치나 결론을 제시하지 않으며, 확인되지 않는 원인은 미확정으로 표시하겠습니다."
+     }
+    ]
+   }
+  ],
+  "note_facts": {},
+  "organization": {
+   "agent_execution": "ai_world_hierarchy",
+   "ai_agent_count": 5,
+   "approval_authority": "human_only",
+   "departments": {
+    "planning": {
+     "leader": "B",
+     "members": [],
+     "name": "계획수립"
+    },
+    "research": {
+     "leader": "C",
+     "members": [
+      "D"
+     ],
+     "name": "재무·문서 조사"
+    },
+    "verification": {
+     "leader": "E",
+     "members": [],
+     "name": "독립 검증"
+    },
+    "writing": {
+     "leader": "F",
+     "members": [],
+     "name": "보고서 작성"
+    }
+   },
+   "engine": "ai_world.aiworld24.organization_engine.OrganizationEngine",
+   "execution": "event_driven",
+   "human_manager": "A",
+   "name": "SAI Research Office",
+   "version": "five_ai_v5"
+  },
+  "plans": {},
+  "report": "",
+  "report_format_repairs": [],
+  "report_verification_notes": {},
+  "request": {
+   "agent_guard_enabled": true,
+   "agent_models": {
+    "B": "gpt6",
+    "C": "gpt6",
+    "D": "gpt6",
+    "E": "gpt6",
+    "F": "gpt6"
+   },
+   "final_round_questions_per_topic": null,
+   "loop_rounds": 3,
+   "max_department_actions": 80,
+   "max_execution_seconds": 1800,
+   "max_llm_calls": 200,
+   "max_research_rounds": 2,
+   "max_total_tokens": 800000,
+   "meeting_followups": 4,
+   "mode": "live",
+   "questions_per_topic": 2,
+   "request": "SK텔레콤의 2025년 연결 기준 재무 분석 보고서를 작성해줘.",
+   "required_research_topics": [],
+   "required_verification_items": [],
+   "targets": [
+    {
+     "company": "SK텔레콤",
+     "corp_code": "00159023",
+     "fiscal_year": 2025,
+     "rcept_no": "20260318000532",
+     "scope": "consolidated"
+    }
+   ]
+  },
+  "research_deferrals": [],
+  "research_round": 0,
+  "resume_status": "planning",
+  "retry_counts": {},
+  "revision": 1,
+  "run_id": "04788f5247684581b0c6e05471d5ead4",
+  "status": "interrupted",
+  "token_budget": {
+   "allocations": {
+    "B": {
+     "reason": "계획 수립·조정과 동료 검토",
+     "tokens": 70000
+    },
+    "C": {
+     "reason": "구조화 조회·계산 업무 0개",
+     "tokens": 60000
+    },
+    "D": {
+     "reason": "원문 설명 질문 0개",
+     "tokens": 90000
+    },
+    "E": {
+     "reason": "기존 170,000토큰에 사용자 지정 증액 300,000토큰을 추가한 독립 검증 예산",
+     "tokens": 470000
+    },
+    "F": {
+     "reason": "보고서 주제 0개 작성·편집",
+     "tokens": 80000
+    }
+   },
+   "contingency_tokens": 30000,
+   "final_review_tokens": 80000,
+   "final_verification_tokens": 160000,
+   "proposed_by": "bootstrap",
+   "rationale": "계획 생성 전 임시 배분",
+   "total_tokens": 800000
+  },
+  "token_budget_history": [],
+  "updated_at": "2026-12-13T06:56:12.278089+00:00",
+  "usage": {
+   "budget_state": {
+    "final_review_used": 0,
+    "final_verification_used": 0,
+    "inflight": {
+     "01a26e27-9547-7473-83bc-18e56c21aaa5": {
+      "agent": "B",
+      "estimation_key": "B.brief:gpt-6-luna",
+      "estimation_method": "utf8_fallback",
+      "final": false,
+      "input_bytes": 19601,
+      "input_estimate": 20113,
+      "output_limit": 6144,
+      "review": false,
+      "role": "B.brief",
+      "tokens": 26257
+     }
+    },
+    "input_observations": {
+     "B.clarify:gpt-6-luna": [
+      0.2454952495358742
+     ],
+     "B.office_agent:gpt-6-luna": [
+      0.2329044117647059
+     ],
+     "C.office_agent:gpt-6-luna": [
+      0.23605643044619423
+     ],
+     "D.office_agent:gpt-6-luna": [
+      0.23290774299835254
+     ],
+     "E.office_agent:gpt-6-luna": [
+      0.23672230652503792
+     ],
+     "F.office_agent:gpt-6-luna": [
+      0.23683095607964977
+     ]
+    },
+    "pool_history": [],
+    "topups_by_agent": {
+     "B": 0,
+     "C": 0,
+     "D": 0,
+     "E": 0,
+     "F": 0
+    },
+    "unconfirmed_by_agent": {
+     "B": 0,
+     "C": 0,
+     "D": 0,
+     "E": 0,
+     "F": 0
+    }
+   },
+   "by_agent": {
+    "B": {
+     "base_limit": 70000,
+     "from_contingency": 0,
+     "limit": 70000,
+     "remaining": 39806,
+     "reserved": 26257,
+     "used": 3937
+    },
+    "C": {
+     "base_limit": 60000,
+     "from_contingency": 0,
+     "limit": 60000,
+     "remaining": 58457,
+     "reserved": 0,
+     "used": 1543
+    },
+    "D": {
+     "base_limit": 90000,
+     "from_contingency": 0,
+     "limit": 90000,
+     "remaining": 88743,
+     "reserved": 0,
+     "used": 1257
+    },
+    "E": {
+     "base_limit": 470000,
+     "from_contingency": 0,
+     "limit": 470000,
+     "remaining": 468320,
+     "reserved": 0,
+     "used": 1680
+    },
+    "F": {
+     "base_limit": 80000,
+     "from_contingency": 0,
+     "limit": 80000,
+     "remaining": 78126,
+     "reserved": 0,
+     "used": 1874
+    }
+   },
+   "by_role": {
+    "B.brief": {
+     "calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0
+    },
+    "B.clarify": {
+     "calls": 1,
+     "input_tokens": 2248,
+     "output_tokens": 86
+    },
+    "B.office_agent": {
+     "calls": 1,
+     "input_tokens": 1267,
+     "output_tokens": 336
+    },
+    "C.office_agent": {
+     "calls": 1,
+     "input_tokens": 1439,
+     "output_tokens": 104
+    },
+    "D.office_agent": {
+     "calls": 1,
+     "input_tokens": 1131,
+     "output_tokens": 126
+    },
+    "E.office_agent": {
+     "calls": 1,
+     "input_tokens": 1560,
+     "output_tokens": 120
+    },
+    "F.office_agent": {
+     "calls": 1,
+     "input_tokens": 1677,
+     "output_tokens": 197
+    }
+   },
+   "calls": 7,
+   "contingency_allocated_tokens": 0,
+   "contingency_initial_tokens": 30000,
+   "contingency_tokens": 30000,
+   "department_actions": 1,
+   "execution_seconds": 11.733,
+   "final_review_reserved_remaining": 80000,
+   "final_verification_reserved_remaining": 160000,
+   "input_tokens": 9322,
+   "output_tokens": 969,
+   "total_tokens": 10291
+  },
+  "verification": null,
+  "verification_cache": {},
+  "verification_history": []
+ }
+}
