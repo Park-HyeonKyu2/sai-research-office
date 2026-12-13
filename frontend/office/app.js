@@ -105,7 +105,9 @@ document.querySelectorAll('[data-icon]').forEach(slot => setIcon(slot, slot.data
 // 설정(00-C)은 서버 API가 없어 이 브라우저에만 저장한다. runMode는 새 분석 조건 화면의 실행 방식 기본값이다.
 // 실제 실행은 서버가 --allow-live로 켜졌을 때만 고를 수 있고, 실행마다 조건 화면에서 사람이 확인한다.
 const SETTINGS_STORAGE_KEY = 'jjaiya.settings';
-const defaultSettings = Object.freeze({scope: 'consolidated', runMode: 'mock', notifyApproval: true, notifyEmail: false});
+// 반장별 모델의 처음 기본값: 계획 DeepSeek, 재무 조사 Claude, 문서 조사 Claude, 독립 검증 DeepSeek, 보고서 작성 Claude.
+const defaultSettings = Object.freeze({scope: 'consolidated', runMode: 'mock', notifyApproval: true, notifyEmail: false,
+  agentModels: Object.freeze({B: 'deepseek', C: 'claude', D: 'claude', E: 'deepseek', F: 'claude'})});
 
 function readSettings() {
   try {
@@ -114,10 +116,11 @@ function readSettings() {
     return {
       scope: saved.scope === 'separate' ? 'separate' : 'consolidated',
       runMode: saved.runMode === 'live' ? 'live' : 'mock',
+      agentModels: {...defaultSettings.agentModels, ...Object.fromEntries(Object.entries(saved.agentModels || {}).filter(([id, key]) => 'BCDEF'.includes(id) && id.length === 1 && typeof key === 'string'))},
       notifyApproval: typeof saved.notifyApproval === 'boolean' ? saved.notifyApproval : defaultSettings.notifyApproval,
       notifyEmail: typeof saved.notifyEmail === 'boolean' ? saved.notifyEmail : defaultSettings.notifyEmail
     };
-  } catch { return {...defaultSettings}; }
+  } catch { return {...defaultSettings, agentModels: {...defaultSettings.agentModels}}; }
 }
 
 function writeSettings(settings) {
@@ -213,7 +216,6 @@ function openConditions() {
   }
   renderRunMode();
   void refreshServerMode();
-  void loadModelOptions();
   $('conditions-time').textContent = formatClockTime();
   $('conditions-title').textContent = $('company').value.trim()
     ? '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.'
@@ -369,11 +371,10 @@ async function createAnalysis(event) {
   }
   const mode = effectiveRunMode();
   if (mode === 'live') {
+    await loadModelOptions();
     const missing = agentModelsMissingKey();
     if (missing.length) {
-      syncAgentModels();
       conditionFeedback.textContent = missingKeyMessage(missing);
-      agentModelSelects[missing[0].id]?.focus?.();
       return;
     }
   }
@@ -444,19 +445,18 @@ function renderRunMode() {
   $('run-mode-live').disabled = !serverAllowsLive;
   const help = $('run-mode-help');
   help.classList.toggle('is-warning', live);
-  help.textContent = live ? '모델과 데이터 API를 불러서 비용이 발생해요. 원문 수집은 계획을 승인한 뒤에 시작해요.'
+  help.textContent = live ? '모델과 데이터 API를 불러서 비용이 발생해요. 원문 수집은 계획을 승인한 뒤에 시작해요. 반장별 모델은 설정에서 바꿔요.'
     : serverAllowsLive ? '실제 자료 조사나 모델 호출 없이 예시 데이터로 진행해요.'
     : '이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요.';
   if (!creatingRun) $('start-analysis').textContent = live ? '조건 확정하고 실제 실행 시작' : '조건 확정하고 분석 시작';
-  syncAgentModels();
 }
 
-// ===== AI별 모델 (B~F) =====
+// ===== AI별 모델 (설정) =====
+// 실제 실행에서 각 반장이 쓰는 모델. 설정 창에서 고르고 이 브라우저에 저장한다(settings.agentModels).
 // 선택지는 서버의 configs/models.yaml에서 온다(GET /api/office/models). API 키는 값 없이 준비 여부만 받는다.
-// 모델은 실제 실행에서만 부르므로 실제 실행일 때만 바꿀 수 있고, 실행 요청의 agent_models로 보낸다.
 const MODEL_AGENTS = ['B', 'C', 'D', 'E', 'F'];
-const DEFAULT_AGENT_MODEL = 'gpt6';
-const AGENT_MODELS_STORAGE_KEY = 'jjaiya.agentModels';
+const MODEL_AGENT_NAMES = {B: '계획 반장', C: '재무 조사 반장', D: '문서 조사 반장', E: '독립 검증 반장', F: '보고서 작성 반장'};
+const FALLBACK_AGENT_MODEL = 'gpt6';
 // 서버에 목록 조회가 없거나 실패하면 이전 화면과 같은 네 공급자를 보여 준다(키 준비 여부는 모름).
 const fallbackModelOptions = [
   {key: 'gpt6', label: 'GPT', model: 'gpt-6-luna', key_ready: null},
@@ -467,20 +467,7 @@ const fallbackModelOptions = [
 let modelOptions = fallbackModelOptions;
 let modelOptionsLoaded = false;
 let agentModelRowsBuilt = false;
-let selectedAgentModels = readAgentModels();
 const agentModelSelects = {};
-
-function readAgentModels() {
-  try {
-    const raw = window.localStorage ? window.localStorage.getItem(AGENT_MODELS_STORAGE_KEY) : null;
-    const saved = raw ? JSON.parse(raw) : {};
-    return Object.fromEntries(MODEL_AGENTS.filter(id => typeof saved?.[id] === 'string').map(id => [id, saved[id]]));
-  } catch { return {}; }
-}
-
-function writeAgentModels(models) {
-  try { if (window.localStorage) window.localStorage.setItem(AGENT_MODELS_STORAGE_KEY, JSON.stringify(models)); } catch {}
-}
 
 async function loadModelOptions() {
   if (!modelOptionsLoaded) {
@@ -503,10 +490,10 @@ function modelOption(key) {
   return modelOptions.find(option => option.key === key) || null;
 }
 
-function agentModelFor(id) {
-  const key = selectedAgentModels[id];
-  if (modelOption(key)) return key;
-  return modelOption(DEFAULT_AGENT_MODEL) ? DEFAULT_AGENT_MODEL : modelOptions[0]?.key || DEFAULT_AGENT_MODEL;
+// 고른 모델이 서버 목록에 없으면 처음 기본값, 그것도 없으면 GPT(또는 첫 선택지)로 쓴다.
+function agentModelFor(id, models = appSettings.agentModels) {
+  for (const key of [models?.[id], defaultSettings.agentModels[id], FALLBACK_AGENT_MODEL]) if (modelOption(key)) return key;
+  return modelOptions[0]?.key || FALLBACK_AGENT_MODEL;
 }
 
 function modelOptionLabel(option) {
@@ -519,7 +506,7 @@ function buildAgentModelRows() {
     const row = createText('div', 'agent-model-row', '');
     const select = createText('select', 'field-control agent-model-select', '');
     select.id = 'agent-model-' + id;
-    const label = createText('label', 'agent-model-name', agentNames[id]);
+    const label = createText('label', 'agent-model-name', MODEL_AGENT_NAMES[id]);
     label.htmlFor = select.id;
     for (const option of modelOptions) {
       const node = createText('option', '', modelOptionLabel(option));
@@ -528,8 +515,7 @@ function buildAgentModelRows() {
     }
     agentModelSelects[id] = select;
     select.addEventListener('change', () => {
-      selectedAgentModels = {...selectedAgentModels, [id]: select.value};
-      writeAgentModels(selectedAgentModels);
+      settingsDraft.agentModels = {...settingsDraft.agentModels, [id]: select.value};
       syncAgentModels();
     });
     row.append(label, select);
@@ -541,35 +527,38 @@ function buildAgentModelRows() {
 }
 
 // 고른 모델 중 서버에 API 키가 없는 것. 실제 실행이면 이대로 시작하지 않는다.
-function agentModelsMissingKey() {
-  return MODEL_AGENTS.map(id => ({id, option: modelOption(agentModelFor(id))})).filter(item => item.option?.key_ready === false);
-}
-
-function syncAgentModels() {
-  if (!agentModelRowsBuilt) return;
-  const live = effectiveRunMode() === 'live';
-  const missing = live ? agentModelsMissingKey() : [];
-  for (const id of MODEL_AGENTS) {
-    const select = agentModelSelects[id];
-    select.value = agentModelFor(id);
-    select.disabled = !live || creatingRun;
-    select.classList.toggle('is-missing-key', missing.some(item => item.id === id));
-  }
-  const help = $('agent-model-help');
-  help.classList.toggle('is-warning', missing.length > 0);
-  help.textContent = !live ? '모의 실행에서는 모델을 부르지 않아요. 실제 실행을 고르면 AI마다 모델을 바꿀 수 있어요.'
-    : missing.length ? missingKeyMessage(missing)
-    : '고른 모델로 각 AI가 회의·조사·검증·작성을 해요. 서버의 configs/models.yaml에 있는 모델이에요.';
+function agentModelsMissingKey(models = appSettings.agentModels) {
+  return MODEL_AGENTS.map(id => ({id, option: modelOption(agentModelFor(id, models))})).filter(item => item.option?.key_ready === false);
 }
 
 function missingKeyMessage(missing) {
   const first = missing[0];
-  const who = missing.map(item => item.id).join('·');
-  return who + '의 ' + first.option.label + ' 모델은 서버에 API 키가 없어요. .env에 ' + (first.option.key_env || 'API 키') + '를 넣고 서버를 다시 켜 주세요.';
+  const who = missing.map(item => MODEL_AGENT_NAMES[item.id]).join(', ');
+  return who + '의 ' + first.option.label + ' 모델은 서버에 API 키가 없어요. .env에 ' + (first.option.key_env || 'API 키') + '를 넣고 서버를 다시 켜거나, 설정에서 모델을 바꿔 주세요.';
+}
+
+// 설정 창의 선택 상태를 그린다(저장 전 값은 settingsDraft에 있다).
+function syncAgentModels() {
+  if (!agentModelRowsBuilt) return;
+  const models = settingsDraft.agentModels;
+  const missing = agentModelsMissingKey(models);
+  for (const id of MODEL_AGENTS) {
+    const select = agentModelSelects[id];
+    select.value = agentModelFor(id, models);
+    select.classList.toggle('is-missing-key', missing.some(item => item.id === id));
+  }
+  const help = $('agent-model-help');
+  help.classList.toggle('is-warning', missing.length > 0);
+  help.textContent = missing.length ? missingKeyMessage(missing).replace(' 서버를 다시 켜거나, 설정에서 모델을 바꿔 주세요.', ' 서버를 다시 켜 주세요. 이대로는 실제 실행을 시작할 수 없어요.')
+    : '실제 실행에서 각 반장이 쓰는 모델이에요. 모의 실행에서는 모델을 부르지 않아요';
 }
 
 function chosenAgentModels() {
-  return Object.fromEntries(MODEL_AGENTS.map(id => [id, agentModelFor(id)]));
+  return chosenAgentModelsFrom(appSettings.agentModels);
+}
+
+function chosenAgentModelsFrom(models) {
+  return Object.fromEntries(MODEL_AGENTS.map(id => [id, agentModelFor(id, models)]));
 }
 
 for (const mode of ['mock', 'live']) {
@@ -3483,7 +3472,6 @@ $('recovery-restart').addEventListener('click', () => {
   applyConditionPreset({company: target.company, corp_code: target.corp_code, fiscal_year: target.fiscal_year, scope: target.scope, rcept_no: target.rcept_no});
   conditionsRequest = requestInput.value.trim();
   selectedRunMode = run.request?.mode === 'live' ? 'live' : 'mock';
-  if (run.request?.agent_models && typeof run.request.agent_models === 'object') selectedAgentModels = {...selectedAgentModels, ...run.request.agent_models};
   openConditions();
 });
 $('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));
@@ -4016,7 +4004,7 @@ function updateSampleBadge(run = currentRun) {
 }
 
 // ===== 설정 창 (00-C) =====
-let settingsDraft = {...appSettings};
+let settingsDraft = {...appSettings, agentModels: {...appSettings.agentModels}};
 let settingsReturnFocus = null;
 
 function renderSettingsDraft() {
@@ -4030,14 +4018,16 @@ function renderSettingsDraft() {
     : '이 서버는 모의 실행 전용이에요. 실제 실행은 서버를 --allow-live로 켜면 고를 수 있어요';
   $('settings-notify-approval').checked = settingsDraft.notifyApproval;
   $('settings-notify-email').checked = settingsDraft.notifyEmail;
+  syncAgentModels();
 }
 
 function openSettings() {
-  settingsDraft = {...appSettings};
+  settingsDraft = {...appSettings, agentModels: {...appSettings.agentModels}};
   renderSettingsDraft();
   settingsReturnFocus = $('settings');
   $('settings-modal').hidden = false;
   void refreshServerMode();
+  void loadModelOptions();
   $('settings-close').focus();
 }
 
@@ -4052,7 +4042,8 @@ function saveSettings() {
   settingsDraft.notifyEmail = Boolean($('settings-notify-email').checked);
   // 실제 실행을 고를 수 없는 서버에서 저장하면 화면에 보이는 대로 모의 실행을 저장한다.
   settingsDraft.runMode = settingsDraft.runMode === 'live' && serverAllowsLive ? 'live' : 'mock';
-  appSettings = {...settingsDraft};
+  settingsDraft.agentModels = chosenAgentModelsFrom(settingsDraft.agentModels);
+  appSettings = {...settingsDraft, agentModels: {...settingsDraft.agentModels}};
   writeSettings(appSettings);
   // 아직 아무 조건도 고르지 않은 새 요청 화면이면 기본 기준을 바로 반영한다.
   if (!$('screen-new-chat').hidden && !requestInput.value.trim()) {
