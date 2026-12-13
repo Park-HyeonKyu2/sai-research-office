@@ -174,7 +174,6 @@ function loadOfficeApp(options = {}) {
   };
   const urlWrites = [];
   const windowObject = {scrollTo() {}, location: {search: options.search || '', pathname: '/'}, history: {replaceState(_state, _title, url) { urlWrites.push(url); }}};
-  if (options.sessionStorage) windowObject.sessionStorage = options.sessionStorage;
   if (options.localStorage) windowObject.localStorage = options.localStorage;
   if (options.innerWidth) windowObject.innerWidth = options.innerWidth;
   const context = {document, fetch, URLSearchParams, window: windowObject, console,
@@ -306,7 +305,7 @@ test('chat request is preserved, invalid conditions do not POST, and valid mock 
   assert.equal(element('request-input').value, '');
 });
 
-test('root opens the most recently updated stored run and keeps new chat available', async () => {
+test('root starts a new chat and only lists stored runs in the sidebar', async () => {
   const run = {
     run_id: 'latest-saved-run', status: 'completed',
     request: {mode: 'mock', request: '실제 저장 요청', targets: [{company: '저장 기업'}]},
@@ -317,10 +316,14 @@ test('root opens the most recently updated stored run and keeps new chat availab
     runs: [{run_id: run.run_id, status: run.status, updated_at: '2026-12-12T07:00:00Z'}],
   });
   await new Promise(resolve => setImmediate(resolve));
+  // index.html에서 실행 화면(screen-progress)은 처음부터 hidden이고, 저장된 실행을 스스로 열지 않는다.
+  assert.equal(element('screen-new-chat').hidden, false);
+  assert.equal(calls.some(call => call.url === '/api/office/runs/' + run.run_id), false, 'no stored run opens by itself');
+  assert.equal(element('run-company').textContent, '');
+  assert.equal(element('history-list').children.length, 1);
+  await element('history-list').children[0].listeners.click();
   assert.equal(element('run-company').textContent, '저장 기업');
   assert.equal(element('screen-progress').hidden, false);
-  assert.equal(element('activity-main').hidden, false);
-  assert.ok(calls.some(call => call.url === '/api/office/runs/' + run.run_id));
   element('new-chat').listeners.click();
   assert.equal(element('screen-new-chat').hidden, false);
   assert.equal(element('screen-progress').hidden, true);
@@ -2204,34 +2207,18 @@ test('conditions screen fills targets from the request, ignores late answers, an
   assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0, 'filling conditions never creates a run');
 });
 
-function memoryStorage(initial = {}) {
-  const values = new Map(Object.entries(initial));
-  return {getItem: key => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key), values};
-}
-
 test('opening a run never adds run_id to the address and a deep link is cleaned after it opens', async () => {
   const run = {run_id: 'latest-saved-run', status: 'completed', request: {mode: 'mock', request: '주소 확인', targets: [{company: '저장 기업'}]}, organization: {departments: {}}, agent_states: {}};
-  const storage = memoryStorage();
-  const root = loadOfficeApp({run, runs: [{run_id: run.run_id, status: run.status, updated_at: '2026-12-12T07:00:00Z'}], sessionStorage: storage});
+  const root = loadOfficeApp({run, runs: [{run_id: run.run_id, status: run.status, updated_at: '2026-12-12T07:00:00Z'}]});
   await new Promise(resolve => setImmediate(resolve));
+  await root.element('history-list').children[0].listeners.click();
   assert.equal(root.element('run-company').textContent, '저장 기업');
   assert.equal(root.urlWrites.some(url => String(url).includes('run_id')), false, 'the address stays http://127.0.0.1:8030/');
-  assert.equal(storage.values.get('jjaiya.office.activeRunId'), 'latest-saved-run');
 
   const linked = loadOfficeApp({run, search: '?run_id=latest-saved-run'});
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(linked.element('run-company').textContent, '저장 기업');
   assert.deepEqual(linked.urlWrites.filter(url => String(url).includes('run_id')), []);
   assert.ok(linked.urlWrites.includes('/'), 'a ?run_id= link is removed from the address after the run opens');
-});
-
-test('reload reopens the run this tab was viewing instead of the latest one', async () => {
-  const viewed = {run_id: 'viewed-run', status: 'completed', request: {mode: 'mock', request: '보던 실행', targets: [{company: '보던 기업'}]}, organization: {departments: {}}, agent_states: {}};
-  const runs = [{run_id: 'newer-run', status: 'completed', updated_at: '2026-12-13T07:00:00Z'}, {run_id: 'viewed-run', status: 'completed', updated_at: '2026-12-12T07:00:00Z'}];
-  const {element, calls} = loadOfficeApp({run: viewed, runs, sessionStorage: memoryStorage({'jjaiya.office.activeRunId': 'viewed-run'})});
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(calls.some(call => call.url === '/api/office/runs/viewed-run'));
-  assert.equal(calls.some(call => call.url === '/api/office/runs/newer-run'), false);
-  assert.equal(element('run-company').textContent, '보던 기업');
 });
 

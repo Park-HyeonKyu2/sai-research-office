@@ -362,7 +362,6 @@ function startNewChat() {
   activityFilter = 'all';
   if (pollTimer) clearTimeout(pollTimer);
   try { window.history?.replaceState({}, '', window.location.pathname || '/'); } catch {}
-  rememberActiveRun('');
   requestInput.value = '';
   $('prompt-summary').value = '';
   $('condition-form').reset();
@@ -468,18 +467,8 @@ function historyNotice(title, detail, isError = false) {
 }
 
 // 주소에 ?run_id=를 붙이지 않는다. 링크로 ?run_id=를 받아 열었으면 연 뒤에 주소에서 지운다.
-const ACTIVE_RUN_STORAGE_KEY = 'jjaiya.office.activeRunId';
-
-function rememberActiveRun(runId) {
-  try {
-    if (runId) window.sessionStorage?.setItem(ACTIVE_RUN_STORAGE_KEY, runId);
-    else window.sessionStorage?.removeItem(ACTIVE_RUN_STORAGE_KEY);
-  } catch {}
+function clearRunFromAddress() {
   try { if (window.location.search) window.history?.replaceState({}, '', window.location.pathname || '/'); } catch {}
-}
-
-function rememberedRunId() {
-  try { return window.sessionStorage?.getItem(ACTIVE_RUN_STORAGE_KEY) || ''; } catch { return ''; }
 }
 
 async function loadRecentRuns() {
@@ -490,16 +479,7 @@ async function loadRecentRuns() {
     const runs = await response.json();
     const savedRuns = Array.isArray(runs) ? runs : [];
     renderRuns(savedRuns);
-    const requestedRunId = new URLSearchParams(window.location.search || '').get('run_id');
-    if (!requestedRunId && !activeRunId) {
-      // 새로고침: 이 탭에서 보던 실행이 목록에 있으면 그 실행을, 없으면 가장 최근에 바뀐 실행을 연다.
-      const remembered = rememberedRunId();
-      if (remembered && savedRuns.some(run => run?.run_id === remembered)) { showRun(remembered); return; }
-      const latestRun = savedRuns
-        .filter(run => run && run.run_id)
-        .sort((left, right) => Date.parse(right.updated_at || right.created_at || '') - Date.parse(left.updated_at || left.created_at || ''))[0];
-      if (latestRun) showRun(latestRun.run_id);
-    }
+    // http://127.0.0.1:8030/ 로 들어오면 항상 새 대화(00)로 시작한다. 저장된 실행은 사이드바 목록에서 연다.
   } catch {
     list.replaceChildren(historyNotice('기록을 불러오지 못했어요', '잠시 후 다시 시도해 주세요', true));
   }
@@ -3453,8 +3433,8 @@ async function showRun(runId) {
   if (pollTimer) clearTimeout(pollTimer);
   pollTimer = null;
   resetRunScopedState(reportWasOpen);
-  // 주소창은 http://127.0.0.1:8030/ 그대로 둔다. 보던 실행은 이 탭의 sessionStorage에만 기억해 새로고침 때 다시 연다.
-  rememberActiveRun(runId);
+  // 주소창은 http://127.0.0.1:8030/ 그대로 둔다(?run_id=를 붙이지 않는다).
+  clearRunFromAddress();
   setScreen('progress');
   updateHistorySelection();
   $('run-id').textContent = '실행 ID · ' + runId;
