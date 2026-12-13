@@ -265,6 +265,66 @@ def note_table_value(claim, value, source_evidences, rcept_no=None):
     return found
 
 
+_UNIT_AFTER = {'%': r'\s*%(?!p)', '원': r'\s*원', '천원': r'\s*천\s*원', '만원': r'\s*만\s*원', '백만원': r'\s*백만(?:\s*원)?',
+               '억원': r'\s*억(?:\s*원)?', '조원': r'\s*조(?:\s*원)?'}  # 회사는 '3,325억'처럼 '원'을 생략한다
+_MINUS_BEFORE = re.compile(r'[△▲−(-]\s*$')
+
+
+def quoted_in_cited_source(claim, value, source_evidences, corp_code, fiscal_year, rcept_no):
+    """회사가 설명 문장에 단위까지 붙여 쓴 숫자를 그대로 옮긴 주장이면 그 근거 ID를 돌려준다.
+
+    반올림 금액('약 1,000억원'), 부분 항목의 증감, 자회사 수치는 DB의 전체 계정과 대상·범위가 다르다.
+    일치로 올리지 않고 확인 대상으로만 남긴다. 재무제표 본문, 단위를 표 머리에만 적은 표의 숫자,
+    인용이 없는 문장, 연결·별도나 부호·증감 방향이 다른 경우는 해당하지 않는다(None).
+    """
+    import json
+    from fin_research.verify.numbers import normalize_unit
+    unit = normalize_unit(claim.unit)
+    cited = set(re.findall(r'(?<!\w)S\d+(?!\w)', claim.text or ''))
+    item = re.sub(r'(?:증감|증가|감소)?[액률율]?$', '', re.sub(r'\s', '', claim.item or ''))  # '매출액 감소액' → '매출액'
+    item = re.sub(r'[액률율]$', '', item)
+    if unit not in _UNIT_AFTER or not cited or value is None or not item:
+        return None
+    texts = {claim.value_text} if claim.value_text else set()
+    texts.add(f"{int(value):,}" if float(value).is_integer() else f"{value:,}")
+    texts = {t.strip().lstrip('+-−△▲').strip('()') for t in texts if t}
+    changed = claim.operation in ('difference', 'growth_rate')
+    outflow = bool(_OUTFLOW_NAME.search(claim.item or ''))  # 지급·취득액은 ▲로 적어도 금액은 양수다
+    sign = -1 if value < 0 else 1
+    for evidence in source_evidences or ():
+        if evidence.get('evidence_id') not in cited or str(evidence.get('title') or '').strip() in _PRIMARY_TITLES:
+            continue
+        try:
+            context = json.loads(evidence.get('context_key') or '{}')
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(context, dict) or (context.get('corp_code'), context.get('year'), context.get('rcept_no')) != (
+                corp_code, fiscal_year, rcept_no):
+            continue
+        if claim.scope in ('consolidated', 'separate') and context.get('scope') not in (None, claim.scope):
+            continue
+        text = str(evidence.get('text') or '')
+        for number in texts:
+            for match in re.finditer(r'(?<![\d.,])' + re.escape(number) + r'(?![\d]|[.,]\d)', text):
+                after = re.match(_UNIT_AFTER[unit], text[match.end():])
+                if not after:
+                    continue
+                if item not in re.sub(r'\s', '', text[max(0, match.start() - 300):match.end() + 100]):
+                    continue
+                end = match.end() + after.end()
+                hedge = re.match(r'\s*(?:가량|정도|이상|남짓|수준)', text[end:])
+                end += hedge.end() if hedge else 0
+                minus = _MINUS_BEFORE.search(text[:match.start()]) is not None
+                if changed:
+                    stated = -1 if minus else _direction(text, match.start(), end)
+                    if stated and stated != sign:
+                        continue
+                elif not outflow and minus != (sign < 0):
+                    continue
+                return evidence.get('evidence_id')
+    return None
+
+
 def rounded_operand_difference(claim,current,previous,value):
     """명시된 두 반올림 입력의 차이와 같을 때만 정밀도 차이를 식별한다. 허용 오차를 넓히지 않는다."""
     from fin_research.verify.numbers import UNIT_SCALE,normalize_unit,decimal_places,parse_number

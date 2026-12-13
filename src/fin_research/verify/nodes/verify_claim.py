@@ -385,6 +385,14 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
                 f"원문 문장에 DB 값({format_won(db_value)})과 같은 다른 금액이 있습니다. "
                 "추출한 숫자가 다른 기준(합계·차감 전 금액 등)일 수 있어 기준 확인이 필요합니다.",
                 notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
+    if result.label == 'mismatch':
+        from fin_research.verify.measurement_basis import quoted_in_cited_source
+        quoted = quoted_in_cited_source(claim, value, source_evidences, corp_code, fiscal_year, rcept_no or db_rcept)
+        if quoted:
+            return _verdict(claim, 'unverifiable',
+                f"인용한 원문({quoted})에 같은 숫자가 있습니다. DB 값({format_value(db_value, target.is_ratio)})과 "
+                "대상·범위·반올림이 다를 수 있어 확인이 필요합니다.",
+                notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
     # ⑦ 일치 / 불일치
     db_text = format_value(db_value, target.is_ratio)
     claim_text = format_value(result.claim_won, target.is_ratio)
