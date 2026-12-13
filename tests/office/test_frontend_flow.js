@@ -428,7 +428,8 @@ test('plan approval screen renders stored brief and organization assignments fro
   assert.equal(element('run-layout').hidden, true);
   assert.equal(element('plan-objective').textContent, '실제 계획 목적');
   assert.equal(element('plan-topics').children.length, 1);
-  assert.match(element('plan-topics').children[0].children[1].textContent, /변동 원인은\?/);
+  // 조사 항목 행은 시안대로 [번호, 제목·질문, 지표] 구조라 질문은 행 안 어딘가에 있으면 된다.
+  assert.match(treeText(element('plan-topics').children[0]), /변동 원인은\?/);
   assert.match(element('plan-departments').children[0].children[0].textContent, /계획 수립/);
   assert.equal(element('approve-plan').disabled, false);
 });
@@ -1442,3 +1443,109 @@ test('history list shows the first-use and load-failure notices', async () => {
   assert.equal(error.children[0].textContent, '기록을 불러오지 못했어요');
 });
 
+
+function chatMessages(element) {
+  return element('chat-messages').children;
+}
+
+function noInnerHtml(root) {
+  return collectNodes(root, node => Boolean(node.innerHTML)).length === 0;
+}
+
+test('chat column renders the planning state with a typing panel and the workspace loading cards', async () => {
+  const {element} = loadOfficeApp({run: approvalRun('planning'), search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  const [user, agent] = chatMessages(element);
+  assert.equal(user.className, 'msg-user');
+  assert.equal(user.children[0].textContent, '계획 확인');
+  assert.equal(agent.className, 'msg-agent');
+  assert.equal(agent.children[0].children[1].textContent, 'JJAIYA');
+  assert.match(agent.children[1].textContent, /B가 계획을 세우고 있어요/);
+  assert.equal(agent.children[2].className, 'typing-panel');
+  assert.equal(element('chat-plan-card').hidden, true);
+  assert.equal(element('plan-skeleton').hidden, false);
+  assert.equal(element('activity-main').hidden, true);
+  assert.equal(element('chat-title').textContent, '테스트 기업 2025 연결 재무 분석');
+});
+
+test('plan approval card follows the old plan-review visibility in every plan state', async () => {
+  const awaiting = loadOfficeApp({run: approvalRun(), search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  let element = awaiting.element;
+  assert.equal(element('chat-plan-card').hidden, false);
+  assert.equal(element('plan-review').hidden, false);
+  assert.equal(element('plan-decision-actions').hidden, false);
+  assert.equal(element('plan-resume-actions').hidden, true);
+  assert.equal(element('plan-recheck-actions').hidden, true);
+  assert.equal(element('plan-card-badge').textContent, '승인 필요');
+  const planPanel = chatMessages(element)[1].children[2];
+  assert.equal(planPanel.className, 'chat-panel');
+  assert.deepEqual(planPanel.children.slice(1).map(step => step.className), ['plan-step is-done', 'plan-step is-waiting', 'plan-step is-waiting', 'plan-step is-waiting']);
+
+  element('plan-reject-open').listeners.click();
+  assert.equal(element('plan-decision-actions').classes.has('is-rejecting'), true);
+  assert.equal(element('plan-card-badge').textContent, '반려 사유 작성');
+  assert.equal(element('plan-card-badge').className, 'badge badge-danger');
+  element('plan-reject-reason').value = '범위 보완';
+  element('plan-reject-reason').listeners.input();
+  assert.equal(element('plan-reject-count').textContent, '5 / 4000');
+  element('plan-reject-cancel').listeners.click();
+  assert.equal(element('plan-decision-actions').classes.has('is-rejecting'), false);
+  assert.equal(element('plan-card-badge').textContent, '승인 필요');
+
+  const ready = loadOfficeApp({run: approvalRun('ready'), search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  element = ready.element;
+  assert.equal(element('chat-plan-card').hidden, false);
+  assert.equal(element('plan-decision-actions').hidden, true);
+  assert.equal(element('plan-resume-actions').hidden, false);
+  assert.equal(element('plan-card-badge').textContent, '계획 승인 완료');
+  assert.equal(element('plan-ready-banner').hidden, false);
+
+  const running = loadOfficeApp({run: approvalRun('researching'), search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  element = running.element;
+  assert.equal(element('chat-plan-card').hidden, true, 'the card hides with the old parent outside plan states');
+  assert.equal(element('plan-review').hidden, true);
+});
+
+test('empty rejection opens the reason form instead of sending a decision', async () => {
+  const {element, calls} = loadOfficeApp({run: approvalRun(), search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  await element('reject-plan').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/decisions/plan')).length, 0);
+  assert.equal(element('plan-decision-actions').classes.has('is-rejecting'), true);
+  assert.equal(element('plan-reject-reason').focused, true);
+});
+
+test('plan card switches to the recheck state when the decision result cannot be confirmed', async () => {
+  const run = approvalRun();
+  let snapshotFails = false;
+  const fetch = async (url, options = {}) => {
+    if (url.endsWith('/decisions/plan')) { snapshotFails = true; return {ok: false, status: 504, json: async () => ({detail: '응답 지연'})}; }
+    if (url === '/api/office/runs/' + run.run_id) {
+      if (snapshotFails) throw new Error('network');
+      return {ok: true, status: 200, json: async () => run};
+    }
+    return {ok: true, status: 200, json: async () => []};
+  };
+  const {element, calls} = loadOfficeApp({fetch, search: '?run_id=' + run.run_id});
+  await new Promise(resolve => setImmediate(resolve));
+  await element('approve-plan').listeners.click();
+  assert.equal(calls.filter(call => call.url.endsWith('/advance')).length, 0);
+  assert.equal(element('chat-plan-card').hidden, false);
+  assert.equal(element('plan-recheck-actions').hidden, false);
+  assert.equal(element('plan-card-badge').textContent, '확인 필요');
+  assert.equal(element('plan-card-title').textContent, '승인 결과를 확인하지 못했어요');
+  assert.equal(element('approve-plan').disabled, true);
+});
+
+test('chat column writes user and stored text with textContent only', async () => {
+  const run = approvalRun();
+  run.request.request = '<img src=x onerror="alert(1)"> 분석해줘';
+  const {element} = loadOfficeApp({run, search: '?run_id=approval-run-id'});
+  await new Promise(resolve => setImmediate(resolve));
+  const bubble = chatMessages(element)[0].children[0];
+  assert.equal(bubble.textContent, '<img src=x onerror="alert(1)"> 분석해줘');
+  assert.equal(noInnerHtml(element('chat-messages')), true);
+});

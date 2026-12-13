@@ -199,9 +199,11 @@
     .status-dot.is-danger { background: var(--color-status-danger); }
     .status-dot.is-muted { background: var(--color-border-strong); }
     .chat-header-actions { display: flex; flex: none; gap: var(--space-4); }
-    .chat-messages { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-20); min-height: 0; overflow-y: auto; padding: 8px 24px 24px; }
+    .chat-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-20); min-height: 0; overflow-y: auto; padding: 8px 24px 24px; }
+    .chat-messages, .chat-actions { display: flex; flex-direction: column; gap: var(--space-20); }
+    .chat-actions:not(:has(> :not([hidden]))) { display: none; }
     .chat-composer-wrap { flex: none; padding: 0 24px 24px; }
-    .chat-composer-wrap:empty { display: none; }
+    .history-pill { display: inline-flex; align-self: center; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 10px; border: 0; border-radius: var(--radius-full); color: var(--color-text-secondary); background: var(--color-bg-panel); }
 
     /* 워크스페이스 헤더 (실행 화면) */
     .workspace-header { position: sticky; top: 0; z-index: 3; display: none; align-items: center; justify-content: space-between; gap: var(--space-12); height: var(--header-height); padding: 0 16px 0 24px; background: var(--color-bg-canvas); }
@@ -212,8 +214,8 @@
     /* 워크스페이스 닫힘: 채팅 열이 남은 폭을 쓰고 내용은 가운데 최대 720px */
     .app-shell.is-running.is-workspace-closed .workspace { display: none; }
     .app-shell.is-running.is-workspace-closed .chat-column { flex: 1 1 auto; width: auto; }
-    .app-shell.is-running.is-workspace-closed .chat-messages,
-    .app-shell.is-running.is-workspace-closed .chat-composer-wrap { width: 100%; max-width: 768px; margin: 0 auto; }
+    .app-shell.is-running.is-workspace-closed .chat-scroll > *,
+    .app-shell.is-running.is-workspace-closed .chat-composer-wrap > * { width: 100%; max-width: 720px; margin-right: auto; margin-left: auto; }
     .workspace-toggle[aria-pressed="false"] { background: transparent; }
 
     /* 화면 폭 대응: 1024 미만에서는 워크스페이스를 오른쪽 오버레이 서랍으로 */
@@ -656,30 +658,10 @@
     .leader-flow-item::before { position: absolute; top: 3px; left: -4px; width: 7px; height: 7px; border: 1px solid #7890b3; border-radius: 50%; background: #fff; content: ""; }
     .leader-flow-item strong { display: block; color: #34435a; font-size: 12px; }
     .leader-flow-item p { margin: 4px 0 0; color: #626b79; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
-    .plan-review { margin-top: 20px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-    .plan-review[hidden] { display: none; }
-    .plan-review-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-    .plan-review-heading h3 { margin: 0 0 5px; font-size: 19px; line-height: 27px; }
-    .plan-review-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 20px; }
-    .plan-section { margin-top: 16px; padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfe; }
-    .plan-section h4 { margin: 0 0 11px; color: var(--navy); font-size: 14px; }
-    .plan-objective { margin: 0; color: #28364d; font-size: 14px; line-height: 22px; white-space: pre-wrap; }
-    .plan-chip-list, .plan-question-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; list-style: none; }
-    .plan-chip { padding: 6px 9px; border: 1px solid #e2e7ee; border-radius: 7px; color: #42516c; background: #fff; font-size: 12px; line-height: 17px; }
-    .plan-topic-list, .plan-department-list { display: grid; gap: 9px; }
-    .plan-topic, .plan-department { padding: 12px; border: 1px solid #e2e7ee; border-radius: 8px; background: #fff; }
-    .plan-topic strong, .plan-department strong { display: block; margin-bottom: 6px; color: #28364d; font-size: 13px; }
-    .plan-topic p, .plan-department p { margin: 4px 0 0; color: #626b79; font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
-    .plan-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-top: 18px; }
-    .plan-reject-field { display: grid; gap: 6px; color: #566274; font-size: 12px; }
-    .plan-reject-field textarea { width: 100%; min-height: 68px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; }
-    .plan-button-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .plan-button { min-height: 40px; padding: 0 15px; border: 1px solid #d9e1ef; border-radius: 8px; color: var(--navy); background: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .plan-button-primary { border-color: var(--navy); color: #fff; background: var(--navy); }
     .plan-button-danger { border-color: #ecdada; color: #9a2f2f; }
     .plan-button:disabled { opacity: .55; cursor: wait; }
-    .plan-feedback { min-height: 20px; margin: 12px 0 0; color: #9a2f2f; font-size: 13px; line-height: 20px; }
-    .plan-feedback.is-success { color: #286246; }
     button:focus-visible, textarea:focus-visible { outline: 2px solid #6278a5; outline-offset: 2px; }
 
     @media (max-width: 900px) {
@@ -691,9 +673,6 @@
     @media (max-width: 680px) {
       .progress-content { width: calc(100% - 32px); padding-top: 20px; }
       .run-heading h2 { font-size: 21px; line-height: 28px; }
-      .plan-review { padding: 15px; }
-      .plan-actions { grid-template-columns: 1fr; }
-      .plan-button-row { display: grid; grid-template-columns: 1fr 1fr; }
       .plan-button { width: 100%; padding: 0 8px; }
       .progress-panel { padding: 15px; }
       .report-panel { padding: 15px; }
@@ -780,6 +759,72 @@
     .choice:disabled { opacity: .4; cursor: not-allowed; }
     .choice:disabled:hover { background: var(--color-bg-elevated); }
 
+    /* ===== 채팅 열 내용 (01-C, 02, 02-B, 02-C, 02-D) ===== */
+    .chat-panel { display: flex; flex-direction: column; padding: 14px 16px 6px; border-radius: var(--radius-16); background: var(--color-bg-panel); }
+    .chat-panel-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; }
+    .chat-panel-header strong { color: var(--color-text-secondary); font: 500 13px/20px var(--font-sans); }
+    .chat-panel-header span { color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); }
+    .typing-panel { display: flex; align-items: center; gap: var(--space-12); padding: 14px 16px; border-radius: var(--radius-16); background: var(--color-bg-panel); color: var(--color-text-secondary); font: 400 13px/20px var(--font-sans); }
+    .typing-panel .typing-dots { gap: 4px; padding: 0; }
+    .typing-panel .typing-dots span { width: 6px; height: 6px; }
+    .action-card { display: flex; flex-direction: column; gap: var(--space-16); padding: 20px; border-radius: var(--radius-20); background: var(--color-bg-elevated); }
+    .action-card-top { display: flex; align-items: center; justify-content: space-between; }
+    .action-card-text { display: flex; flex-direction: column; gap: 6px; }
+    .action-card-text h3 { margin: 0; color: var(--color-text-primary); }
+    .action-card-text p { margin: 0; color: var(--color-text-secondary); white-space: pre-line; }
+    .action-row { display: flex; gap: var(--space-8); }
+    .action-row > .btn { flex: 1 1 0; min-width: 0; }
+    .plan-decision { display: flex; flex-direction: column; gap: var(--space-16); }
+    .plan-decision .reject-field, .plan-decision .plan-reject-actions { display: none; }
+    .plan-decision.is-rejecting .reject-field { display: flex; }
+    .plan-decision.is-rejecting .plan-reject-actions { display: flex; }
+    .plan-decision.is-rejecting .plan-default-actions { display: none; }
+    .reject-field { flex-direction: column; justify-content: space-between; gap: var(--space-8); height: 120px; padding: 14px 16px 12px; border-radius: var(--radius-14); background: var(--color-bg-panel); box-shadow: inset 0 0 0 1px var(--color-border-faint); }
+    .reject-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--color-accent-yellow); }
+    .reject-field textarea { flex: 1 1 auto; width: 100%; padding: 0; border: 0; outline: 0; resize: none; color: var(--color-text-primary); background: transparent; font: 400 15px/24px var(--font-sans); letter-spacing: -0.01em; }
+    .reject-field textarea::placeholder { color: var(--color-text-muted); }
+    .reject-counter { align-self: flex-end; color: var(--color-text-muted); }
+    .action-feedback { margin: -4px 0 0; color: var(--color-status-danger); }
+    .action-feedback:empty { display: none; }
+    .action-feedback.is-success { color: var(--color-text-muted); }
+    .chat-composer textarea:disabled { cursor: not-allowed; }
+
+    /* ===== 워크스페이스 내용: gap 16, 제목 블록, 카드(panel r20 pad 20) ===== */
+    .ws-stack { display: flex; flex-direction: column; gap: var(--space-16); }
+    .ws-title-block { display: flex; flex-direction: column; gap: var(--space-4); padding-bottom: 4px; }
+    .ws-title-block h3 { margin: 0; color: var(--color-text-primary); }
+    .ws-title-block p { margin: 0; color: var(--color-text-muted); }
+    .ws-card { display: flex; flex-direction: column; gap: var(--space-12); padding: 20px; border-radius: var(--radius-20); background: var(--color-bg-panel); }
+    .ws-card h4 { margin: 0; color: var(--color-text-primary); }
+    .ws-card .ws-card-label { color: var(--color-text-muted); }
+    .ws-card-list { gap: 0; padding-bottom: 8px; }
+    .ws-card-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; }
+    .ws-card-header span { color: var(--color-text-muted); }
+    .plan-objective { margin: 0; color: var(--color-text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .topic-row { display: flex; align-items: flex-start; gap: var(--space-16); padding: 12px 0; }
+    .topic-row + .topic-row { border-top: 1px solid var(--color-border-faint); }
+    .topic-number { flex: none; min-width: 18px; color: var(--color-text-muted); font: 500 13px/18px var(--font-num); font-variant-numeric: tabular-nums; }
+    .topic-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-4); min-width: 0; }
+    .topic-title { margin: 0; color: var(--color-text-primary); font: 500 14px/22px var(--font-sans); }
+    .topic-question { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); overflow-wrap: anywhere; }
+    .metric-list { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-4); max-width: 45%; }
+    .metric-chip { padding: 2px 8px; border-radius: var(--radius-6); color: var(--color-accent-yellow); background: var(--color-accent-yellow-tint); font: 500 11px/16px var(--font-sans); white-space: nowrap; }
+    .dept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-12); }
+    .dept-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--radius-14); background: var(--color-bg-elevated); }
+    .dept-card strong { color: var(--color-text-primary); font: 700 14px/22px var(--font-sans); }
+    .dept-lead { margin: 0; color: var(--color-accent-yellow); font: 500 12px/18px var(--font-sans); }
+    .dept-desc { margin: 0; color: var(--color-text-muted); font: 400 12px/18px var(--font-sans); }
+    .skeleton-card { gap: var(--space-12); }
+    .skeleton-bar { display: block; height: 12px; border-radius: 6px; background: var(--color-bg-elevated); }
+    .skeleton-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12); }
+    .skeleton-row span { height: 84px; border-radius: var(--radius-14); background: var(--color-bg-elevated); }
+    /* 계획 단계에서는 옛 실행 제목·단계 줄 대신 채팅 헤더와 계획 화면을 쓴다 */
+    .progress-content:has(> #plan-review:not([hidden])) > .run-heading,
+    .progress-content:has(> #plan-review:not([hidden])) > .stage-strip,
+    .progress-content:has(> #plan-skeleton:not([hidden])) > .run-heading,
+    .progress-content:has(> #plan-skeleton:not([hidden])) > .stage-strip { display: none; }
+
     /* Workspace v6: 실행 화면 다크 규칙(이제 모든 화면에 적용). 5~7단계에서 시안 규칙으로 교체한다. */
     #app-shell {
       --sidebar: #111214;
@@ -808,8 +853,7 @@
     #app-shell .stage-step.is-past { border-color: rgba(242,203,46,.48); color: #c2b56e; }
     #app-shell .research-panel, #app-shell .execution-history,
     #app-shell .activity-overview, #app-shell .run-detail-view,
-    #app-shell .progress-panel, #app-shell .report-panel,
-    #app-shell .plan-review {
+    #app-shell .progress-panel, #app-shell .report-panel {
       border-color: rgba(255,255,255,.1);
       border-radius: 17px;
       color: #e9e8e3;
@@ -872,16 +916,14 @@
     #app-shell .detail-record, #app-shell .report-directory,
     #app-shell .report-detail, #app-shell .compiled-report-card,
     #app-shell .leader-review-card, #app-shell .report-empty,
-    #app-shell .report-meta-chip, #app-shell .plan-section,
-    #app-shell .plan-topic, #app-shell .plan-department {
+    #app-shell .report-meta-chip {
       border-color: rgba(255,255,255,.1); color: #deddd7; background: rgba(14,14,15,.38);
     }
     #app-shell .detail-tab[aria-selected="true"], #app-shell .report-member-button[aria-pressed="true"] { border-color: rgba(242,203,46,.55); color: #f2cb2e; background: rgba(242,203,46,.1); }
     #app-shell .detail-record p, #app-shell .report-body,
     #app-shell .report-member-state, #app-shell .report-detail-meta,
     #app-shell .report-panel-intro, #app-shell .leader-flow-item p,
-    #app-shell .plan-review-heading p, #app-shell .plan-objective,
-    #app-shell .plan-topic p, #app-shell .plan-department p { color: #c1bfb7; }
+    #app-shell .report-panel-intro { color: #c1bfb7; }
     #app-shell .detail-record pre, #app-shell .event-payload { border-color: rgba(255,255,255,.1); color: #e1dfd8; background: #151516; }
     #app-shell .final-report-header .report-panel-intro { color: #c1bfb7; }
     #app-shell .final-report-meta span { border-color: rgba(255,255,255,.12); color: #c9c7c0; background: rgba(255,255,255,.045); }
@@ -897,12 +939,8 @@
     #app-shell .event-item p, #app-shell .event-time { color: #aaa9a2; }
     #app-shell .event-item { border-left-color: rgba(255,255,255,.18); }
     #app-shell .event-item::before { border-color: #f2cb2e; background: #202020; }
-    #app-shell .plan-section h4, #app-shell .plan-topic strong,
-    #app-shell .plan-department strong { color: #f2cb2e; }
-    #app-shell .plan-chip { border-color: rgba(242,203,46,.2); color: #e6d581; background: rgba(242,203,46,.07); }
-    #app-shell .plan-reject-field, #app-shell .final-review-state,
+    #app-shell .final-review-state,
     #app-shell .final-ack { border-color: rgba(255,255,255,.12); color: #c5c3bc; background: rgba(255,255,255,.045); }
-    #app-shell .plan-reject-field textarea { border-color: rgba(255,255,255,.14); color: #eee; background: #171718; }
     #app-shell .final-feedback.is-success { color: #9ee0b7; }
     #app-shell .final-feedback { color: #ff9d93; }
     #app-shell .run-error { color: #ffaaa1; background: rgba(255,107,94,.12); }
@@ -1141,8 +1179,39 @@
           <button class="icon-btn icon-btn-32" id="chat-more" type="button" aria-label="더 보기 (준비 중)" title="준비 중"><span class="icon" data-icon="more"></span></button>
         </div>
       </header>
-      <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
-      <div class="chat-composer-wrap" id="chat-composer-wrap"></div>
+      <div class="chat-scroll" id="chat-scroll">
+        <button class="history-pill t-caption-12-medium" id="chat-history-toggle" type="button" aria-expanded="false" hidden><span class="icon icon-16" data-icon="chevron-up"></span><span id="chat-history-label">이전 대화</span></button>
+        <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+        <div class="chat-actions" id="chat-actions">
+          <article class="action-card" id="chat-plan-card" aria-labelledby="plan-card-title" hidden>
+            <div class="action-card-top"><span class="badge" id="plan-card-badge">승인 필요</span><span class="msg-agent-time" id="plan-card-time"></span></div>
+            <div class="action-card-text"><h3 class="t-title-18-bold" id="plan-card-title">이 계획으로 진행할까요?</h3><p class="t-body-14-regular" id="plan-card-body">승인하기 전에는 어떤 에이전트도 실행하지 않아요.</p></div>
+            <div class="plan-decision" id="plan-decision-actions">
+              <div class="reject-field" id="plan-reject-wrap">
+                <label class="visually-hidden" for="plan-reject-reason">반려 사유</label>
+                <textarea id="plan-reject-reason" maxlength="4000" rows="3" placeholder="어떤 점을 고치면 좋을지 적어 주세요" aria-describedby="plan-reject-count"></textarea>
+                <span class="reject-counter t-number-12-medium" id="plan-reject-count">0 / 4000</span>
+              </div>
+              <div class="action-row plan-default-actions"><button class="btn btn-secondary" id="plan-reject-open" type="button">수정 요청</button><button class="btn btn-primary" id="approve-plan" type="button">계획 승인</button></div>
+              <div class="action-row plan-reject-actions"><button class="btn btn-secondary" id="plan-reject-cancel" type="button">취소</button><button class="btn btn-danger" id="reject-plan" type="button">사유와 함께 반려</button></div>
+            </div>
+            <div class="action-row" id="plan-resume-actions" hidden><button class="btn btn-primary" id="resume-run" type="button">승인된 계획으로 실행 재개</button></div>
+            <div class="action-row" id="plan-recheck-actions" hidden><button class="btn btn-secondary" id="recheck-plan-status" type="button">서버에서 다시 확인</button></div>
+            <p class="action-feedback t-caption-12-regular" id="plan-feedback" role="status" aria-live="polite"></p>
+          </article>
+        </div>
+      </div>
+      <div class="chat-composer-wrap" id="chat-composer-wrap">
+        <form class="chat-composer" id="chat-composer" aria-describedby="chat-composer-note" novalidate>
+          <label class="visually-hidden" for="chat-composer-input">에이전트에게 보낼 메시지</label>
+          <textarea id="chat-composer-input" rows="1" placeholder="에이전트에게 지시하거나 질문해 보세요" disabled></textarea>
+          <div class="chat-composer-actions">
+            <div class="chat-composer-left"><button class="icon-btn icon-btn-32" type="button" disabled aria-label="첨부 (준비 중)"><span class="icon" data-icon="paperclip"></span></button><span class="approval-pill"><span class="icon" data-icon="shield-check"></span>사람 승인</span></div>
+            <button class="send-btn" id="chat-composer-send" type="submit" disabled aria-label="보내기 (준비 중)" title="받는 AI를 정한 뒤 연결해요"><span class="icon" data-icon="arrow-up"></span></button>
+          </div>
+          <p class="visually-hidden" id="chat-composer-note">메시지 보내기는 준비 중이에요. 받는 AI를 정하는 방식이 정해지면 연결해요.</p>
+        </form>
+      </div>
     </section>
     <main class="workspace" id="workspace" aria-label="워크스페이스">
       <header class="workspace-header" id="workspace-header">
@@ -1241,23 +1310,33 @@
         <div class="stage-strip" id="activity-stages" aria-label="실행 단계"></div>
         <p class="run-mode-note" id="run-mode-note" hidden></p>
         <p class="run-error" id="run-error" role="alert" hidden></p>
-        <section class="plan-review" id="plan-review" aria-labelledby="plan-review-title" hidden>
-          <div class="plan-review-heading"><div><h3 id="plan-review-title">리더 계획 검토</h3><p>저장된 계획과 업무 배정을 확인한 뒤 승인해 주세요.</p></div><span class="run-badge" id="plan-review-state">계획 승인 대기</span></div>
-          <p class="event-empty" id="plan-unavailable" hidden>서버 응답에 검토할 계획 데이터가 없습니다.</p>
-          <section class="plan-section" aria-labelledby="plan-purpose-heading"><h4 id="plan-purpose-heading">분석 목적</h4><p class="plan-objective" id="plan-objective"></p></section>
-          <section class="plan-section" aria-labelledby="plan-focus-heading" id="plan-focus-section" hidden><h4 id="plan-focus-heading">분석 범위와 핵심 방향</h4><ul class="plan-chip-list" id="plan-focus"></ul></section>
-          <section class="plan-section" aria-labelledby="plan-topics-heading"><h4 id="plan-topics-heading">조사 항목과 업무별 목표</h4><div class="plan-topic-list" id="plan-topics"></div></section>
-          <section class="plan-section" aria-labelledby="plan-departments-heading"><h4 id="plan-departments-heading">실제 조직 및 담당 배정</h4><div class="plan-department-list" id="plan-departments"></div></section>
-          <section class="plan-section" aria-labelledby="plan-notes-heading" id="plan-notes-section" hidden><h4 id="plan-notes-heading">검토 및 범위 참고</h4><ul class="plan-chip-list" id="plan-notes"></ul></section>
-          <div class="plan-actions" id="plan-decision-actions">
-            <label class="plan-reject-field" for="plan-reject-reason">반려 시 보완 사유 (반려에 필요)
-              <textarea id="plan-reject-reason" maxlength="4000" placeholder="수정하거나 보완할 내용을 입력하세요."></textarea>
-            </label>
-            <div class="plan-button-row"><button class="plan-button plan-button-danger" id="reject-plan" type="button">사유와 함께 반려</button><button class="plan-button plan-button-primary" id="approve-plan" type="button">계획 승인</button></div>
-          </div>
-          <div class="plan-button-row" id="plan-resume-actions" hidden><button class="plan-button plan-button-primary" id="resume-run" type="button">승인된 계획으로 실행 재개</button></div>
-          <div class="plan-button-row" id="plan-recheck-actions" hidden><button class="plan-button" id="recheck-plan-status" type="button">서버에서 승인 상태 다시 확인</button></div>
-          <p class="plan-feedback" id="plan-feedback" role="status" aria-live="polite"></p>
+        <section class="ws-stack plan-skeleton" id="plan-skeleton" aria-labelledby="plan-skeleton-title" aria-busy="true" hidden>
+          <div class="ws-title-block"><h3 class="t-title-22-bold" id="plan-skeleton-title">계획을 세우는 중이에요</h3><p class="t-body-14-regular">조건을 바탕으로 조사 항목과 담당을 정리하고 있어요</p></div>
+          <div class="ws-card skeleton-card" aria-hidden="true"><span class="skeleton-bar" style="width:124px"></span><span class="skeleton-bar" style="width:75%"></span><span class="skeleton-bar" style="width:53%"></span></div>
+          <div class="ws-card skeleton-card" aria-hidden="true"><span class="skeleton-bar" style="width:155px"></span><span class="skeleton-bar" style="width:88%"></span><span class="skeleton-bar" style="width:79%"></span><span class="skeleton-bar" style="width:88%"></span><span class="skeleton-bar" style="width:70%"></span></div>
+          <div class="ws-card skeleton-card" aria-hidden="true"><span class="skeleton-bar" style="width:155px"></span><div class="skeleton-row"><span></span><span></span><span></span><span></span></div></div>
+        </section>
+        <section class="ws-stack plan-review" id="plan-review" aria-labelledby="plan-review-title" hidden>
+          <div class="ws-title-block"><h3 class="t-title-22-bold" id="plan-review-title">계획을 검토해 주세요</h3><p class="t-body-14-regular" id="plan-review-subtitle">B · 계획 반장이 세운 계획이에요. 승인하기 전에는 실행되지 않아요.</p><span class="visually-hidden" id="plan-review-state">계획 승인 대기</span></div>
+          <div class="banner" id="plan-ready-banner" hidden><span class="icon" data-icon="sparkles"></span><div class="banner-copy"><p class="banner-title">승인 완료 · 실행 재개 대기</p><p class="banner-body">계획은 그대로 저장돼 있어요. 언제든 실행을 재개할 수 있어요.</p></div></div>
+          <p class="empty-state" id="plan-unavailable" hidden>서버 응답에 검토할 계획 데이터가 없어요</p>
+          <section class="ws-card" aria-labelledby="plan-purpose-heading">
+            <h4 class="ws-card-label t-caption-12-medium" id="plan-purpose-heading">분석 목적</h4>
+            <p class="plan-objective t-body-15-medium" id="plan-objective"></p>
+            <div id="plan-focus-section" hidden><ul class="chip-list" id="plan-focus" aria-label="분석 범위와 핵심 방향"></ul></div>
+          </section>
+          <section class="ws-card ws-card-list" aria-labelledby="plan-topics-heading">
+            <div class="ws-card-header"><h4 class="t-headline-16-bold" id="plan-topics-heading">조사 항목과 목표</h4><span class="t-caption-12-regular" id="plan-topics-count"></span></div>
+            <div class="topic-list" id="plan-topics"></div>
+          </section>
+          <section class="ws-card" aria-labelledby="plan-departments-heading">
+            <h4 class="t-headline-16-bold" id="plan-departments-heading">조직 및 담당 배정</h4>
+            <div class="dept-grid" id="plan-departments"></div>
+          </section>
+          <section class="ws-card" aria-labelledby="plan-notes-heading" id="plan-notes-section" hidden>
+            <h4 class="ws-card-label t-caption-12-medium" id="plan-notes-heading">검토 및 범위 참고</h4>
+            <ul class="chip-list" id="plan-notes"></ul>
+          </section>
         </section>
         <section class="activity-main" id="activity-main" aria-label="에이전트 실행 활동" hidden>
           <div class="execution-workspace">

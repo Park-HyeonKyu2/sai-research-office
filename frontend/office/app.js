@@ -1801,6 +1801,7 @@ function showRunDetails(tab = activeDetailTab) {
   if (!currentRun) return;
   detailViewOpen = true;
   $('activity-main').hidden = true;
+  $('plan-skeleton').hidden = true;
   $('run-detail-view').hidden = false;
   selectDetailTab(tab);
   window.scrollTo(0, 0);
@@ -1809,7 +1810,8 @@ function showRunDetails(tab = activeDetailTab) {
 function returnToActivity() {
   detailViewOpen = false;
   $('run-detail-view').hidden = true;
-  $('activity-main').hidden = Boolean(currentRun && ['awaiting_plan_approval', 'ready'].includes(currentRun.status));
+  $('activity-main').hidden = Boolean(currentRun && ['awaiting_plan_approval', 'ready', 'planning'].includes(currentRun.status));
+  $('plan-skeleton').hidden = currentRun?.status !== 'planning';
   window.scrollTo(0, 0);
 }
 
@@ -2314,13 +2316,16 @@ function renderRun(run) {
   $('run-mode-note').hidden = !mock;
   $('run-mode-note').textContent = mock ? 'Mock 실행 · 저장된 에이전트 발화와 보고는 모의 데이터이며 실제 외부 자료 조사나 모델 응답이 아닙니다.' : '';
   renderChatHeader(run);
+  renderChat(run);
   updateSampleBadge(run);
   renderAgentStructure(run);
   renderEvents();
   renderReports(run);
   renderPlanReview(run, target);
   const planVisible = ['awaiting_plan_approval', 'ready'].includes(run.status);
-  $('activity-main').hidden = planVisible || detailViewOpen;
+  const planningVisible = run.status === 'planning' && !detailViewOpen;
+  $('plan-skeleton').hidden = !planningVisible;
+  $('activity-main').hidden = planVisible || planningVisible || detailViewOpen;
   $('run-detail-view').hidden = planVisible || !detailViewOpen;
   renderActivity(run);
   renderDetailedData(run);
@@ -2333,7 +2338,8 @@ function renderRun(run) {
       detailViewOpen = false;
       activeDetailTab = 'organization';
       $('run-detail-view').hidden = true;
-      $('activity-main').hidden = ['awaiting_plan_approval', 'ready'].includes(run.status);
+      $('activity-main').hidden = ['awaiting_plan_approval', 'ready', 'planning'].includes(run.status);
+      $('plan-skeleton').hidden = run.status !== 'planning';
     } else {
       const reportKey = run.run_id + ':' + (final ? 'final' : 'draft');
       if (finalReportLoadedFor !== reportKey && finalReportLoadingFor !== reportKey) void openFinalReport(final);
@@ -2354,7 +2360,7 @@ function formatRunDuration(run) {
   return hours + ':' + minutes + ':' + seconds;
 }
 
-function appendPlanList(list, values, className = 'plan-chip') {
+function appendPlanList(list, values, className = 'badge badge-neutral no-dot') {
   list.replaceChildren();
   for (const value of values || []) {
     const item = document.createElement('li');
@@ -2369,6 +2375,8 @@ function renderPlanReview(run, target) {
   const isApprovedReady = run.status === 'ready';
   const visible = isAwaiting || isApprovedReady;
   $('plan-review').hidden = !visible;
+  // 결정 버튼은 채팅 승인 카드로 옮겼다. 카드는 옛 부모(#plan-review)와 같은 조건에서만 보인다.
+  $('chat-plan-card').hidden = !visible;
   $('run-layout').hidden = visible;
   $('plan-review-state').textContent = isAwaiting ? '계획 승인 대기' : '승인 완료 · 실행 재개 대기';
   $('plan-decision-actions').hidden = !isAwaiting;
@@ -2377,12 +2385,15 @@ function renderPlanReview(run, target) {
   $('approve-plan').disabled = planActionBusy;
   $('reject-plan').disabled = planActionBusy;
   $('resume-run').disabled = planActionBusy;
+  if (!isAwaiting) planRejectOpen = false;
+  renderPlanCard(run);
   if (!visible) return;
 
   const key = [target.corp_code, target.fiscal_year, target.scope, target.rcept_no].join('_');
   const plan = run.plans?.[key] || null;
-  const isMock = run.request?.mode === 'mock';
-  $('plan-review-title').textContent = isMock ? '리더 계획 검토 · 모의 실행' : '리더 계획 검토';
+  $('plan-review-title').textContent = isAwaiting ? '계획을 검토해 주세요' : '승인한 계획이에요';
+  $('plan-review-subtitle').textContent = isAwaiting ? 'B · 계획 반장이 세운 계획이에요. 승인하기 전에는 실행되지 않아요.' : 'B · 계획 반장이 세운 계획이에요. 실행을 재개하면 이 계획대로 진행해요.';
+  $('plan-ready-banner').hidden = !isApprovedReady;
   $('plan-unavailable').hidden = Boolean(plan);
   $('plan-objective').textContent = plan?.objective || '';
   const focus = [...(plan?.years || []).map(year => '분석 연도 ' + year), ...(plan?.scope ? [plan.scope === 'consolidated' ? '연결 기준' : '별도 기준'] : []), ...(plan?.focus || [])];
@@ -2391,31 +2402,34 @@ function renderPlanReview(run, target) {
 
   const topics = $('plan-topics');
   topics.replaceChildren();
-  for (const topic of plan?.subtopics || []) {
-    const card = createText('article', 'plan-topic', '');
-    card.append(createText('strong', '', [topic.title, topic.id && '(' + topic.id + ')'].filter(Boolean).join(' ')));
-    for (const question of topic.questions || []) card.append(createText('p', '', '• ' + question));
+  (plan?.subtopics || []).forEach((topic, index) => {
+    const row = createText('article', 'topic-row', '');
+    const text = createText('div', 'topic-text', '');
+    text.append(createText('p', 'topic-title', [topic.title, topic.id && '(' + topic.id + ')'].filter(Boolean).join(' ')));
+    for (const question of topic.questions || []) text.append(createText('p', 'topic-question', question));
+    const metrics = createText('div', 'metric-list', '');
     for (const metric of [...(topic.metrics || []), ...(topic.db_items || []), ...(topic.db_ratios || []), ...(topic.account_items || [])]) {
-      card.append(createText('p', '', '목표 지표 · ' + metric));
+      metrics.append(createText('span', 'metric-chip', metric));
     }
-    topics.append(card);
-  }
+    row.append(createText('span', 'topic-number', String(index + 1).padStart(2, '0')), text);
+    if (metrics.children.length) row.append(metrics);
+    topics.append(row);
+  });
+  $('plan-topics-count').textContent = topics.children.length ? topics.children.length + '개' : '';
 
   const departments = $('plan-departments');
   departments.replaceChildren();
   const departmentData = run.organization?.departments || {};
   for (const [keyName, department] of Object.entries(departmentData)) {
-    const card = createText('article', 'plan-department', '');
-    const lead = department.leader ? (agentNames[department.leader] || department.leader) : '';
-    const members = (department.members || []).map(id => agentNames[id] || id);
+    const card = createText('article', 'dept-card', '');
+    const members = (department.members || []).filter(Boolean);
     card.append(createText('strong', '', department.name || keyName));
-    card.append(createText('p', '', ['책임자 · ' + lead, members.length ? '구성원 · ' + members.join(', ') : ''].filter(Boolean).join(' / ')));
-    for (const id of [department.leader, ...(department.members || [])].filter(Boolean)) {
-      card.append(createText('p', '', (agentNames[id] || id) + ' · ' + (agentRoles[id] || '조직 역할 정보 없음')));
-    }
+    card.append(createText('p', 'dept-lead', [department.leader ? '책임 ' + department.leader : '', members.length ? '구성원 ' + members.join(', ') : ''].filter(Boolean).join(' · ')));
+    card.append(createText('p', 'dept-desc', agentRoles[department.leader] || '조직 역할 정보 없음'));
+    card.title = [department.leader, ...members].map(id => (agentNames[id] || id) + ' · ' + (agentRoles[id] || '조직 역할 정보 없음')).join('\n');
     departments.append(card);
   }
-  if (!departments.children.length) departments.append(createText('p', 'event-empty', '저장된 조직 배정 정보가 없습니다.'));
+  if (!departments.children.length) departments.append(createText('p', 'empty-state', '저장된 조직 배정 정보가 없어요'));
 
   const notes = [...(plan?.notes || [])];
   $('plan-notes-section').hidden = notes.length === 0;
@@ -2423,7 +2437,64 @@ function renderPlanReview(run, target) {
   const canApprove = isAwaiting && Boolean(plan) && !planActionBusy && !planDecisionUncertain;
   $('approve-plan').disabled = !canApprove;
   $('reject-plan').disabled = !isAwaiting || planActionBusy;
+  $('plan-reject-open').disabled = !isAwaiting || planActionBusy;
   $('plan-feedback').classList.remove('is-success');
+}
+
+// 채팅 승인 카드(02 · 02-B · 02-C · 02-D)의 배지·제목·본문. 상태와 사람의 반려 입력 여부로만 정한다.
+let planRejectOpen = false;
+
+function setBadge(element, label, tone = '') {
+  element.textContent = label;
+  element.className = ('badge ' + (tone ? 'badge-' + tone : '')).trim();
+}
+
+function renderPlanCard(run) {
+  const isApprovedReady = run.status === 'ready';
+  let badge = ['승인 필요', ''];
+  let title = '이 계획으로 진행할까요?';
+  let body = '승인하기 전에는 어떤 에이전트도 실행하지 않아요.';
+  if (planDecisionUncertain) {
+    badge = ['확인 필요', 'warning'];
+    title = '승인 결과를 확인하지 못했어요';
+    body = '응답이 늦어 승인이 저장됐는지 알 수 없어요.\n다시 확인해도 중복으로 승인되지 않아요.';
+  } else if (isApprovedReady) {
+    badge = ['계획 승인 완료', 'success'];
+    title = '승인한 계획으로 시작할까요?';
+    body = '승인은 저장됐어요.\n실행을 재개하면 C·D·E·F가 바로 시작해요.';
+  } else if (planRejectOpen) {
+    badge = ['반려 사유 작성', 'danger'];
+    title = '어떤 점을 고칠까요?';
+    body = '반려 사유를 남기면 B가 계획을 다시 세워요.';
+  }
+  setBadge($('plan-card-badge'), badge[0], badge[1]);
+  $('plan-card-title').textContent = title;
+  $('plan-card-body').textContent = body;
+  $('plan-card-time').textContent = formatClockTime(latestEventTime(['approval_requested', 'human_decision']) || run.updated_at || run.created_at);
+  $('plan-decision-actions').classList.toggle('is-rejecting', planRejectOpen && run.status === 'awaiting_plan_approval');
+  updateRejectCounter();
+  renderChatHeader(run);
+}
+
+function updateRejectCounter() {
+  $('plan-reject-count').textContent = String($('plan-reject-reason').value || '').length + ' / 4000';
+}
+
+function setPlanRejectOpen(open) {
+  planRejectOpen = Boolean(open);
+  if (currentRun) {
+    renderPlanCard(currentRun);
+    renderChat(currentRun);
+  }
+  if (planRejectOpen) {
+    $('plan-reject-reason').focus();
+    $('chat-plan-card').scrollIntoView?.({block: 'nearest'});
+  }
+}
+
+function latestEventTime(kinds) {
+  for (const event of [...runEvents].reverse()) if (kinds.includes(event.kind) && event.created_at) return event.created_at;
+  return '';
 }
 
 function setPlanFeedback(message, isSuccess = false) {
@@ -2523,7 +2594,7 @@ async function submitPlanDecision(approve) {
   const comment = $('plan-reject-reason').value.trim();
   if (!approve && !comment) {
     setPlanFeedback('반려 사유를 입력해 주세요.');
-    $('plan-reject-reason').focus();
+    setPlanRejectOpen(true);
     return;
   }
 
@@ -2550,6 +2621,8 @@ async function submitPlanDecision(approve) {
       await resumeApprovedPlan();
       return;
     }
+    planRejectOpen = false;
+    $('plan-reject-reason').value = '';
     setRunError('계획 반려가 저장되었습니다. 실행 상태가 ' + (runStatusLabels[snapshot.status] || snapshot.status) + '로 변경되었습니다.');
   } catch (error) {
     if (!isCurrentRunLoad(runId, generation)) return;
@@ -2578,6 +2651,10 @@ async function submitPlanDecision(approve) {
 $('approve-plan').addEventListener('click', () => submitPlanDecision(true));
 $('reject-plan').addEventListener('click', () => submitPlanDecision(false));
 $('resume-run').addEventListener('click', resumeApprovedPlan);
+$('plan-reject-open').addEventListener('click', () => setPlanRejectOpen(true));
+$('plan-reject-cancel').addEventListener('click', () => { setPlanRejectOpen(false); setPlanFeedback(''); });
+$('plan-reject-reason').addEventListener('input', updateRejectCounter);
+$('chat-composer').addEventListener('submit', event => event.preventDefault());
 $('recheck-plan-status').addEventListener('click', recheckPlanStatus);
 $('view-run-details').addEventListener('click', () => showRunDetails('organization'));
 $('activity-guard-summary').addEventListener('click', () => showRunDetails('verification'));
@@ -2693,6 +2770,11 @@ function resetRunScopedState(reportWasOpen) {
   $('plan-feedback').classList.remove('is-success');
   $('run-layout').hidden = true;
   $('plan-review').hidden = true;
+  $('chat-plan-card').hidden = true;
+  $('plan-skeleton').hidden = true;
+  planRejectOpen = false;
+  $('plan-decision-actions').classList.remove('is-rejecting');
+  $('chat-messages').replaceChildren();
   $('activity-main').hidden = true;
   $('run-detail-view').hidden = true;
   $('event-list').replaceChildren(createText('p', 'event-empty', '저장된 이벤트를 불러오는 중입니다.'));
@@ -2789,8 +2871,94 @@ function runAgentCount(run) {
 
 function renderChatHeader(run) {
   $('chat-title').textContent = runChatTitle(run);
-  $('chat-status-text').textContent = [runStatusLabels[run.status] || run.status || '상태 확인 중', '에이전트 ' + runAgentCount(run) + '명'].join(' · ');
-  $('chat-status-dot').className = ('status-dot ' + runStatusTone(run.status)).trim();
+  let text = [runStatusLabels[run.status] || run.status || '상태 확인 중', '에이전트 ' + runAgentCount(run) + '명'].join(' · ');
+  let tone = runStatusTone(run.status);
+  if (run.status === 'awaiting_plan_approval' && planDecisionUncertain) [text, tone] = ['승인 상태 확인 필요', 'is-warning'];
+  else if (run.status === 'ready') [text, tone] = ['계획 승인 완료 · 실행 재개 대기', 'is-success'];
+  $('chat-status-text').textContent = text;
+  $('chat-status-dot').className = ('status-dot ' + tone).trim();
+}
+
+// ===== 채팅 열 (renderChat) =====
+// 채팅 열은 run 데이터로만 만든다. 상태 안내 말풍선은 실행 상태로 만든 안내 문구이며 모델이 한 말이 아니다.
+// 사용자 입력과 모델이 쓴 글이 들어갈 수 있으므로 innerHTML을 쓰지 않고 createElement·textContent로만 그린다.
+const chatStageSteps = [
+  {title: '전체 회의', meta: 'B가 업무 범위를 정리해요', doneMeta: 'B가 업무 범위를 정리했어요'},
+  {title: '부서별 실행', meta: 'C·D가 조사하고 E가 독립 검증해요', doneMeta: 'C·D가 조사하고 E가 독립 검증했어요'},
+  {title: '중간 회의', meta: 'Guard가 결과를 비교하고 검증해요', doneMeta: 'Guard가 결과를 비교하고 검증했어요'},
+  {title: '결과 생성 및 승인', meta: 'F가 보고서를 쓰고 A가 승인해요', doneMeta: 'F가 보고서를 쓰고 A가 승인했어요'}
+];
+
+function chatUserMessage(text) {
+  const row = createText('div', 'msg-user', '');
+  row.append(createText('p', 'msg-user-bubble', text));
+  return row;
+}
+
+function chatAgentMessage(time, text, extras = []) {
+  const message = createText('div', 'msg-agent', '');
+  const header = createText('div', 'msg-agent-header', '');
+  const avatar = createText('span', 'msg-agent-avatar', 'J');
+  avatar.setAttribute('aria-hidden', 'true');
+  header.append(avatar, createText('span', 'msg-agent-name', AGENT_VOICE_NAME), createText('span', 'msg-agent-time', formatClockTime(time)));
+  message.append(header, createText('p', 'msg-agent-text', text), ...extras);
+  return message;
+}
+
+function chatTypingPanel(label) {
+  const panel = createText('div', 'typing-panel', '');
+  panel.setAttribute('role', 'status');
+  const dots = createText('span', 'typing-dots', '');
+  dots.setAttribute('aria-hidden', 'true');
+  dots.append(document.createElement('span'), document.createElement('span'), document.createElement('span'));
+  panel.append(dots, createText('span', '', label));
+  return panel;
+}
+
+function chatPlanStep(index, step, state) {
+  const row = createText('div', 'plan-step is-' + state, '');
+  const marker = createText('span', 'plan-step-index', state === 'done' ? '' : String(index + 1));
+  if (state === 'done') marker.append(iconSlot('check'));
+  const text = createText('div', 'plan-step-text', '');
+  text.append(createText('p', 'plan-step-title', step.title), createText('p', 'plan-step-meta', state === 'done' ? step.doneMeta : step.meta));
+  row.append(marker, text);
+  return row;
+}
+
+// doneCount개 단계는 완료, currentIndex 단계는 진행 중(-1이면 없음), 나머지는 대기로 그린다.
+function chatPlanPanel(run, doneCount, currentIndex = doneCount) {
+  const panel = createText('section', 'chat-panel', '');
+  const header = createText('div', 'chat-panel-header', '');
+  header.append(createText('strong', '', '실행 계획'), createText('span', '', chatStageSteps.length + '단계 · 에이전트 ' + Math.max(runAgentCount(run) - 1, 0) + '명'));
+  panel.append(header);
+  chatStageSteps.forEach((step, index) => panel.append(chatPlanStep(index, step, index < doneCount ? 'done' : index === currentIndex ? 'current' : 'waiting')));
+  return panel;
+}
+
+function chatStatusText(run) {
+  switch (run.status) {
+    case 'planning': return '조건을 확인했어요. B가 계획을 세우고 있어요.\n끝나면 여기서 검토를 요청할게요.';
+    case 'awaiting_plan_approval':
+    case 'ready': return '요청을 확인했어요. 아래 계획으로 진행할게요.\n승인하면 에이전트 팀이 바로 시작해요.';
+    default: return '지금 상태는 ' + (runStatusLabels[run.status] || run.status || '확인 중') + '이에요.';
+  }
+}
+
+function renderChat(run) {
+  const nodes = [];
+  const requestText = run.request?.request || '';
+  if (requestText) nodes.push(chatUserMessage(requestText));
+  const extras = [];
+  let time = latestEventTime(['request_received']) || run.created_at;
+  if (run.status === 'planning') extras.push(chatTypingPanel('계획 수립 중이에요'));
+  if (run.status === 'awaiting_plan_approval' || run.status === 'ready') {
+    // 전체 회의(1단계)에서 B가 계획을 세웠으므로 1단계만 완료로 표시하고 나머지는 대기다.
+    time = latestEventTime(['approval_requested']) || run.updated_at || time;
+    // 02-B: 반려 사유를 쓰는 동안에는 시안처럼 계획 단계 패널을 접어 승인 카드에 자리를 준다.
+    if (!(planRejectOpen && run.status === 'awaiting_plan_approval')) extras.push(chatPlanPanel(run, 1, -1));
+  }
+  nodes.push(chatAgentMessage(time, chatStatusText(run), extras));
+  $('chat-messages').replaceChildren(...nodes);
 }
 
 // 시안 9장: 모의 실행이나 기록 재생 데이터일 때만 "예시 데이터" 배지를 보인다.
