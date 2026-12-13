@@ -142,3 +142,18 @@ def test_a_citation_after_the_period_stays_with_its_sentence():
     assert sentences_of(ROE)[1] == "ROE는 -12.70% [S5]입니다. [S5, S7, S8, S10]"
     result = insert_before_gaps(ROE, FX)
     assert "입니다. [S5, S7, S8, S10] " + FX + " 사업부문별" in result
+
+
+# 서진시스템 실행 b221d5d3: 'F'가 마침표 바로 뒤에 출처를 붙여('입니다.[S23]') 절 전체를 한 문장으로 보고
+# 보강 문장을 절 맨 앞에 넣었다.
+TIGHT = ("영업활동현금흐름은 -39,756,707,314원 [S20]으로 순유출이었습니다.[S20] 기말 현금및현금성자산은 "
+         "32,068,809,373원 [S23]입니다.[S23] 전체 만기 일정은 확인하지 못했습니다.")
+
+
+def test_a_citation_right_after_the_period_ends_the_sentence():
+    assert sentences_of(TIGHT) == ["영업활동현금흐름은 -39,756,707,314원 [S20]으로 순유출이었습니다.[S20]",
+                                   "기말 현금및현금성자산은 32,068,809,373원 [S23]입니다.[S23]",
+                                   "전체 만기 일정은 확인하지 못했습니다."]
+    result = insert_before_gaps(TIGHT, FX)
+    assert result.startswith("영업활동현금흐름은")
+    assert f"[S23]입니다.[S23] {FX} 전체 만기 일정은" in result

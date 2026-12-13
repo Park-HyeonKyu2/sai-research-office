@@ -175,7 +175,8 @@ def distinct_notes(notes: list[str]) -> list[str]:
 
 
 _GAP_SENTENCE = re.compile(r"확인하지 못했")
-_SENTENCE_END_MARK = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$)")
+# 마침표 뒤에 공백·끝이 오거나, 띄어쓰기 없이 출처 표시가 붙은 경우('입니다.[S23]')를 문장 끝으로 본다
+_SENTENCE_END_MARK = re.compile(r"(?<=[가-힣\]])[.!?](?=\s|$|\[S\d)")
 _LEADING_CITATIONS = re.compile(r"(?:\s*\[[^\[\]]*\bS\d+\b[^\[\]]*\])+")
 SAME_NOTE_SHARE = 0.7      # 한계 목록: 짧은 쪽 조각의 70% 이상이 겹치면 같은 한계
 SAME_SENTENCE_SHARE = 0.6  # 숫자 없는 보강 문장: 이미 쓴 문장과 60% 이상 겹치면 같은 문장
