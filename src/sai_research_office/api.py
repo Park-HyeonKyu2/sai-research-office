@@ -18,9 +18,16 @@ class TargetPrompt(Contract):
     request: str = Field(max_length=8000)
 
 
-def create_app(root: str | Path | None = None, *, allow_live: bool = False, service=None) -> FastAPI:
-    """모의 모드가 기본이며 기존 DeepResearch 모듈은 어댑터로 재사용한다."""
+def create_app(root: str | Path | None = None, *, allow_live: bool = False, service=None,
+               dart_targets=None) -> FastAPI:
+    """모의 모드가 기본이며 기존 DeepResearch 모듈은 어댑터로 재사용한다.
+
+    dart_targets는 미등록 기업을 OpenDART에서 찾는 함수다(요청 문장 → DartTargets). 테스트는 가짜를 넣는다.
+    """
     app = FastAPI(title='SAI Research Office', version='0.1.0')
+    if dart_targets is None:
+        from .target_resolution import resolve_dart_prompt_targets as dart_targets
+    resolve_dart = dart_targets
     service = service or OfficeService(RunStore(root or ROOT / 'data/office'), allow_live=allow_live)
     app.state.office = service
     service.store.recover_stale_runs()
@@ -66,17 +73,47 @@ def create_app(root: str | Path | None = None, *, allow_live: bool = False, serv
 
     @app.post('/api/office/targets/resolve')
     def resolve_targets(body: TargetPrompt):
-        """조사 목적을 등록된 기업·공시 설정과 대조한다. 실행이나 외부 API 호출은 하지 않는다."""
-        from .target_resolution import resolve_prompt_targets
+        """등록 목록을 먼저 확인하고, 미등록 기업은 OpenDART 기업·사업보고서에서 찾는다. 분석 실행은 시작하지 않는다.
+
+        응답의 source는 값을 찾은 곳이다: db(등록된 공시 설정) / opendart(OpenDART 기업목록·공시검색).
+        """
+        from .target_prefill import suggest_prompt_targets
+        from .target_resolution import names_clearly_mentioned, resolve_prompt_targets
+        prompt = body.request
         try:
-            targets=resolve_prompt_targets(body.request)
+            targets, db_message = resolve_prompt_targets(prompt), ''
         except ValueError as exc:
-            # 확정은 못 해도 조건 화면을 채울 후보는 준다(등록된 기업 + 요청에 없던 연도·기준은 가정). 사람이 확인한다.
-            from .target_prefill import suggest_prompt_targets
-            suggestions, assumed = suggest_prompt_targets(body.request)
-            return {'status':'needs_input','targets':[],'message':str(exc),'suggestions':suggestions,'assumed':assumed}
-        return {'status':'ready','targets':[t.model_dump() for t in targets],
-                'message':'등록된 공시 설정으로 분석 대상을 찾았습니다. 계획 승인 시 대상을 확인하세요.'}
+            targets, db_message = [], str(exc)
+        suggestions, assumed = ([], []) if targets else suggest_prompt_targets(prompt)
+        db_ready = {'status': 'ready', 'source': 'db', 'targets': [t.model_dump() for t in targets],
+                    'message': '등록된 공시 설정으로 분석 대상을 찾았습니다. 계획 승인 시 대상을 확인하세요.'}
+        db_input = {'status': 'needs_input', 'source': 'db', 'targets': [], 'message': db_message,
+                    'suggestions': suggestions, 'assumed': assumed}
+        # 등록 기업을 이름 그대로 찾았고 공시도 있으면 OpenDART를 부르지 않는다.
+        # '에코프로에이치엔' 속 '에코프로'처럼 더 긴 기업명의 일부로만 맞은 경우는 OpenDART에서 다시 찾는다.
+        if targets and names_clearly_mentioned(prompt, [t.company for t in targets]):
+            return db_ready
+        if (suggestions and all(item.get('rcept_no') for item in suggestions)
+                and names_clearly_mentioned(prompt, [item['company'] for item in suggestions])):
+            return db_input
+
+        try:
+            found = resolve_dart(prompt)
+        except Exception as dart_error:  # 키 없음·네트워크·기업 없음 모두 화면 안내로 돌린다
+            found, dart_message = None, str(dart_error).strip() or 'OpenDART 기업 조회에 실패했습니다.'
+        if found is not None and found.found:
+            if found.targets:
+                return {'status': 'ready', 'source': 'opendart', 'targets': [t.model_dump() for t in found.targets],
+                        'message': found.message, 'note': found.note}
+            return {'status': 'needs_input', 'source': 'opendart', 'targets': [], 'message': found.message,
+                    'note': found.note, 'suggestions': found.suggestions, 'assumed': found.assumed}
+        # OpenDART에서도 못 찾았으면 등록 목록에서 찾은 후보라도 사람이 확인하게 보여 준다.
+        if targets:
+            return db_ready
+        if suggestions:
+            return db_input
+        return {'status': 'needs_input', 'source': 'opendart', 'targets': [],
+                'message': dart_message if found is None else found.message, 'suggestions': [], 'assumed': []}
 
     @app.post('/api/office/runs', status_code=201)
     async def create(body: OfficeRequest, background: BackgroundTasks):

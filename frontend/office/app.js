@@ -223,23 +223,42 @@ function openConditions() {
   setScreen('conditions');
   // 같은 요청으로 돌아왔어도 아직 아무 값도 없고 사람이 손대지 않았으면(찾는 도중 뒤로 갔다 온 경우) 다시 찾는다.
   if (requestChanged || (!$('company').value.trim() && !conditionsTouched)) void resolveConditionTargets(request);
-  else targetResolveVersion += 1;
+  else {
+    // 이미 채운 조건으로 돌아왔다. 진행 중이던 찾기 응답은 버리고 조건 카드를 바로 보여 준다.
+    targetResolveVersion += 1;
+    setConditionsLoading(false);
+  }
   const presetTitle = targetTitle({company: $('company').value.trim(), fiscal_year: $('fiscal-year').value.trim(), scope: selectedScope});
   if (presetTitle) $('topbar-title').textContent = presetTitle;
   $('company').focus();
 }
 
-// 조사 목적을 서버의 등록된 공시 설정과 대조해 조건을 미리 채운다(POST /targets/resolve: 실행이나 외부 API 호출 없음).
+// 등록 기업을 먼저 확인하고, 미등록 기업은 서버가 OpenDART에서 찾는다. 분석 실행은 시작하지 않는다.
 // 늦게 도착한 이전 요청의 응답, 그리고 사람이 이미 고치기 시작한 조건은 덮어쓰지 않는다.
 let targetResolveVersion = 0;
 let conditionsTouched = false;
 // 지금 조건 칸이 어떤 요청 문장에서 나왔는지(예시 카드·자동 찾기·다시 시작). 요청이 바뀌면 다시 찾는다.
 let conditionsRequest = '';
 
+// 찾는 동안에는 빈 조건 카드와 안내 문장을 숨기고 JJAIYA 심볼 로딩만 보여 준다.
+function setConditionsLoading(loading) {
+  $('conditions-loading').hidden = !loading;
+  $('conditions-agent').hidden = loading;
+  $('condition-form').hidden = loading;
+  $('screen-conditions').setAttribute('aria-busy', String(loading));
+}
+
+// 찾기가 끝나면 조건 카드를 보여 준다. 사람이 요청 문장을 고치는 중이 아니면 회사명 칸에 커서를 둔다.
+function revealConditions() {
+  setConditionsLoading(false);
+  if (document.activeElement !== $('prompt-summary')) $('company').focus();
+}
+
 async function resolveConditionTargets(prompt) {
   const version = ++targetResolveVersion;
   conditionsTouched = false;
-  setConditionNotice('요청에서 분석 대상을 찾고 있어요.', 'info');
+  setConditionNotice('');
+  setConditionsLoading(true);
   let result;
   try {
     const response = await fetch('/api/office/targets/resolve', {
@@ -248,29 +267,44 @@ async function resolveConditionTargets(prompt) {
     result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(apiErrorMessage(result, '분석 대상을 찾지 못했어요.'));
   } catch {
-    if (version === targetResolveVersion && !conditionsTouched) setConditionNotice('분석 대상을 자동으로 찾지 못했어요. 직접 입력해 주세요.');
+    if (version !== targetResolveVersion) return null;
+    revealConditions();
+    if (!conditionsTouched) setConditionNotice('분석 대상을 자동으로 찾지 못했어요. 직접 입력해 주세요.');
     return null;
   }
-  if (version !== targetResolveVersion || conditionsTouched || $('prompt-summary').value.trim() !== prompt) return null;
+  // 더 새 요청이 찾는 중이면 그쪽이 로딩을 끝낸다. 이 응답이 마지막이면 결과와 관계없이 조건 카드를 연다.
+  if (version !== targetResolveVersion) return null;
+  revealConditions();
+  if (conditionsTouched || $('prompt-summary').value.trim() !== prompt) return null;
   const targets = Array.isArray(result?.targets) ? result.targets : [];
+  // source: 'db'(등록된 공시 설정) 또는 'opendart'(미등록 기업을 OpenDART에서 찾음). note: 이름 일부로 찾은 경우 등의 안내.
+  const fromOpenDart = result?.source === 'opendart';
+  const sourceNote = result?.note || (fromOpenDart ? 'OpenDART에서 찾은 기업이에요.' : '');
   if (result?.status === 'ready' && targets.length) {
     applyConditionPreset(targets[0]);
     $('conditions-title').textContent = '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.';
     setConditionNotice(targets.length > 1
-      ? '요청에서 기업 ' + targets.length + '곳을 찾았어요. 이 화면은 한 번에 한 곳만 분석해서 첫 번째 기업을 채워 두었어요.'
-      : '등록된 공시 설정에서 찾은 값이에요. 확인한 뒤 시작해 주세요.', 'info');
+      ? [sourceNote, '요청에서 기업 ' + targets.length + '곳을 찾았어요. 이 화면은 한 번에 한 곳만 분석해서 첫 번째 기업을 채워 두었어요.'].filter(Boolean).join(' ')
+      : fromOpenDart
+        ? [result.note, 'OpenDART에서 찾은 기업·공시예요. 확인한 뒤 시작해 주세요.'].filter(Boolean).join(' ')
+        : '등록된 공시 설정에서 찾은 값이에요. 확인한 뒤 시작해 주세요.', 'info');
   } else if (result?.status === 'needs_input' && Array.isArray(result.suggestions) && result.suggestions.length) {
-    // 확정은 못 했지만 등록된 기업을 찾았다. 요청에 없던 연도·기준은 가정해서 채우고, 사람이 확인하게 알린다.
+    // 확정은 못 했지만 기업을 찾았다(등록 목록 또는 OpenDART). 요청에 없던 연도·기준은 가정해서 채우고, 사람이 확인하게 알린다.
     const suggestion = result.suggestions[0];
     applyConditionPreset(suggestion);
     const assumed = Array.isArray(result.assumed) ? result.assumed : [];
     const scopeLabel = selectedScope === 'separate' ? '별도' : '연결';
     const filled = assumed.includes('fiscal_year') && assumed.includes('scope') ? '요청에 연도와 기준이 없어 ' + suggestion.fiscal_year + '년 · ' + scopeLabel + ' 기준으로 채웠어요.'
       : assumed.includes('fiscal_year') ? '요청에 연도가 없어 ' + suggestion.fiscal_year + '년으로 채웠어요.'
-      : assumed.includes('scope') ? '요청에 기준이 없어 ' + scopeLabel + ' 기준으로 채웠어요.' : result.message || '';
-    const others = result.suggestions.length > 1 ? ' 기업 ' + result.suggestions.length + '곳 중 첫 번째 기업을 채웠어요.' : '';
+      : assumed.includes('scope') ? '요청에 기준이 없어 ' + scopeLabel + ' 기준으로 채웠어요.'
+      : suggestion.rcept_no ? result.message || '' : '';
+    const others = result.suggestions.length > 1 ? '기업 ' + result.suggestions.length + '곳 중 첫 번째 기업을 채웠어요.' : '';
     $('conditions-title').textContent = '분석을 시작하기 전에 기준과 공시 정보를 확인할게요.\n요청에서 찾은 값을 먼저 채워 두었어요.';
-    setConditionNotice(filled + others + (suggestion.rcept_no ? ' 맞는지 확인해 주세요.' : ' 공시 접수번호는 직접 입력해 주세요.'), 'info');
+    // 접수번호를 못 찾았으면 서버가 알려 준 이유(연도에 공시 없음, 조회 실패 등)를 그대로 보여 준다.
+    const lookupNote = suggestion.rcept_no
+      ? '찾은 공시와 조건이 맞는지 확인해 주세요.'
+      : (result.message || '공시 접수번호를 찾지 못했어요. 사업연도를 확인하거나 직접 입력해 주세요.');
+    setConditionNotice([sourceNote, filled, others, lookupNote].filter(Boolean).join(' '), 'info');
   } else {
     setConditionNotice(result?.status === 'needs_input' && result.message ? result.message : '');
   }

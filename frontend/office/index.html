@@ -413,6 +413,9 @@
     .empty-state.is-loading-line { justify-content: center; }
     .is-loading-line .jj-orb { --orb: 18px; }
     .plan-skeleton-orb { --orb: 44px; }
+    /* 조건 화면: 기업·공시를 찾는 동안 조건 카드 자리에 보이는 심볼 */
+    .conditions-loading { display: flex; align-items: center; min-height: 72px; }
+    .conditions-loading-orb { --orb: 44px; }
 
     /* Chat / Composer · elevated r20 1px faint, pad 16 12 12 16, gap 16 */
     .chat-composer { display: flex; flex-direction: column; gap: var(--space-16); padding: 16px 12px 12px 16px; border-radius: var(--radius-20); background: var(--color-bg-elevated); box-shadow: inset 0 0 0 1px var(--color-border-faint); }
@@ -1291,9 +1294,14 @@
             <label class="visually-hidden" for="prompt-summary">분석 요청 문구 수정</label>
             <textarea class="prompt-summary msg-user-bubble" id="prompt-summary" rows="2" maxlength="8000" aria-label="분석 요청 문구 수정"></textarea>
           </div>
-          <div class="msg-agent">
+          <div class="msg-agent" id="conditions-agent">
             <div class="msg-agent-header"><span class="jj-orb msg-agent-avatar is-compact is-still" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span><span class="msg-agent-name agent-voice-name">JJAIYA</span><span class="msg-agent-time" id="conditions-time"></span></div>
             <p class="msg-agent-text" id="conditions-title">분석을 시작하기 전에 기준과 공시 정보를 확인할게요.</p>
+          </div>
+          <!-- 요청에서 기업·공시를 찾는 동안(등록 목록 → OpenDART)에는 빈 조건 카드 대신 심볼만 보여 준다. -->
+          <div class="conditions-loading" id="conditions-loading" role="status" aria-live="polite" hidden>
+            <span class="jj-orb conditions-loading-orb is-busy" aria-hidden="true"><i class="jj-orb-core"></i><i class="jj-orb-ring"></i><i class="jj-orb-orbit is-a"></i><i class="jj-orb-orbit is-b"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i><i class="jj-orb-dot"></i></span>
+            <span class="visually-hidden">요청에서 분석 대상을 찾고 있어요</span>
           </div>
           <form class="condition-card" id="condition-form" novalidate>
             <div class="condition-card-header"><h2 class="t-headline-16-bold">분석 조건</h2><span class="t-caption-12-regular">모든 항목이 필요해요</span></div>
@@ -1535,6 +1543,6 @@
       <footer class="settings-footer"><button class="btn btn-md btn-secondary" id="settings-cancel" type="button">취소</button><button class="btn btn-md btn-primary" id="settings-save" type="button">저장</button></footer>
     </section>
   </div>
-  <script src="/office.js?v=20261213-settings-models"></script>
+  <script src="/office.js?v=20261215-conditions-loading"></script>
 </body>
 </html>

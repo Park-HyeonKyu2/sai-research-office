@@ -2497,6 +2497,122 @@ test('a new request replaces the 서진시스템 example conditions with the com
   assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0);
 });
 
+test('while targets are being looked up only the loading symbol shows, then the condition card appears filled', async () => {
+  const waiting = {};
+  const resolveTargets = request => new Promise(resolve => { waiting[request] = resolve; });
+  const answer = (request, body) => waiting[request]({ok: true, status: 200, json: async () => body});
+  const {element} = loadOfficeApp({resolveTargets});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  await settle();
+  const loadingOnly = () => element('conditions-loading').hidden === false && element('condition-form').hidden === true
+    && element('conditions-agent').hidden === true && element('screen-conditions').attributes['aria-busy'] === 'true';
+  const cardOnly = () => element('conditions-loading').hidden === true && element('condition-form').hidden === false
+    && element('conditions-agent').hidden === false && element('screen-conditions').attributes['aria-busy'] === 'false';
+  const ask = request => {
+    element('back-to-chat').listeners.click();
+    element('request-input').value = request;
+    element('composer').listeners.submit({preventDefault() {}});
+  };
+
+  ask('한화생명 재무 분석해줘');
+  assert.ok(loadingOnly(), 'no empty condition card while the server looks up the company');
+  assert.equal(element('condition-feedback').textContent, '');
+  answer('한화생명 재무 분석해줘', {status: 'needs_input', source: 'opendart', targets: [], message: '', assumed: ['fiscal_year', 'scope'],
+    suggestions: [{company: '한화생명', corp_code: '00113058', fiscal_year: 2025, scope: 'consolidated', rcept_no: '20260310000123'}]});
+  await settle();
+  assert.ok(cardOnly(), 'the filled condition card replaces the loading symbol');
+  assert.equal(element('company').value, '한화생명');
+  assert.ok(element('company').focused, 'the cursor goes to the company field once the card is shown');
+
+  // 돌아가서 같은 요청으로 오면 이미 채운 카드를 바로 보여 주고 다시 찾지 않는다.
+  ask('한화생명 재무 분석해줘');
+  assert.ok(cardOnly());
+
+  // 찾는 중에 다른 요청을 보내면 이전 응답은 로딩을 끝내지 못하고, 마지막 요청의 응답이 카드를 연다.
+  ask('첫 요청');
+  ask('둘째 요청');
+  answer('첫 요청', {status: 'ready', source: 'db', targets: [{company: '이전 기업'}]});
+  await settle();
+  assert.ok(loadingOnly(), 'a late answer for an older request keeps the loading symbol');
+  answer('둘째 요청', {status: 'needs_input', targets: [], message: '등록된 기업을 찾지 못했습니다.', suggestions: []});
+  await settle();
+  assert.ok(cardOnly());
+  assert.equal(element('company').value, '');
+  assert.equal(element('condition-feedback').textContent, '등록된 기업을 찾지 못했습니다.');
+
+  // 서버 오류도 로딩에 갇히지 않고 직접 입력할 수 있는 카드를 연다.
+  ask('셋째 요청');
+  waiting['셋째 요청']({ok: false, status: 500, json: async () => ({detail: 'boom'})});
+  await settle();
+  assert.ok(cardOnly());
+  assert.match(element('condition-feedback').textContent, /직접 입력해 주세요/);
+
+  // 찾는 중에 요청 문구를 고쳐도 로딩에 갇히지 않는다(고친 문구와 다른 응답은 채우지 않는다).
+  ask('넷째 요청');
+  element('prompt-summary').value = '넷째 요청 수정';
+  answer('넷째 요청', {status: 'ready', source: 'db', targets: [{company: '고영'}]});
+  await settle();
+  assert.ok(cardOnly());
+  assert.equal(element('company').value, '');
+});
+
+test('a company that is not registered is filled from OpenDART and the notice says where it came from', async () => {
+  const answers = {
+    '한화생명의 2025년 연결 실적': {status: 'ready', source: 'opendart', message: 'OpenDART에서 기업과 사업보고서를 확인했습니다.',
+      targets: [{company: '한화생명', corp_code: '00113058', fiscal_year: 2025, scope: 'consolidated', rcept_no: '20260310000123'}]},
+    '네이버 재무 분석해줘': {status: 'needs_input', source: 'opendart', targets: [], message: 'OpenDART 기업·공시를 찾았습니다.',
+      assumed: ['fiscal_year', 'scope'], suggestions: [{company: 'NAVER', corp_code: '00266961', fiscal_year: 2025, scope: 'consolidated', rcept_no: '20260311000456'}]},
+    '에이치엔 실적': {status: 'needs_input', source: 'opendart', targets: [], message: 'OpenDART 기업·공시를 찾았습니다.',
+      note: "'에이치엔'과(와) 이름이 가장 가까운 상장사 에코프로에이치엔(으)로 채웠어요.", assumed: ['fiscal_year', 'scope'],
+      suggestions: [{company: '에코프로에이치엔', corp_code: '01279227', fiscal_year: 2025, scope: 'consolidated', rcept_no: '20260312000789'}]},
+    '한화생명 2019년 연결 실적': {status: 'needs_input', source: 'opendart', targets: [], assumed: [],
+      message: '한화생명의 2019년 사업보고서를 OpenDART에서 찾지 못했습니다. 사업연도를 확인하거나 공시 접수번호를 직접 입력해 주세요.',
+      suggestions: [{company: '한화생명', corp_code: '00113058', fiscal_year: 2019, scope: 'consolidated'}]},
+    '현대 재무 분석해줘': {status: 'needs_input', source: 'opendart', targets: [], suggestions: [], assumed: [],
+      message: "'현대'이(가) 들어간 상장사가 여러 곳입니다: 현대건설, 현대제철. 정확한 기업명을 입력해 주세요."},
+  };
+  const resolveTargets = request => ({ok: true, status: 200, json: async () => answers[request]});
+  const {element, calls} = loadOfficeApp({resolveTargets});
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  await settle();
+  const ask = async request => {
+    element('back-to-chat').listeners.click();
+    element('request-input').value = request;
+    element('composer').listeners.submit({preventDefault() {}});
+    await settle();
+  };
+
+  await ask('한화생명의 2025년 연결 실적');
+  assert.equal(element('company').value, '한화생명');
+  assert.equal(element('corp-code').value, '00113058');
+  assert.equal(element('rcept-no').value, '20260310000123');
+  assert.equal(element('condition-feedback').textContent, 'OpenDART에서 찾은 기업·공시예요. 확인한 뒤 시작해 주세요.');
+  assert.ok(element('condition-feedback').classes.has('is-info'));
+
+  await ask('네이버 재무 분석해줘');
+  assert.equal(element('company').value, 'NAVER');
+  assert.equal(element('fiscal-year').value, '2025');
+  assert.equal(element('condition-feedback').textContent,
+    'OpenDART에서 찾은 기업이에요. 요청에 연도와 기준이 없어 2025년 · 연결 기준으로 채웠어요. 찾은 공시와 조건이 맞는지 확인해 주세요.');
+
+  await ask('에이치엔 실적');
+  assert.equal(element('company').value, '에코프로에이치엔');
+  assert.match(element('condition-feedback').textContent, /^'에이치엔'과\(와\) 이름이 가장 가까운 상장사 에코프로에이치엔\(으\)로 채웠어요\./);
+
+  await ask('한화생명 2019년 연결 실적');
+  assert.equal(element('company').value, '한화생명');
+  assert.equal(element('rcept-no').value, '');
+  assert.equal(element('condition-feedback').textContent,
+    'OpenDART에서 찾은 기업이에요. 한화생명의 2019년 사업보고서를 OpenDART에서 찾지 못했습니다. 사업연도를 확인하거나 공시 접수번호를 직접 입력해 주세요.',
+    'the reason is shown once');
+
+  await ask('현대 재무 분석해줘');
+  assert.equal(element('company').value, '');
+  assert.match(element('condition-feedback').textContent, /현대건설, 현대제철/);
+  assert.ok(!element('condition-feedback').classes.has('is-info'), 'an ambiguous name asks the person to check the input');
+  assert.equal(calls.filter(call => call.url === '/api/office/runs' && call.options.method === 'POST').length, 0);
+});
+
 test('opening a run never adds run_id to the address and a deep link is cleaned after it opens', async () => {
   const run = {run_id: 'latest-saved-run', status: 'completed', request: {mode: 'mock', request: '주소 확인', targets: [{company: '저장 기업'}]}, organization: {departments: {}}, agent_states: {}};
   const root = loadOfficeApp({run, runs: [{run_id: run.run_id, status: run.status, updated_at: '2026-12-12T07:00:00Z'}]});

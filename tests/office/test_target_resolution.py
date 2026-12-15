@@ -10,6 +10,11 @@ from sai_research_office.store import Conflict,RunStore
 from sai_research_office.target_resolution import resolve_prompt_targets
 
 
+def _dart_not_found(prompt):
+    """화면 미리보기 테스트는 OpenDART를 부르지 않는다. 미등록 기업은 OpenDART에서도 못 찾은 것으로 둔다."""
+    raise ValueError('OpenDART에서 기업명을 찾지 못했습니다.')
+
+
 @pytest.mark.parametrize('prompt,names,scope',[
     ('고영의 2025년 연결 기준 수익성과 재무 상태를 조사해줘.',['고영'],'consolidated'),
     ('서진시스템의 2025년 별도 기준 매출을 알려줘.',['서진시스템'],'separate'),
@@ -37,7 +42,7 @@ def test_ambiguous_or_unconfigured_request_never_keeps_previous_target(prompt):
 
 def test_preview_does_not_create_run_or_call_models(tmp_path):
     service=OfficeService(RunStore(tmp_path))
-    with TestClient(create_app(service=service)) as client:
+    with TestClient(create_app(service=service,dart_targets=_dart_not_found)) as client:
         result=client.post('/api/office/targets/resolve',json={'request':'고영의 2025년 연결 실적'}).json()
         assert result['status']=='ready' and result['targets'][0]['company']=='고영'
         result=client.post('/api/office/targets/resolve',json={'request':'없는기업의 2025년 연결 실적'}).json()
@@ -77,7 +82,7 @@ def test_multi_company_auto_selection_keeps_budget_and_human_plan_approval(tmp_p
 def test_needs_input_still_suggests_the_registered_company_the_person_typed(tmp_path):
     # 연도나 연결·별도가 빠져 확정은 못 해도, 조건 화면은 다른 기업이 아니라 입력한 기업으로 채운다.
     service=OfficeService(RunStore(tmp_path))
-    with TestClient(create_app(service=service)) as client:
+    with TestClient(create_app(service=service,dart_targets=_dart_not_found)) as client:
         result=client.post('/api/office/targets/resolve',json={'request':'주성엔지니어링'}).json()
         assert result['status']=='needs_input' and result['targets']==[]
         assert result['suggestions']==[{'company':'주성엔지니어링','corp_code':'00252135','fiscal_year':2025,'rcept_no':'20260318000323'}]
