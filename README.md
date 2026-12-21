@@ -267,4 +267,4 @@ python -X utf8 -m pytest tests/office -q --import-mode=importlib
 
 | 박건희 | 박현규 | 오승아 | 윤재빈 | 이서진 | 이승연 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| [Gunhee](https://github.com/byvt1234) | [Hyeonkyu](https://github.com/Park-HyeonKyu2) | [Seungah](https://github.com/OhSeungAh2) | [Jeabin](https://github.com/Jeabin90) | [Seojin](https://github.com/leeseojin-dev) | [Seungyeon](https://github.com/angela5825) |
+| [Gunhee](https://github.com/byvt1234) | [Hyeonkyu](https://github.com/Park-HyeonKyu2) | [@Seungah](https://github.com/Hifive416) | [Jeabin](https://github.com/Jeabin90) | [Seojin](https://github.com/leeseojin-dev) | [Seungyeon](https://github.com/angela5825) |
