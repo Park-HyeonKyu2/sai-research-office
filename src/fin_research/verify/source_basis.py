@@ -3,7 +3,7 @@ import json
 import re
 from decimal import Decimal, ROUND_HALF_UP, ROUND_DOWN
 from fin_research.verify.accounts import find_alias, normalize_name
-from fin_research.verify.numbers import UNIT_SCALE, normalize_unit
+from fin_research.verify.numbers import UNIT_SCALE, decimal_places, normalize_unit
 
 CELL = r'(?:\([\d,]+(?:\.\d+)?\)|[−△▲+-]?[\d,]+(?:\.\d+)?|-)'
 
@@ -236,6 +236,52 @@ def display_difference(claim, current, previous, value, sources, corp, year, rec
         if compatible(first, current) and compatible(second, previous) and (
                 number(first)-number(second))*scale == Decimal(str(value))*Decimal(claim_scale):
             return True
+    return False
+
+
+def printed_change_matches(claim, current, previous, value, sources, corp, year, receipt, item):
+    """같은 공시 표의 증감 칸에 적힌 값을 그대로 옮긴 주장을 찾는다. 일치로 승격하지 않는다.
+
+    표의 당기·전기가 백만원 단위로 먼저 반올림되면 증감 칸이 DB 원 단위 차이와 끝자리 1만큼 다를 수 있다.
+    한계 목록처럼 문장에 인용 표시가 없어도 확인하되, 표시 단위 1칸 이내의 차이만 다룬다.
+    """
+    claim_scale = UNIT_SCALE.get(normalize_unit(claim.unit))
+    if claim_scale is None:
+        return False
+    stated = Decimal(str(value))*Decimal(claim_scale)
+    one_step = Decimal(10)**-decimal_places(value)*Decimal(claim_scale)
+    if abs(stated-(Decimal(str(current))-Decimal(str(previous)))) > one_step:
+        return False
+    alias = find_alias(item)
+    names = alias.names if alias else {normalize_name(item)}
+    term = r'제\s*(\d+)\s*(?:\([당전]\)\s*)?기'
+    for source in sources:
+        try:
+            context = source.get('context_key', {})
+            context = json.loads(context) if isinstance(context, str) else context
+            identity = (context.get('corp_code'), context.get('year'), context.get('scope'), context.get('rcept_no'))
+        except (ValueError, TypeError, AttributeError):
+            continue
+        scopes = (claim.scope,) if claim.scope in ('consolidated', 'separate') else ('consolidated',)
+        if identity[:2] != (corp, year) or identity[2] not in scopes or identity[3] != receipt:
+            continue
+        text = source.get('text', '')
+        units = set(re.findall(r'단위\s*[:：]\s*(백만원|천원|억원|조원|만원|원)(?![가-힣])', text))
+        terms = re.search(term+r'\s*\|\s*'+term, text)
+        if len(units) != 1 or not terms or int(terms[1]) != int(terms[2])+1 or '증 감' not in text and '증감' not in text:
+            continue
+        scale = Decimal(UNIT_SCALE[normalize_unit(units.pop())])
+        for name in names:
+            pattern = r'\s*'.join(re.escape(c) for c in name)
+            cell = r'(?:\s*\|\s*)('+CELL+r')'
+            for row in re.finditer(r'(?<![가-힣A-Za-z])'+pattern+cell*3+r'(?![\d.,])', text):
+                first, second, change = (number(v) for v in row.groups())
+                if change*scale != stated:
+                    continue
+                if all(shown in {(Decimal(str(exact))/scale).quantize(Decimal(10)**shown.as_tuple().exponent, rounding=r)
+                                 for r in (ROUND_HALF_UP, ROUND_DOWN)}
+                       for shown, exact in ((first, current), (second, previous))):
+                    return True
     return False
 
 

@@ -405,9 +405,10 @@ def _judge(claim: Claim, store: AccountStore, corp_code: str, fiscal_year: int,
                 notes, reason_code='unclear_basis', claim_value_won=result.claim_won, **common)
     if result.label=='mismatch' and expression.operation=='difference':
         from fin_research.verify.measurement_basis import rounded_operand_difference
-        from fin_research.verify.source_basis import display_difference
+        from fin_research.verify.source_basis import display_difference, printed_change_matches
         if rounded_operand_difference(claim,values[0].amount,previous.amount,value) or display_difference(
-                claim,values[0].amount,previous.amount,value,source_evidences,corp_code,fiscal_year,rcept_no,expression.item):
+                claim,values[0].amount,previous.amount,value,source_evidences,corp_code,fiscal_year,rcept_no,expression.item) or printed_change_matches(
+                claim,values[0].amount,previous.amount,value,source_evidences,corp_code,fiscal_year,rcept_no or db_rcept,expression.item):
             return _verdict(claim,'unverifiable','원문에 명시된 반올림 당기·전기 값의 차이와는 같지만 정밀 계산값과 다릅니다. 계산 기준 확인이 필요합니다.',
                 notes,reason_code='unclear_basis',claim_value_won=result.claim_won,**common)
     if (result.label == 'mismatch' and claim.year is None and not target.is_ratio

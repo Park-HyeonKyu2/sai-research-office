@@ -170,3 +170,15 @@ def test_wrong_cited_company_number_is_not_accepted():
 def test_q08_reported_original_without_citation_is_reviewed():
     text = '근거에 나타난 영업이익 감소액 및 비율(-30.4억원, -402.0%)은 회사 문장에 기재된 그대로이며, 별도 계산하지 않았습니다.'
     assert run(make('영업이익', -402, '%', 'growth_rate', text=text)).label == 'unverifiable'
+
+
+@pytest.mark.parametrize('value,expected', [(7960, 'unverifiable'), (7961, 'mismatch'), (7900, 'mismatch')])
+def test_printed_change_column_is_not_blocked_as_mismatch(value, expected):
+    # 원 단위 증감은 7,959백만원이지만 표는 백만원으로 반올림한 당기·전기의 차이 7,960을 적는다.
+    evidence = {**SOURCE, 'text': '(단위 : 백만원)\n[표 시작]\n과 목 | 제 55(당) 기 | 제 54(당) 기 | 증 감 | 증감율\n'
+        '기타손실 | 8,794 | 834 | 7,960 | 954.44%\n[표 끝]'}
+    c = make('기타손실', value, '백만원', 'difference',
+             text=f'기타손실({value:,}백만원 증가)의 원인은 근거에서 확인할 수 없습니다.')
+    accounts = AccountStore(fetch=FakeFetch([row('IS', 'dart_OtherLosses', '기타손실', 8793600000, 834400000)]))
+    assert judge(c, accounts, CORP, YEAR, RCEPT, [evidence]).label == expected
+    assert judge(c, accounts, CORP, YEAR, RCEPT, []).label == 'mismatch'
