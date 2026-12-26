@@ -13,13 +13,21 @@ class Finding:
     detector: str
     error_type: str
     detail: str
-    confirmed: bool                  # 코드가 확인했으면 True, AI 판단에 기대면 False
+    confirmed: bool                  # 탐지기가 AI를 거치지 않고 증명했으면 True. 아니면 검증기가 판단한다
     evidence: tuple[str, ...] = ()   # 근거 ID
     unit_id: str | None = None
     quote: str | None = None         # unit_id를 모르면 이 글이 있는 단위를 찾는다
     wrong: str | None = None         # 산출물에 적힌 틀린 값
     expected: str | None = None      # 출처·장부에서 코드가 가져온 값. 검증 AI의 문장이 아니다
     basis: tuple[str, ...] = ()      # 파생값(차이·비율) 계산에 쓰는 값
+
+
+@dataclass(frozen=True)
+class Judgement:
+    """지적이 맞는지에 대한 판단. 모르면 모른다고 한다."""
+    verdict: Literal['confirmed', 'refuted', 'uncertain']
+    by: Literal['code', 'ai', 'human'] = 'code'
+    reason: str = ''
 
 
 @dataclass
@@ -63,3 +71,4 @@ class GuardReport:
     proposal: Action | None = None                       # hold일 때 사람에게 보여줄 수정안
     changes: list[Change] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    judgements: list[tuple[Finding, Judgement]] = field(default_factory=list)   # 지적마다의 판단

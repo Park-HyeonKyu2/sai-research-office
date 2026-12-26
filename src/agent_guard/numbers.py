@@ -73,10 +73,10 @@ def same(a: Number, b: Number, *, signed: bool = True) -> bool:
     return a.unit == b.unit and abs(left - right) <= max(a.precision, b.precision) / 2
 
 
-def mask(text: str) -> str:
-    """숫자와 자릿수 단위만 가린 글. 말·부호·단위가 바뀌었는지 비교하는 데 쓴다."""
+def mask(text: str, *, signs: bool = True) -> str:
+    """숫자와 자릿수 단위만 가린 글. 말·부호·단위가 바뀌었는지 비교하는 데 쓴다(signs=False면 부호는 뺀다)."""
     def hide(match: re.Match) -> str:
-        sign, unit = match['sign'] or '', match['unit'] or ''
+        sign, unit = (match['sign'] or '') if signs else '', match['unit'] or ''
         return f'{sign}#{unit}'
     pieces, last = [], 0
     for citation in CITATION.finditer(text):

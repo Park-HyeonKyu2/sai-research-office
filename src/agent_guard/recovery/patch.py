@@ -79,6 +79,30 @@ def _derived(value: Number, others: list[Number]) -> list[Number]:
     return results
 
 
+Pairs = list[tuple[Number, Number]]   # (틀린 값, 확인된 값)
+
+
+def _pairs(target: Target) -> Pairs:
+    return [(w, e) for f in target.findings for w, e in [_values(f)] if w and e]
+
+
+def _wrong(found: list[Number], pairs: Pairs) -> int:
+    """틀린 값이 몇 번 적혔는지. 확인된 값으로도 읽히는 수는 세지 않는다."""
+    return sum(any(same(n, w, signed=False) for w, _ in pairs) and not any(same(n, e) for _, e in pairs)
+               for n in found)
+
+
+def _right(found: list[Number], pairs: Pairs) -> int:
+    return sum(any(same(n, e) for _, e in pairs) for n in found)
+
+
+def _how_to_answer(target: Target) -> str:
+    """거절할 때 알려 주는 다음 답. 같은 수가 다른 항목의 맞는 값일 수 있다."""
+    if target.flagged:
+        return '틀린 값만 확인된 값으로 바꾸고, 같은 수라도 다른 항목의 맞는 값은 그대로 두세요.'
+    return '다른 항목의 맞는 값이면 keep으로 답하고, 틀린 값이면 확인된 값으로 바꾸세요.'
+
+
 class PatchRecovery:
     name = 'patch'
     handles = ('*',)
@@ -160,6 +184,9 @@ class PatchRecovery:
                 failures += self._check_text(document, target, patch, evidence)
             elif patch.new_text:
                 failures.append(f'{patch.unit_id}: {patch.operation}에는 새 글을 적지 않습니다.')
+            elif patch.operation == 'delete' and _wrong(
+                    numbers(target.unit.text, self._hint(document, target.unit)), _pairs(target)):
+                failures.append(f'{patch.unit_id}: 지울 수 없습니다. {_how_to_answer(target)}')
         for unit_id, target in targets.items():
             operations = answered.get(unit_id, [])
             if target.must_answer and not operations:
@@ -197,9 +224,17 @@ class PatchRecovery:
         cited = _citations(unit.text) | _citations(text) | {i for f in target.findings for i in f.evidence}
         sources = [n for i in cited if i in evidence for n in numbers(evidence[i], table_hint(evidence[i]))]
 
+        # 틀린 값은 지워서 없애면 안 되고 확인된 값으로 바뀌어야 한다. 같은 수가 다른 항목의 값일 수 있어,
+        # 일부를 바꾸고 남긴 것은 거절하지 않고 사람에게 확인받는다(_confirm).
+        confirmed = _pairs(target)
+        removed = _wrong(original, confirmed) - _wrong(written, confirmed)
+        if patch.operation == 'replace' and removed > _right(written, confirmed) - _right(original, confirmed):
+            failures.append(f'{name}: 수치를 지우면 안 됩니다. {_how_to_answer(target)}')
+
         for number in written:
             if any(same(number, w, signed=False) for w in wrongs) and not any(same(number, e) for e in expecteds):
-                failures.append(f'{name}: 틀린 값이 남아 있습니다: {number.text}')
+                if patch.operation != 'replace' or removed <= 0:
+                    failures.append(f'{name}: 틀린 값이 남아 있습니다: {number.text}')
             elif not any(same(number, s) for s in expecteds + recalculated + preserved + sources):
                 failures.append(f'{name}: 근거에 없는 수치입니다: {number.text}')
         if patch.operation == 'replace':
@@ -218,13 +253,16 @@ class PatchRecovery:
         return failures
 
     # ── 확인 주체 ───────────────────────────────────────
-    async def _confirm(self, target: Target, patch: Patch, evidence: dict[str, str]) -> str:
+    async def _confirm(self, target: Target, patch: Patch, evidence: dict[str, str], hint=None) -> str:
         unit = target.unit
         if patch.operation == 'delete':
             return 'human'   # 말없이 지우지 않는다.
-        if (patch.operation == 'replace' and all(f.confirmed and f.wrong and f.expected for f in target.findings)
-                and mask(patch.new_text) == mask(unit.text)):
-            return 'code'    # 숫자만 확정된 값으로 바꿨다.
+        if patch.operation == 'replace':
+            if _wrong(numbers(patch.new_text, hint), _pairs(target)):
+                return 'human'   # 남은 수가 다른 항목의 값인지 코드도 AI 검토도 정할 수 없다.
+            if (all(f.confirmed and f.wrong and f.expected for f in target.findings)
+                    and self._only_values_changed(unit.text, patch.new_text, _pairs(target), hint)):
+                return 'code'    # 숫자만 확정된 값으로 바꿨다.
         if self.reviewer is None:
             return 'human'
         text = unit.text if patch.operation == 'keep' else patch.new_text
@@ -233,6 +271,17 @@ class PatchRecovery:
         if not lines:
             return 'human'
         return 'ai' if await self.reviewer(text, lines) == 'supported' else 'human'
+
+    @staticmethod
+    def _only_values_changed(before: str, after: str, pairs: Pairs, hint) -> bool:
+        """말과 단위는 그대로인지. 부호가 달라진 것은 새 수가 모두 확인된 값(부호 포함)일 때만 인정한다."""
+        if mask(before) == mask(after):
+            return True
+        if mask(before, signs=False) != mask(after, signs=False):
+            return False
+        original = numbers(before, hint)
+        return all(any(same(n, e) for _, e in pairs)
+                   for n in numbers(after, hint) if not any(same(n, m) for m in original))
 
     # ── 실행 ────────────────────────────────────────────
     async def recover(self, findings: list[Finding], action: Action, ledger: Ledger,
@@ -255,7 +304,8 @@ class PatchRecovery:
             target = targets[patch.unit_id]
             after = {'keep': target.unit.text, 'delete': ''}.get(patch.operation, patch.new_text)
             changes.append(Change(patch.unit_id, patch.operation, target.unit.text, after,
-                                  await self._confirm(target, patch, action.evidence)))
+                                  await self._confirm(target, patch, action.evidence,
+                                                      self._hint(document, target.unit))))
         edits = [(p.operation, p.unit_id, p.new_text) for p in patches if p.operation != 'keep']
         fixed = document.apply(edits)
         if not outside_unchanged(document, fixed, edits):

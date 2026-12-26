@@ -19,7 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'ai_world'), str(ROOT)]
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'ai_world'), str(ROOT), str(Path(__file__).parent)]
 
 # 실수로도 모델 호출·외부 추적이 나가지 않게, .env를 읽기 전에 가짜 값을 먼저 넣는다.
 for name in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GOOGLE_API_KEY', 'GEMINI_API_KEY',
@@ -33,7 +33,8 @@ load_dotenv(ROOT / '.env')
 
 from fin_research.verify.nodes import claim_extract  # noqa: E402
 from fin_research.verify.state import ClaimDraft, ClaimExtraction  # noqa: E402
-from sai_research_office.backends import LiveBackend, resolved  # noqa: E402
+from accounts import SOURCES, account_store  # noqa: E402
+from sai_research_office.backends import LiveBackend  # noqa: E402
 from sai_research_office.guard import blocks, record  # noqa: E402
 from sai_research_office.models import OfficeRun  # noqa: E402
 from sai_research_office.research_budget import deferred_issues  # noqa: E402
@@ -55,27 +56,6 @@ async def saved_extraction(llm, system, company, batches, concurrency, **_kwargs
 claim_extract._extract_batches = saved_extraction
 claim_extract.get_llm_for_role = lambda *_args, **_kwargs: SimpleNamespace(model_name='replay')
 claim_extract.extraction_limits = lambda *_args, **_kwargs: (2500, 1)
-
-STORES: dict[str, object] = {}
-SOURCES: dict[str, str] = {}
-
-
-def account_store(target):
-    """보고서 작성 때 쓴 것과 같은 계정 행. 검색 색인은 만들지 않는다(임베딩 호출 방지)."""
-    if target.key not in STORES:
-        from fin_research.api.data_source import RunAccountStore, check_structured, verify_rows
-        search = resolved(target).target
-        rows, state = check_structured(search)
-        SOURCES[target.key] = 'Supabase'
-        if state['status'] != 'loaded':
-            from fin_research.ingestion.dart_client import DartClient
-            from fin_research.api.data_source import fetch_target_accounts
-            client = DartClient.from_environment()
-            rows = verify_rows(search, fetch_target_accounts(client, search))
-            SOURCES[target.key] = 'OpenDART'
-        STORES[target.key] = RunAccountStore(search, rows)
-    return STORES[target.key]
-
 
 class ReplayBackend(LiveBackend):
     async def prepare(self, target):
